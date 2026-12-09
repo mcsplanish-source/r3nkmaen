@@ -100,6 +100,8 @@ class _BootstrapState extends State<Bootstrap> {
 
   Future<void> _open() async {
     try {
+      // Steht ein Datenbank-Update an, zuerst sichern; ohne Sicherung kein Update.
+      await BackupService.beforeSchemaUpgrade(widget.dbFile, key: prot.masterKey, target: AppDatabase.currentSchema);
       final db = AppDatabase.file(widget.dbFile, key: prot.masterKey);
       final repo = await Repo.open(db);
       final backup = BackupService(db, widget.dbFile, keyProvider: () => prot.masterKey);

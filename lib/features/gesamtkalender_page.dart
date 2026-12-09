@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
 import '../data/haushalt_repo.dart';
+import '../data/kalender_repo.dart';
 import '../data/reiten_repo.dart';
 import '../logic/dates.dart';
 import '../logic/holidays.dart';
+import '../logic/kalender/day.dart';
+import '../logic/kalender/termin.dart';
 import '../logic/work.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
@@ -13,10 +16,13 @@ import '../ui/widgets.dart';
 import 'arbeit/calendar_tab.dart';
 import 'arbeit/work_scope.dart';
 import 'finanzen/fin_widgets.dart';
+import 'kalender/kategorien_page.dart';
+import 'kalender/termin_edit.dart';
 import 'sport/sport_lists.dart';
 import 'sport/sport_overview.dart';
 
-/// Gesamtkalender: Dienst als Hintergrund, Punkte für Reiten, Sport, Aufgaben und Termine.
+/// Gesamtkalender: Dienst als Hintergrund, Punkte für Termine (Farbe der Kategorie), Reiten,
+/// Sport, Aufgaben und Fristen.
 class GesamtkalenderPage extends StatefulWidget {
   const GesamtkalenderPage({super.key, required this.goTo});
   final void Function(int index) goTo;
@@ -57,8 +63,22 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
               stream: repo.watchHorses(),
               builder: (context, hs) => StreamBuilder<List<HorseDay>>(
                 stream: repo.watchHorseDays(from, to),
-                builder: (context, hd) => _body(context, work, sport, ts.data ?? const [], vs.data ?? const [],
-                    {for (final h in hs.data ?? const <Horse>[]) h.id: h.name}, hd.data ?? const []),
+                builder: (context, hd) => StreamBuilder<List<Termin>>(
+                  stream: repo.watchTermine(),
+                  builder: (context, tm) => StreamBuilder<List<CalCategory>>(
+                    stream: repo.watchCalCategories(),
+                    builder: (context, cs) => _body(
+                        context,
+                        work,
+                        sport,
+                        ts.data ?? const [],
+                        vs.data ?? const [],
+                        {for (final h in hs.data ?? const <Horse>[]) h.id: h.name},
+                        hd.data ?? const [],
+                        termineByDay(tm.data ?? const [], Day(year, month, 1), Day(year, month, Day.daysInMonth(year, month))),
+                        {for (final c in cs.data ?? const <CalCategory>[]) c.id: c}),
+                  ),
+                ),
               ),
             ),
           ),
@@ -68,7 +88,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
   }
 
   Widget _body(BuildContext context, WorkData work, SportData sport, List<Task> tasks, List<Vehicle> vehicles,
-      Map<String, String> horses, List<HorseDay> horseDays) {
+      Map<String, String> horses, List<HorseDay> horseDays, Map<String, List<Termin>> termine, Map<String, CalCategory> cats) {
     final y = work.year(year);
     final first = DateTime(year, month, 1);
     final days = DateTime(year, month + 1, 0).day;
@@ -116,7 +136,13 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       final d = y.days[daysBetween(DateTime(year, 1, 1), dt)];
       final isToday = dt == work.today;
       final code = work.config.dienst(d.dienst)?.code ?? '';
+      final termColors = <Color>[];
+      for (final t in termine[iso] ?? const <Termin>[]) {
+        final c = terminColor(t, cats);
+        if (!termColors.contains(c)) termColors.add(c);
+      }
       final dots = <Color>[
+        ...termColors.take(3),
         if ((rideDays[iso] ?? const []).isNotEmpty || (hdDays[iso] ?? const []).isNotEmpty) const Color(0xFF8B5A2B),
         if ((runDays[iso] ?? const []).isNotEmpty || (setDays[iso] ?? const []).isNotEmpty || (otherDays[iso] ?? const []).isNotEmpty)
           const Color(0xFF1F5FBF),
@@ -127,7 +153,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       return Expanded(
         child: InkWell(
           onTap: () => _openDay(context, work, sport, d, rideDays[iso] ?? const [], hdDays[iso] ?? const [], runDays[iso] ?? const [],
-              setDays[iso] ?? const [], otherDays[iso] ?? const [], taskDays[iso] ?? const [], dateDays[iso] ?? const [], horses),
+              setDays[iso] ?? const [], otherDays[iso] ?? const [], taskDays[iso] ?? const [], dateDays[iso] ?? const [], horses,
+              termine[iso] ?? const [], cats),
           child: Container(
             height: 66,
             margin: const EdgeInsets.all(1.5),
@@ -188,6 +215,15 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                   month = work.today.month;
                 }),
             child: const Text('Heute')),
+        FilledButton.icon(
+            onPressed: () => editTermin(context,
+                date: year == work.today.year && month == work.today.month ? work.today : DateTime(year, month, 1)),
+            icon: const Icon(Icons.add),
+            label: const Text('Termin')),
+        TextButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KategorienPage())),
+            icon: const Icon(Icons.palette_outlined),
+            label: const Text('Kategorien')),
       ]),
       const SizedBox(height: 6),
       Row(children: [
@@ -202,7 +238,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
           (Color(0xFF1F5FBF), 'Sport'),
           (Color(0xFF6B8E23), 'Dienstsport'),
           (Color(0xFFD9822B), 'Aufgabe fällig'),
-          (Color(0xFF8E3FA8), 'Termin (TÜV)'),
+          (Color(0xFF8E3FA8), 'Frist (TÜV)'),
         ])
           Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
@@ -210,6 +246,18 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
             Text(t, style: const TextStyle(fontSize: 12)),
           ]),
       ]),
+      if (cats.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Wrap(spacing: 14, runSpacing: 6, children: [
+          Text('Termine:', style: TextStyle(fontSize: 12, color: AppColors.textDim)),
+          for (final c in cats.values)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text(c.name, style: const TextStyle(fontSize: 12)),
+            ]),
+        ]),
+      ],
       const SizedBox(height: 4),
       Text('Hintergrund: Frühdienst gelb, Spätdienst orange, Nachtdienst blau, Urlaub grün. Antippen öffnet den Tag.',
           style: TextStyle(fontSize: 12, color: AppColors.textDim)),
@@ -219,8 +267,9 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
 
   void _openDay(BuildContext context, WorkData work, SportData sport, DayCalc d, List<Ride> rides, List<HorseDay> hdays,
       List<SportRun> runs, List<SportSet> sets, List<SportOtherData> others, List<Task> tasks, List<String> dates,
-      Map<String, String> horses) {
+      Map<String, String> horses, List<Termin> termine, Map<String, CalCategory> cats) {
     final iso = isoOf(d.date);
+    final day = Day.fromDateTime(d.date);
     final holiday = Holidays.nameOf(d.date) ?? d.holiday;
     showModalBottomSheet<void>(
       context: context,
@@ -232,6 +281,28 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
             Text(longDateFmt.format(d.date), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             if (holiday != null) Text(holiday, style: TextStyle(color: AppColors.redText)),
             const SizedBox(height: 10),
+            const Text('Termine', style: TextStyle(fontWeight: FontWeight.bold)),
+            if (termine.isEmpty) const Text('Keine Termine.'),
+            for (final t in termine)
+              TerminTile(
+                termin: t,
+                cats: cats,
+                on: day,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  editTermin(context, termin: t);
+                },
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    editTermin(context, date: d.date);
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Termin')),
+            ),
             const Text('Dienst', style: TextStyle(fontWeight: FontWeight.bold)),
             Text('${d.dienst} · Ist ${hhmm(d.ist)} · Soll ${hhmm(d.soll)}'),
             Align(

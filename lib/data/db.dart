@@ -300,6 +300,30 @@ class SportOther extends Table with SyncColumns {
   TextColumn get watch => text().nullable()();
 }
 
+// ===================================================================== Kalender
+
+/// Termin, einzeln oder als Serie. Zeiten sind lokale Uhrzeiten ohne Zeitzone
+/// („JJJJ-MM-TTTHH:MM“). Bei ganztägigen Terminen ist [endAt] der letzte Tag (00:00).
+class Appointments extends Table with SyncColumns {
+  TextColumn get title => text()();
+  TextColumn get startAt => text()();
+  TextColumn get endAt => text()();
+  BoolColumn get allDay => boolean().withDefault(const Constant(false))();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get location => text().nullable()();
+  TextColumn get note => text().nullable()();
+  TextColumn get recurrence => text().nullable()(); // Serienregel als JSON, leer = Einzeltermin
+  TextColumn get exdates => text().nullable()(); // ausgenommene Serientage als JSON-Liste
+}
+
+/// Terminkategorie mit Farbe (ARGB).
+class CalCategories extends Table with SyncColumns {
+  TextColumn get name => text()();
+  IntColumn get color => integer()();
+  BoolColumn get inStats => boolean().withDefault(const Constant(true))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 /// Nur lokal, wird NICHT abgeglichen: Gerätekennung, letzter Zeitstempel,
 /// Stand des letzten Abgleichs je Gerät.
 class LocalMeta extends Table {
@@ -358,6 +382,8 @@ class ChangeLog extends Table {
     SportRuns,
     SportSets,
     SportOther,
+    Appointments,
+    CalCategories,
     Conflicts,
     ChangeLog,
   ],
@@ -387,8 +413,12 @@ class AppDatabase extends _$AppDatabase {
   /// Für Tests: Datenbank nur im Arbeitsspeicher.
   factory AppDatabase.memory() => AppDatabase(NativeDatabase.memory());
 
+  /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
+  /// die Datei (siehe main.dart).
+  static const currentSchema = 11;
+
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => currentSchema;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -419,6 +449,7 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportruns_date ON sport_runs (date)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportsets_date ON sport_sets (date)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportother_date ON sport_other (date)');
+      await customStatement('CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments (start_at)');
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -491,6 +522,12 @@ class AppDatabase extends _$AppDatabase {
         if (!cols.any((r) => r.read<String>('name') == 'lesson_no')) {
           await m.addColumn(rides, rides.lessonNo);
         }
+      }
+      if (from < 11) {
+        // Etappe 1 der Zusammenführung: Termine. Nur neue Tabellen, bestehende bleiben unberührt.
+        await m.createTable(appointments);
+        await m.createTable(calCategories);
+        await customStatement('CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments (start_at)');
       }
       if (from < 6) {
         await m.createTable(workDays);

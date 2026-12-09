@@ -44,6 +44,8 @@ class SyncService {
     'sport_runs': 'Läufe',
     'sport_sets': 'Kraftsätze',
     'sport_other': 'Anderer Sport',
+    'appointments': 'Termine',
+    'cal_categories': 'Terminkategorien',
   };
   static const _syncCols = {
     'id',
