@@ -8,6 +8,7 @@ import 'package:eigene_app/data/repo.dart';
 import 'package:eigene_app/data/security.dart';
 import 'package:eigene_app/data/sync.dart';
 import 'package:eigene_app/data/work_repo.dart';
+import 'package:eigene_app/features/kalender/termin_edit.dart' show parseTime;
 import 'package:eigene_app/logic/kalender/day.dart';
 import 'package:eigene_app/logic/kalender/recurrence.dart';
 import 'package:eigene_app/logic/kalender/series.dart';
@@ -115,6 +116,27 @@ void main() {
       expect(deleteInSeries(master, occ, SeriesScope.following).save.single.recurrence!.until, Day(2027, 1, 17));
       expect(deleteInSeries(master, occ, SeriesScope.all).delete.single.id, 's');
     });
+  });
+
+  test('Uhrzeit per Tastatur: verschiedene Schreibweisen', () {
+    String? f(String x) {
+      final t = parseTime(x);
+      return t == null ? null : '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+    }
+
+    expect(f('9'), '9:00');
+    expect(f('930'), '9:30');
+    expect(f('0930'), '9:30');
+    expect(f('9:30'), '9:30');
+    expect(f('09.30'), '9:30');
+    expect(f(' 18:05 '), '18:05');
+    expect(f('23:59'), '23:59');
+    expect(f('24:00'), isNull);
+    expect(f('12:60'), isNull);
+    expect(f('1:2:3'), isNull);
+    expect(f(''), isNull);
+    expect(f('abc'), isNull);
+    expect(f('12345'), isNull);
   });
 
   group('Termine in der Datenbank', () {

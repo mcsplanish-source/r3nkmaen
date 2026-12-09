@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextEditingValue, TextInputFormatter, TextSelection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/db.dart';
@@ -29,6 +30,42 @@ const _unitLabels = {
 };
 
 String _hm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// Liest eine eingetippte Uhrzeit: „9“, „930“, „0930“, „9:30“, „09.30“. null, wenn ungültig.
+TimeOfDay? parseTime(String text) {
+  final t = text.trim().replaceAll('.', ':').replaceAll(',', ':');
+  int h, m;
+  if (t.contains(':')) {
+    final parts = t.split(':');
+    if (parts.length != 2 || parts[0].isEmpty || parts[1].isEmpty) return null;
+    final a = int.tryParse(parts[0]), b = int.tryParse(parts[1]);
+    if (a == null || b == null || parts[1].length > 2) return null;
+    h = a;
+    m = b;
+  } else {
+    if (t.isEmpty || t.length > 4 || int.tryParse(t) == null) return null;
+    if (t.length <= 2) {
+      h = int.parse(t);
+      m = 0;
+    } else {
+      h = int.parse(t.substring(0, t.length - 2));
+      m = int.parse(t.substring(t.length - 2));
+    }
+  }
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return TimeOfDay(hour: h, minute: m);
+}
+
+/// Setzt beim Tippen von nur Ziffern den Doppelpunkt: „930“ wird „9:30“, „0930“ wird „09:30“.
+class _TimeFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue neu) {
+    final t = neu.text;
+    if (t.contains(':') || t.length < 3 || t.length > 4 || int.tryParse(t) == null) return neu;
+    final f = '${t.substring(0, t.length - 2)}:${t.substring(t.length - 2)}';
+    return TextEditingValue(text: f, selection: TextSelection.collapsed(offset: f.length));
+  }
+}
 
 /// Fragt bei Serien, worauf sich die Änderung bezieht. null = abgebrochen.
 Future<SeriesScope?> askSeriesScope(BuildContext context, {required bool delete}) => showDialog<SeriesScope>(
@@ -71,6 +108,8 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
     endDay = DateTime(last.year, last.month, last.day);
     endTime = const TimeOfDay(hour: 23, minute: 59);
   }
+  final startCtl = TextEditingController(text: _hm(startTime));
+  final endCtl = TextEditingController(text: _hm(endTime));
   String? categoryId = termin?.categoryId ?? (cats.isEmpty ? null : cats.first.id);
   if (categoryId != null && !cats.any((c) => c.id == categoryId)) categoryId = null;
   final rule = master?.recurrence;
@@ -82,6 +121,8 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
   var busy = false; // gegen doppeltes Speichern oder Löschen
 
   Termin build(String id) {
+    startTime = parseTime(startCtl.text) ?? startTime;
+    endTime = parseTime(endCtl.text) ?? endTime;
     final s = allDay ? startDay : DateTime(startDay.year, startDay.month, startDay.day, startTime.hour, startTime.minute);
     final e = allDay ? endDay : DateTime(endDay.year, endDay.month, endDay.day, endTime.hour, endTime.minute);
     return Termin(
@@ -106,6 +147,9 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
   }
 
   String? validate(Termin t) {
+    if (!allDay && (parseTime(startCtl.text) == null || parseTime(endCtl.text) == null)) {
+      return 'Bitte die Uhrzeit als Stunden:Minuten eingeben, z. B. 9:30.';
+    }
     if (t.title.isEmpty) return 'Bitte einen Titel eingeben.';
     if (t.allDay ? t.end.isBefore(t.start) : !t.end.isAfter(t.start)) return 'Das Ende liegt vor dem Beginn.';
     if (t.recurrence?.until != null && t.recurrence!.until!.isBefore(t.firstDay)) return 'Die Serie endet vor dem ersten Termin.';
@@ -132,12 +176,56 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
               if (d != null) setS(() => set(d));
             },
           );
-      Widget timeButton(TimeOfDay value, void Function(TimeOfDay) set) => OutlinedButton(
-            onPressed: () async {
-              final t = await pickTime(value);
-              if (t != null) setS(() => set(t));
-            },
-            child: Text(_hm(value)),
+      /// Uhrzeit per Tastatur („930“ genügt); der Knopf daneben öffnet auf Wunsch die Uhr.
+      Widget timeField(TextEditingController ctl, TimeOfDay Function() get, void Function(TimeOfDay) set, {Key? key, VoidCallback? done}) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 84,
+                child: TextField(
+                  key: key,
+                  controller: ctl,
+                  keyboardType: TextInputType.datetime,
+                  textAlign: TextAlign.center,
+                  style: inputTextStyle,
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:.,]')), _TimeFormatter()],
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'hh:mm',
+                    errorText: parseTime(ctl.text) == null ? ' ' : null,
+                    errorStyle: const TextStyle(fontSize: 0, height: 0),
+                  ),
+                  onChanged: (v) {
+                    final t = parseTime(v);
+                    setS(() {
+                      if (t != null) set(t);
+                    });
+                  },
+                  onEditingComplete: () {
+                    final t = parseTime(ctl.text);
+                    if (t != null) {
+                      ctl.text = _hm(t);
+                      setS(() => done?.call());
+                    }
+                    FocusScope.of(c).nextFocus();
+                  },
+                ),
+              ),
+              IconButton(
+                tooltip: 'Uhr öffnen',
+                icon: const Icon(Icons.schedule, size: 20),
+                onPressed: () async {
+                  final t = await pickTime(parseTime(ctl.text) ?? get());
+                  if (t != null) {
+                    ctl.text = _hm(t);
+                    setS(() {
+                      set(t);
+                      done?.call();
+                    });
+                  }
+                },
+              ),
+            ],
           );
 
       return AlertDialog(
@@ -166,12 +254,20 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
                   startDay = DateTime(d.year, d.month, d.day);
                   endDay = DateTime(endDay.year, endDay.month, endDay.day + shift);
                 }),
-                if (!allDay) timeButton(startTime, (t) => startTime = t),
+                if (!allDay) timeField(startCtl, () => startTime, (t) => startTime = t, key: const ValueKey('termin-von'), done: () {
+                  // Liegt das Ende nicht nach dem Beginn, wird es auf eine Stunde später gesetzt.
+                  final sMin = startTime.hour * 60 + startTime.minute, eMin = endTime.hour * 60 + endTime.minute;
+                  if (endDay == startDay && eMin <= sMin) {
+                    final n = sMin + 60 > 1439 ? 1439 : sMin + 60;
+                    endTime = TimeOfDay(hour: n ~/ 60, minute: n % 60);
+                    endCtl.text = _hm(endTime);
+                  }
+                }),
               ]),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 dayButton('Ende', endDay, (d) => endDay = DateTime(d.year, d.month, d.day)),
-                if (!allDay) timeButton(endTime, (t) => endTime = t),
+                if (!allDay) timeField(endCtl, () => endTime, (t) => endTime = t, key: const ValueKey('termin-bis')),
               ]),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
