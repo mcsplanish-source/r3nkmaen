@@ -29,6 +29,12 @@ const List<int> categoryPalette = [
 /// Farbe für Termine ohne (oder mit gelöschter) Kategorie.
 const int noCategoryColor = 0xFF546E7A;
 
+/// Ergebnis eines Termin-Imports.
+class ImportSummary {
+  const ImportSummary({required this.added, required this.updated, required this.unchanged, required this.skippedDeleted});
+  final int added, updated, unchanged, skippedDeleted;
+}
+
 /// Lese- und Schreibzugriffe für Termine und Terminkategorien.
 extension KalenderRepo on Repo {
   // ------------------------------------------------------------------ Kategorien
@@ -174,5 +180,49 @@ extension KalenderRepo on Repo {
         for (final t in c.delete) {
           await deleteTermin(t.id);
         }
+      });
+
+  /// Übernimmt Termine aus einer Importdatei. Die Kennungen stammen aus der Datei („ics:…“),
+  /// ein erneuter Import legt daher nichts doppelt an: Bekanntes wird aktualisiert, zuvor
+  /// gelöschte Termine bleiben gelöscht, die Kategorie bekannter Termine bleibt erhalten.
+  Future<ImportSummary> importTermine(List<Termin> items, {String? categoryId}) => db.transaction(() async {
+        var added = 0, updated = 0, unchanged = 0, skipped = 0;
+        for (final a in items) {
+          final row = await (db.select(db.appointments)..where((t) => t.id.equals(a.id))).getSingleOrNull();
+          if (row == null) {
+            await saveTermin(a.copyWith(categoryId: () => categoryId));
+            added++;
+            continue;
+          }
+          if (row.deleted) {
+            skipped++;
+            continue;
+          }
+          final old = _fromRow(row);
+          if (old.title == a.title &&
+              old.start == a.start &&
+              old.end == a.end &&
+              old.allDay == a.allDay &&
+              old.location == a.location &&
+              old.note == a.note &&
+              Termin.recurrenceJson(old.recurrence) == Termin.recurrenceJson(a.recurrence) &&
+              Termin.exdatesJson(old) == Termin.exdatesJson(a)) {
+            unchanged++;
+            continue;
+          }
+          await saveTermin(a.copyWith(categoryId: () => old.categoryId));
+          updated++;
+        }
+        // Serien aus einem älteren Import (als Einzeltermine aufgelöst) durch die Serie ersetzen.
+        final ids = {for (final a in items) a.id};
+        final live = await (db.select(db.appointments)..where((t) => t.deleted.equals(false))).get();
+        for (final a in items.where((a) => a.recurrence != null)) {
+          final prefix = '${a.id}:';
+          final stale = live;
+          for (final r in stale.where((r) => r.id.startsWith(prefix) && !ids.contains(r.id))) {
+            await deleteTermin(r.id);
+          }
+        }
+        return ImportSummary(added: added, updated: updated, unchanged: unchanged, skippedDeleted: skipped);
       });
 }

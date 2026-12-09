@@ -1,7 +1,7 @@
 import '../data/db.dart';
 
 /// Zu welchem Bereich (Filter) eine Trefferart gehört.
-const searchAreas = ['Finanzen', 'Reiten', 'Sport', 'Arbeit', 'Haushalt', 'Aufgaben', 'Notizen', 'Hilfe'];
+const searchAreas = ['Kalender', 'Finanzen', 'Reiten', 'Sport', 'Arbeit', 'Haushalt', 'Aufgaben', 'Notizen', 'Hilfe'];
 
 const _areaOfGroup = {
   'Buchungen': 'Finanzen',
@@ -13,6 +13,7 @@ const _areaOfGroup = {
   'Läufe': 'Sport',
   'Anderer Sport': 'Sport',
   'Arbeitstage': 'Arbeit',
+  'Termine': 'Kalender',
   'Fahrzeug': 'Haushalt',
   'Arzt & Versicherung': 'Haushalt',
   'Notizen': 'Notizen',

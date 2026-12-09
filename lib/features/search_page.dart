@@ -76,6 +76,7 @@ class _SearchPageState extends State<SearchPage> {
     final vehicles = await db.select(db.vehicles).get();
     final bills = await db.select(db.medBills).get();
     final carItems = await db.select(db.carItems).get();
+    final termine = await (db.select(db.appointments)..where((t) => t.deleted.equals(false))).get();
     final raw = await repo.localValue('suchverlauf');
     recent = raw == null ? [] : (jsonDecode(raw) as List).cast<String>();
 
@@ -92,6 +93,10 @@ class _SearchPageState extends State<SearchPage> {
     for (final d in days.where((d) => !d.deleted && ((d.note ?? '').isNotEmpty || d.change != null || d.planned != null))) {
       docs.add(SearchDoc('Arbeitstage', '${_dmy(d.date)} · ${d.change ?? (d.planned == null ? 'Eintrag' : 'geplant: ${d.planned}')}',
           d.note ?? '', 'work_days', d.id, j([d.note, d.change, d.planned]), date: d.date));
+    }
+    for (final t in termine) {
+      docs.add(SearchDoc('Termine', t.title, '${_dmy(t.startAt.substring(0, 10))}${(t.location ?? '').isEmpty ? '' : ' · ${t.location}'}',
+          'appointments', t.id, j([t.title, t.location, t.note]), date: t.startAt.substring(0, 10)));
     }
     for (final v in vehicles.where((v) => !v.deleted)) {
       docs.add(SearchDoc('Fahrzeug', v.name, v.tuvDue == null ? '' : 'TÜV ${_dmy(v.tuvDue)}', 'haushalt', v.id, j([v.name, v.notes]),

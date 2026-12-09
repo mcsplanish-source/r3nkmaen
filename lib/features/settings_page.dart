@@ -150,7 +150,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<String> _deviceInfo(Services s) async {
     final files = await s.backup.list();
-    return 'Version 2.18.1\n'
+    return 'Version 2.19.0\n'
         '${s.portable ? 'Portable Version: Daten liegen im Ordner „daten“ neben dem Programm.\n' : ''}'
         'Gerätekennung: ${s.repo.deviceId.substring(0, 8)}\n'
         'Datenbank: ${s.backup.dbFile.path}\n'

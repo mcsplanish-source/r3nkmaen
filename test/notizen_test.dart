@@ -80,7 +80,10 @@ void main() {
         await settle();
       }
       await tester.enterText(find.byType(TextField).last, 'Brot');
-      await settle();
+      // Die Suche liest ihre Daten in echter Zeit: auf das Ergebnis warten, nicht raten.
+      for (var i = 0; i < 40 && find.textContaining('Notizen (').evaluate().length < 2; i++) {
+        await settle();
+      }
       expect(find.textContaining('Notizen ('), findsNWidgets(2));
       expect(find.text('Einkauf'), findsOneWidget);
     });
