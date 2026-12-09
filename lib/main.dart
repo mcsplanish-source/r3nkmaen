@@ -1,0 +1,267 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'data/backup.dart';
+import 'data/closing.dart';
+import 'data/db.dart';
+import 'data/finance_repo.dart';
+import 'data/paths.dart';
+import 'data/protection.dart';
+import 'data/repo.dart';
+import 'data/vault.dart';
+import 'data/work_repo.dart';
+import 'data/write_guard.dart';
+import 'features/lock_screen.dart';
+import 'logic/holidays.dart';
+import 'ui/services.dart';
+import 'ui/shell.dart';
+import 'ui/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('de_DE');
+  final location = await DataLocation.find();
+  final dbFile = File(p.join(location.directory.path, 'eigene_app.sqlite'));
+  // Eine vorgemerkte Wiederherstellung wird VOR dem Öffnen eingespielt.
+  await BackupService.applyPendingRestore(dbFile);
+  final protection = await Protection.load(location.directory, vault: DeviceVault());
+  final mode = await _savedTheme();
+  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode));
+}
+
+/// Das Farbschema wird auch außerhalb der Datenbank gemerkt, damit der
+/// Sperrbildschirm schon im richtigen Schema erscheint.
+Future<String?> _savedTheme() async {
+  try {
+    return (await SharedPreferences.getInstance()).getString('theme');
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Startet das Programm: bei eingerichtetem Passwort zuerst der Sperrbildschirm,
+/// dann wird die (verschlüsselte) Datenbank geöffnet.
+class Bootstrap extends StatefulWidget {
+  const Bootstrap({
+    super.key,
+    required this.dbFile,
+    required this.protection,
+    this.portable = false,
+    this.themeMode,
+  });
+  final File dbFile;
+  final Protection protection;
+  final bool portable;
+  final String? themeMode;
+
+  @override
+  State<Bootstrap> createState() => _BootstrapState();
+}
+
+class _BootstrapState extends State<Bootstrap> {
+  Widget? app;
+  Object? failure;
+
+  Protection get prot => widget.protection;
+
+  @override
+  void initState() {
+    super.initState();
+    final mode = widget.themeMode ?? 'standard';
+    final sys = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    AppColors.use(mode == ThemeController.systemId
+        ? (sys == Brightness.dark ? Palette.dunkel : Palette.standard)
+        : Palette.byId(mode));
+    if (prot.enabled) {
+      prot.addListener(_unlockedChanged);
+    } else {
+      _open();
+    }
+  }
+
+  void _unlockedChanged() {
+    if (prot.unlocked && app == null && failure == null) {
+      prot.removeListener(_unlockedChanged);
+      _open();
+    }
+  }
+
+  @override
+  void dispose() {
+    prot.removeListener(_unlockedChanged);
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    try {
+      final db = AppDatabase.file(widget.dbFile, key: prot.masterKey);
+      final repo = await Repo.open(db);
+      final backup = BackupService(db, widget.dbFile, keyProvider: () => prot.masterKey);
+      await backup.autoDaily();
+      await repo.applyWriteProtect();
+      if (!writeProtected.value) {
+        try {
+          await repo.generateRecurring();
+        } catch (_) {}
+      }
+      final mode = await repo.localValue('theme') ?? widget.themeMode ?? 'standard';
+      if (!mounted) return;
+      setState(() => app = EigeneApp(
+            repo: repo,
+            backup: backup,
+            portable: widget.portable,
+            initialTheme: mode,
+            protection: prot,
+            dbFile: widget.dbFile,
+          ));
+    } catch (e) {
+      if (mounted) setState(() => failure = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (app != null) return app!;
+    return MaterialApp(
+      title: 'R3nkMän',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      locale: const Locale('de', 'DE'),
+      supportedLocales: const [Locale('de', 'DE')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: failure != null
+          ? Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Die Datenbank konnte nicht geöffnet werden.\n\n$failure', textAlign: TextAlign.center),
+                ),
+              ),
+            )
+          : prot.enabled && !prot.unlocked
+              ? LockScreen(protection: prot, dbFile: widget.dbFile)
+              : const Scaffold(body: Center(child: CircularProgressIndicator())),
+    );
+  }
+}
+
+class EigeneApp extends StatefulWidget {
+  const EigeneApp({
+    super.key,
+    required this.repo,
+    required this.backup,
+    this.portable = false,
+    this.initialTheme = 'standard',
+    this.protection,
+    this.dbFile,
+  });
+  final bool portable;
+  final Repo repo;
+  final BackupService backup;
+  final String initialTheme;
+  final Protection? protection;
+  final File? dbFile;
+
+  @override
+  State<EigeneApp> createState() => _EigeneAppState();
+}
+
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
+  late final ThemeController theme;
+  StreamSubscription<List<Entry>>? _holidaySub;
+  int version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Shell.lastIndex = 0;
+    theme = ThemeController(
+      mode: widget.initialTheme,
+      systemBrightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    )..addListener(_changed);
+    WidgetsBinding.instance.addObserver(this);
+    // Feiertage (einstellbar unter Arbeit) gelten in allen Kalendern.
+    widget.repo.ensureWorkDefaults().catchError((_) {});
+    _holidaySub = widget.repo.watchWorkEntries().listen((es) {
+      Holidays.calendar = buildWorkConfig(es).holidays;
+    }, onError: (_) {});
+    PlatformDispatcher.instance.onError = (error, stack) {
+      if (isClosingError(error)) {
+        messengerKey.currentState
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+              content: Text('Gesperrt: Vor dem Abschlusstag lässt sich nichts ändern. Der Abschlusstag steht unter Einstellungen.')));
+        return true;
+      }
+      if (isWriteProtectError(error)) {
+        messengerKey.currentState
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('Schreibschutz ist an: Änderungen sind gesperrt. Aufheben unter Einstellungen.')));
+        return true;
+      }
+      return false;
+    };
+  }
+
+  Future<void> _changed() async {
+    try {
+      await widget.repo.setLocalValue('theme', theme.mode);
+    } catch (_) {}
+    setState(() => version++);
+    try {
+      (await SharedPreferences.getInstance()).setString('theme', theme.mode);
+    } catch (_) {}
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    theme.setSystemBrightness(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    widget.protection?.lifecycle(state);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _holidaySub?.cancel();
+    theme.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prot = widget.protection;
+    return Services(
+      repo: widget.repo,
+      backup: widget.backup,
+      portable: widget.portable,
+      theme: theme,
+      protection: prot,
+      child: MaterialApp(
+        key: ValueKey('${theme.palette.id}$version'),
+        title: 'R3nkMän',
+        scaffoldMessengerKey: messengerKey,
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        locale: const Locale('de', 'DE'),
+        supportedLocales: const [Locale('de', 'DE')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: prot == null
+            ? null
+            : (context, child) => LockGate(protection: prot, dbFile: widget.dbFile, child: child!),
+        home: const Shell(),
+      ),
+    );
+  }
+}

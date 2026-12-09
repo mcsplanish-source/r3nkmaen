@@ -1,0 +1,670 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/db.dart';
+import '../../data/reiten_repo.dart';
+import '../../data/sport_repo.dart';
+import '../../data/vorlagen_repo.dart';
+import '../vorlagen.dart';
+import '../../logic/sport.dart';
+import '../../logic/sport_filter.dart';
+import '../finanzen/fin_widgets.dart' show FilterDrop, monthNames;
+import '../../logic/strength.dart';
+import '../../ui/services.dart';
+import '../../ui/theme.dart';
+import '../../ui/widgets.dart';
+import '../reiten/forms.dart';
+import 'exercise_page.dart';
+import 'sport_widgets.dart';
+
+double? _num(String s) => s.trim().isEmpty ? null : double.tryParse(s.trim().replaceAll(',', '.'));
+int? _int(String s) => s.trim().isEmpty ? null : int.tryParse(s.trim());
+String _txt(num? n) => n == null ? '' : n.toString().replaceAll('.', ',');
+
+const _defaultKinds = ['lockerer Dauerlauf', 'Dauerlauf', 'Intervalllauf', 'Langlauf', 'Schwellenlauf', 'Tempolauf', 'Regenerationslauf', 'Wettkampf', 'Wettkampf Testlauf'];
+
+// ============================================================================ Laufen
+
+Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {String? date}) async {
+  final repo = Services.of(context).repo;
+  String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  final kind = TextEditingController(text: r?.kind ?? '');
+  final km = TextEditingController(text: _txt(r?.km));
+  final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
+  final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
+  final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final weather = TextEditingController(text: r?.weather ?? '');
+  final shoes = TextEditingController(text: r?.shoes ?? (all.isEmpty ? '' : all.first.shoes ?? ''));
+  final watch = TextEditingController(text: r?.watch ?? (all.isEmpty ? '' : all.first.watch ?? ''));
+  final note = TextEditingController(text: r?.note ?? '');
+  final kinds = {...topValues(all.map((e) => e.kind)), ..._defaultKinds}.toList();
+  await showForm(
+    context,
+    r == null ? 'Lauf eintragen' : 'Lauf bearbeiten',
+    (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DateField(label: 'Datum', value: dt, onChanged: (d) => setS(() => dt = d ?? dt)),
+      const SizedBox(height: 10),
+      SuggestField(controller: kind, label: 'Einheit', options: kinds),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(km, 'Strecke (km)', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(dur, 'Dauer (h:mm:ss)')),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(hr, 'Ø HF', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
+      ]),
+      const SizedBox(height: 10),
+      SuggestField(controller: shoes, label: 'Schuhe', options: topValues(all.map((e) => e.shoes))),
+      const SizedBox(height: 10),
+      TextBox(weather, 'Wetter'),
+      const SizedBox(height: 10),
+      SuggestField(controller: watch, label: 'Uhr', options: topValues(all.map((e) => e.watch))),
+      const SizedBox(height: 10),
+      TextBox(note, 'Bemerkung', lines: 2),
+    ]),
+    save: () async {
+      final s = parseDur(dur.text);
+      if (dt == null) return 'Bitte ein Datum wählen.';
+      if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 0:54:45.';
+      await repo.saveRun(
+        id: r?.id,
+        data: SportRunsCompanion(
+          date: Value(dt!), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), weather: Value(nullIfEmpty(weather.text)),
+          shoes: Value(nullIfEmpty(shoes.text)), watch: Value(nullIfEmpty(watch.text)), note: Value(nullIfEmpty(note.text)),
+        ),
+      );
+      return null;
+    },
+    delete: r == null ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
+  );
+  for (final c in [kind, km, dur, hr, hrMax, weather, shoes, watch, note]) {
+    c.dispose();
+  }
+}
+
+class RunsTab extends StatefulWidget {
+  const RunsTab({super.key});
+  @override
+  State<RunsTab> createState() => _RunsTabState();
+}
+
+class _RunsTabState extends State<RunsTab> {
+  static SportFilter _kept = const SportFilter();
+  SportFilter f = _kept;
+  final kmFrom = TextEditingController(text: _txt(_kept.kmFrom));
+  final kmTo = TextEditingController(text: _txt(_kept.kmTo));
+
+  void _set(SportFilter v) => setState(() => f = _kept = v);
+
+  @override
+  void dispose() {
+    kmFrom.dispose();
+    kmTo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = Services.of(context).repo;
+    return StreamBuilder<List<SportRun>>(
+      stream: repo.watchRuns(),
+      builder: (context, snap) {
+        final runs = snap.data ?? const <SportRun>[];
+        final kinds = {for (final r in runs) if ((r.kind ?? '').trim().isNotEmpty) r.kind!.trim()}.toList()..sort();
+        final list = runs.where(f.run).toList();
+        final km = list.fold<double>(0, (a, r) => a + (r.km ?? 0));
+        final secs = list.fold<int>(0, (a, r) => a + (r.seconds ?? 0));
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => editRun(context, null, runs),
+            icon: const Icon(Icons.add),
+            label: const Text('Lauf'),
+            backgroundColor: AppColors.petrol,
+            foregroundColor: Colors.white,
+          ),
+          body: runs.isEmpty
+              ? const EmptyNote('Noch keine Läufe. Mit „Lauf“ den ersten eintragen oder unter Übernahme aus Excel einlesen.')
+              : Column(children: [
+                  SportFilterBar(
+                    filter: f,
+                    dates: runs.map((r) => r.date),
+                    onChanged: _set,
+                    onReset: () {
+                      kmFrom.clear();
+                      kmTo.clear();
+                      _set(const SportFilter());
+                    },
+                    count: '${list.length} Läufe · ${fmtNum(km, digits: 1)} km${secs > 0 ? ' · ${durText(secs)}' : ''}',
+                    extra: [
+                      FilterDrop<String>(label: 'Einheit', value: f.kind, items: kinds, show: (v) => v, width: 190,
+                          onChanged: (v) => _set(f.copyWith(kind: () => v))),
+                      SizedBox(
+                        width: 95,
+                        child: TextField(
+                          controller: kmFrom,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'km von', isDense: true),
+                          onChanged: (v) => _set(f.copyWith(kmFrom: () => _num(v))),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 95,
+                        child: TextField(
+                          controller: kmTo,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'km bis', isDense: true),
+                          onChanged: (v) => _set(f.copyWith(kmTo: () => _num(v))),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: list.isEmpty
+                        ? const EmptyNote('Keine Läufe zu diesem Filter.')
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+                            itemCount: list.length,
+                            itemBuilder: (context, i) {
+                              final r = list[i];
+                              final pace = (r.km ?? 0) > 0 && (r.seconds ?? 0) > 0 ? paceText(r.seconds! / r.km!) : null;
+                              return Card(
+                                child: ListTile(
+                                  onTap: () => editRun(context, r, runs),
+                                  title: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.kind ?? 'Lauf'}'),
+                                  subtitle: Text([
+                                    if (r.km != null) '${fmtNum(r.km, digits: 2)} km',
+                                    if (r.seconds != null) durText(r.seconds!),
+                                    ?pace,
+                                    if (r.pulseAvg != null) 'Ø ${r.pulseAvg} HF',
+                                    if ((r.shoes ?? '').isNotEmpty) r.shoes!,
+                                  ].join(' · ')),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ]),
+        );
+      },
+    );
+  }
+}
+
+/// Filterleiste der Sportlisten: Jahr, Monat, dazu je Bereich weitere Felder ([extra]).
+class SportFilterBar extends StatelessWidget {
+  const SportFilterBar({
+    super.key,
+    required this.filter,
+    required this.dates,
+    required this.onChanged,
+    required this.onReset,
+    required this.count,
+    this.extra = const [],
+  });
+  final SportFilter filter;
+  final Iterable<String> dates;
+  final ValueChanged<SportFilter> onChanged;
+  final VoidCallback onReset;
+  final String count;
+  final List<Widget> extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final years = {for (final d in dates) if (d.length >= 4) int.tryParse(d.substring(0, 4))}.whereType<int>().toList()
+      ..sort((a, b) => b.compareTo(a));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          FilterDrop<int>(label: 'Jahr', value: filter.year, items: years, show: (v) => '$v', width: 105,
+              onChanged: (v) => onChanged(filter.copyWith(year: () => v))),
+          FilterDrop<int>(label: 'Monat', value: filter.month, items: List.generate(12, (i) => i + 1),
+              show: (v) => monthNames[v - 1], width: 130, onChanged: (v) => onChanged(filter.copyWith(month: () => v))),
+          ...extra,
+          if (!filter.isEmpty)
+            TextButton.icon(onPressed: onReset, icon: const Icon(Icons.filter_alt_off_outlined), label: const Text('Filter zurücksetzen')),
+        ]),
+        const SizedBox(height: 6),
+        Text(count, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+// ============================================================================ Anderer Sport
+
+Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherData> all, {String? date}) async {
+  final repo = Services.of(context).repo;
+  String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  final sport = TextEditingController(text: r?.sport ?? '');
+  final km = TextEditingController(text: _txt(r?.km));
+  final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
+  final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
+  final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final weather = TextEditingController(text: r?.weather ?? '');
+  final cost = TextEditingController(text: _txt(r?.cost));
+  final note = TextEditingController(text: r?.note ?? '');
+  await showForm(
+    context,
+    r == null ? 'Sport eintragen' : 'Sport bearbeiten',
+    (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DateField(label: 'Datum', value: dt, onChanged: (d) => setS(() => dt = d ?? dt)),
+      const SizedBox(height: 10),
+      SuggestField(
+          controller: sport,
+          label: 'Sportart',
+          options: {...topValues(all.map((e) => e.sport)), 'Radfahren', 'Schwimmen', 'Wandern'}.toList()),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(km, 'Strecke (km)', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(dur, 'Dauer (h:mm:ss)')),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(hr, 'Ø HF', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(cost, 'Kosten (€)', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(weather, 'Wetter')),
+      ]),
+      const SizedBox(height: 10),
+      TextBox(note, 'Bemerkung', lines: 2),
+    ]),
+    save: () async {
+      final s = parseDur(dur.text);
+      if (dt == null || sport.text.trim().isEmpty) return 'Bitte Datum und Sportart angeben.';
+      if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 1:15:00.';
+      await repo.saveOtherSport(
+        id: r?.id,
+        data: SportOtherCompanion(
+          date: Value(dt!), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), cost: Value(_num(cost.text)),
+          weather: Value(nullIfEmpty(weather.text)), note: Value(nullIfEmpty(note.text)),
+        ),
+      );
+      return null;
+    },
+    delete: r == null ? null : () => repo.softDelete(repo.db.sportOther, r.id),
+  );
+  for (final c in [sport, km, dur, hr, hrMax, weather, cost, note]) {
+    c.dispose();
+  }
+}
+
+class OtherSportTab extends StatefulWidget {
+  const OtherSportTab({super.key});
+  @override
+  State<OtherSportTab> createState() => _OtherSportTabState();
+}
+
+class _OtherSportTabState extends State<OtherSportTab> {
+  static SportFilter _kept = const SportFilter();
+  SportFilter f = _kept;
+
+  void _set(SportFilter v) => setState(() => f = _kept = v);
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = Services.of(context).repo;
+    return StreamBuilder<List<SportOtherData>>(
+      stream: repo.watchOtherSport(),
+      builder: (context, snap) {
+        final rows = snap.data ?? const <SportOtherData>[];
+        final list = rows.where(f.other).toList();
+        final km = list.fold<double>(0, (a, r) => a + (r.km ?? 0));
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => editOther(context, null, rows),
+            icon: const Icon(Icons.add),
+            label: const Text('Sport'),
+            backgroundColor: AppColors.petrol,
+            foregroundColor: Colors.white,
+          ),
+          body: rows.isEmpty
+              ? const EmptyNote('Noch kein anderer Sport eingetragen (Radfahren, Schwimmen …).')
+              : Column(children: [
+                  SportFilterBar(
+                    filter: f,
+                    dates: rows.map((r) => r.date),
+                    onChanged: _set,
+                    onReset: () => _set(const SportFilter()),
+                    count: '${list.length} Einheiten${km > 0 ? ' · ${fmtNum(km, digits: 1)} km' : ''}',
+                  ),
+                  Expanded(
+                    child: list.isEmpty
+                        ? const EmptyNote('Keine Einheiten zu diesem Filter.')
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+                            itemCount: list.length,
+                            itemBuilder: (context, i) {
+                              final r = list[i];
+                              return Card(
+                                child: ListTile(
+                                  onTap: () => editOther(context, r, rows),
+                                  title: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.sport}'),
+                                  subtitle: Text([
+                                    if (r.km != null) '${fmtNum(r.km, digits: 2)} km',
+                                    if (r.seconds != null) durText(r.seconds!),
+                                    if (r.cost != null) fmtEuro(r.cost!),
+                                  ].join(' · ')),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ]),
+        );
+      },
+    );
+  }
+}
+
+// ============================================================================ Krafttraining
+
+Future<void> editSet(BuildContext context, SportSet? s, List<SportSet> all, String date, {List<SportSet> day = const [], SportSet? copyOf}) async {
+  final repo = Services.of(context).repo;
+  final last = s ?? copyOf ?? (day.isEmpty ? null : day.last);
+  final ex = TextEditingController(text: s?.exercise ?? last?.exercise ?? '');
+  final device = TextEditingController(text: s == null ? (last?.device ?? '') : (s.device ?? ''));
+  final goal = TextEditingController(text: s == null ? (last?.goal ?? '') : (s.goal ?? ''));
+  final variant = TextEditingController(text: s == null ? (last?.variant ?? '') : (s.variant ?? ''));
+  final side = TextEditingController(text: s == null ? (last?.side ?? '') : (s.side ?? ''));
+  final setNo = TextEditingController(text: (s?.setNo ?? (copyOf != null ? (copyOf.setNo ?? 1) : (last?.setNo ?? 0) + 1)).toString());
+  final nextOrd = day.fold<int>(0, (m, x) => (x.ord ?? 0) > m ? (x.ord ?? 0) : m) + 1;
+  final ord = TextEditingController(text: (s?.ord ?? (copyOf != null ? nextOrd : (last?.ord ?? 1))).toString());
+  final kg = TextEditingController(text: _txt(s?.kg ?? last?.kg));
+  final reps = TextEditingController(text: (s?.reps ?? last?.reps)?.toString() ?? '');
+  final art = TextEditingController(text: s?.art ?? copyOf?.art ?? '');
+  final note = TextEditingController(text: s?.note ?? '');
+  void fromHistory(String name) {
+    final h = all.where((x) => x.exercise == name).firstOrNull;
+    if (h == null) return;
+    device.text = h.device ?? '';
+    goal.text = h.goal ?? '';
+    variant.text = h.variant ?? '';
+    kg.text = _txt(h.kg);
+    reps.text = h.reps?.toString() ?? '';
+    setNo.text = '1';
+    final inDay = day.where((x) => x.exercise == name).toList();
+    if (inDay.isNotEmpty) {
+      setNo.text = ((inDay.last.setNo ?? inDay.length) + 1).toString();
+      ord.text = (inDay.last.ord ?? 1).toString();
+    } else {
+      ord.text = ((day.isEmpty ? 0 : (day.map((x) => x.ord ?? 0).reduce((a, b) => a > b ? a : b))) + 1).toString();
+    }
+  }
+
+  final messenger = ScaffoldMessenger.of(context);
+  await showForm(
+    context,
+    s == null ? 'Satz eintragen' : 'Satz bearbeiten',
+    (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SuggestField(controller: ex, label: 'Übung', options: topValues(all.map((e) => e.exercise)), onPicked: s == null ? fromHistory : null),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(kg, 'Gewicht (kg)', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(reps, 'Wiederholungen', number: true)),
+      ]),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: TextBox(setNo, 'Satz Nr.', number: true)),
+        const SizedBox(width: 10),
+        Expanded(child: TextBox(ord, 'Reihenfolge', number: true)),
+      ]),
+      const SizedBox(height: 10),
+      SuggestField(controller: device, label: 'Gerät', options: topValues(all.map((e) => e.device))),
+      const SizedBox(height: 10),
+      SuggestField(controller: goal, label: 'Trainingsziel', options: topValues(all.map((e) => e.goal))),
+      const SizedBox(height: 10),
+      SuggestField(controller: variant, label: 'Ausführungsart', options: topValues(all.map((e) => e.variant))),
+      const SizedBox(height: 10),
+      SuggestField(controller: side, label: 'Seite', options: const ['Links', 'Rechts']),
+      const SizedBox(height: 10),
+      SuggestField(controller: art, label: 'Art (Dropsatz …)', options: topValues(all.map((e) => e.art))),
+      const SizedBox(height: 10),
+      TextBox(note, 'Bemerkung'),
+    ]),
+    save: () async {
+      if (ex.text.trim().isEmpty) return 'Bitte eine Übung angeben.';
+      if ((kg.text.trim().isNotEmpty && _num(kg.text) == null) || (reps.text.trim().isNotEmpty && _int(reps.text) == null)) {
+        return 'Gewicht und Wiederholungen bitte als Zahl eingeben.';
+      }
+      final priorBest = bestKgBefore(all, ex.text.trim(), exceptId: s?.id);
+      final newKg = _num(kg.text), newReps = _int(reps.text);
+      if (priorBest > 0 && newKg != null && (newReps ?? 0) >= 1 && newKg > priorBest) {
+        messenger.showSnackBar(SnackBar(
+            content: Text('Neuer Bestwert bei ${ex.text.trim()}: ${fmtNum(newKg, digits: 2)} kg (bisher ${fmtNum(priorBest, digits: 2)} kg)')));
+      }
+      await repo.saveSet(
+        id: s?.id,
+        data: SportSetsCompanion(
+          date: Value(date), exercise: Value(ex.text.trim()), device: Value(nullIfEmpty(device.text)),
+          goal: Value(nullIfEmpty(goal.text)), variant: Value(nullIfEmpty(variant.text)), side: Value(nullIfEmpty(side.text)),
+          setNo: Value(_int(setNo.text)), ord: Value(_int(ord.text)), kg: Value(_num(kg.text)), reps: Value(_int(reps.text)),
+          art: Value(nullIfEmpty(art.text)), note: Value(nullIfEmpty(note.text)),
+        ),
+      );
+      return null;
+    },
+    delete: s == null ? null : () => repo.softDelete(repo.db.sportSets, s.id),
+  );
+  for (final c in [ex, device, goal, variant, side, setNo, ord, kg, reps, art, note]) {
+    c.dispose();
+  }
+}
+
+class KraftTab extends StatefulWidget {
+  const KraftTab({super.key});
+  @override
+  State<KraftTab> createState() => _KraftTabState();
+}
+
+class _KraftTabState extends State<KraftTab> {
+  static SportFilter _kept = const SportFilter();
+  SportFilter f = _kept;
+  late final ex = TextEditingController(text: _kept.exercise ?? '');
+
+  void _set(SportFilter v) => setState(() => f = _kept = v);
+
+  @override
+  void initState() {
+    super.initState();
+    ex.addListener(() {
+      if (ex.text != (f.exercise ?? '')) _set(f.copyWith(exercise: () => ex.text.trim().isEmpty ? null : ex.text));
+    });
+  }
+
+  @override
+  void dispose() {
+    ex.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = Services.of(context).repo;
+    return StreamBuilder<List<SportSet>>(
+      stream: repo.watchSets(),
+      builder: (context, snap) {
+        final sets = snap.data ?? const <SportSet>[];
+        final days = strengthDays(sets, f);
+        final withEx = (f.exercise ?? '').trim().isNotEmpty;
+        final hits = days.fold<int>(0, (a, d) => a + d.matching.length);
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () async {
+              final d = await showDatePicker(
+                  context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2060));
+              if (d != null && context.mounted) openKraftDay(context, isoDate(d));
+            },
+            icon: const Icon(Icons.add),
+            label: const Text('Training'),
+            backgroundColor: AppColors.petrol,
+            foregroundColor: Colors.white,
+          ),
+          body: sets.isEmpty
+              ? const EmptyNote('Noch kein Krafttraining. Mit „Training“ einen Tag anlegen oder aus Excel einlesen.')
+              : Column(children: [
+                  SportFilterBar(
+                    filter: f,
+                    dates: sets.map((s) => s.date),
+                    onChanged: _set,
+                    onReset: () {
+                      ex.clear();
+                      _set(const SportFilter());
+                    },
+                    count: withEx
+                        ? 'Trainingstage mit „${f.exercise!.trim()}“: ${days.length} · Sätze dieser Übung: $hits'
+                        : 'Trainingstage: ${days.length}',
+                    extra: [
+                      SizedBox(width: 220, child: SuggestField(controller: ex, label: 'Übung', options: topValues(sets.map((e) => e.exercise)))),
+                    ],
+                  ),
+                  Expanded(
+                    child: days.isEmpty
+                        ? const EmptyNote('Keine Trainingstage zu diesem Filter.')
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+                            itemCount: days.length,
+                            itemBuilder: (context, i) {
+                              final d = days[i];
+                              final list = d.all;
+                              final vol = list.fold<double>(0, (a, s) => a + (s.kg ?? 0) * (s.reps ?? 0));
+                              final names = <String>{for (final s in list) s.exercise}.take(3).join(', ');
+                              final detail = withEx
+                                  ? [
+                                      for (final s in d.matching)
+                                        '${d.matching.map((x) => x.exercise).toSet().length > 1 ? '${s.exercise} ' : ''}'
+                                            'Satz ${s.setNo ?? '–'}: ${fmtNum(s.kg, digits: 2)} kg × ${s.reps ?? '–'}'
+                                    ].join('\n')
+                                  : names;
+                              return Card(
+                                child: ListTile(
+                                  onTap: () => openKraftDay(context, d.date),
+                                  title: Text(dateFmt.format(DateTime.parse(d.date))),
+                                  subtitle: Text('${list.length} Sätze · Volumen ${fmtNum(vol, digits: 0)} kg\n$detail'),
+                                  isThreeLine: true,
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ]),
+        );
+      },
+    );
+  }
+}
+
+void openKraftDay(BuildContext context, String date) {
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (c) => KraftDayPage(date: date)));
+}
+
+class KraftDayPage extends StatelessWidget {
+  const KraftDayPage({super.key, required this.date});
+  final String date;
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = Services.of(context).repo;
+    return StreamBuilder<List<SportSet>>(
+      stream: repo.watchSets(),
+      builder: (context, snap) {
+        final all = snap.data ?? const <SportSet>[];
+        final day = all.where((s) => s.date == date).toList()
+          ..sort((a, b) => ((a.ord ?? 0) * 1000 + (a.setNo ?? 0)).compareTo((b.ord ?? 0) * 1000 + (b.setNo ?? 0)));
+        final vol = day.fold<double>(0, (a, s) => a + (s.kg ?? 0) * (s.reps ?? 0));
+        return Scaffold(
+          appBar: AppBar(title: Text('Krafttraining ${dateFmt.format(DateTime.parse(date))}'), actions: [
+            if (day.isNotEmpty)
+              IconButton(
+                tooltip: 'Als Vorlage speichern',
+                icon: const Icon(Icons.bookmark_add_outlined),
+                onPressed: () async {
+                  final name = await askTemplateName(context, '${day.map((s) => s.exercise).toSet().take(2).join(', ')} …');
+                  if (name == null) return;
+                  await repo.saveKraftTemplate(name, day);
+                  if (context.mounted) toast(context, 'Vorlage „$name“ gespeichert.');
+                },
+              ),
+            IconButton(
+              tooltip: 'Aus Vorlage',
+              icon: const Icon(Icons.bookmarks_outlined),
+              onPressed: () async {
+                final t = await pickTemplate(context, vorlageKraft);
+                if (t == null) return;
+                final n = await repo.applyKraftTemplate(date, t.data);
+                if (context.mounted) toast(context, '$n Sätze aus „${t.title}“ angelegt, mit den zuletzt benutzten Gewichten.');
+              },
+            ),
+          ]),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => editSet(context, null, all, date, day: day),
+            icon: const Icon(Icons.add),
+            label: const Text('Satz'),
+            backgroundColor: AppColors.petrol,
+            foregroundColor: Colors.white,
+          ),
+          body: ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 88), children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text('${day.length} Sätze · Volumen ${fmtNum(vol, digits: 0)} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final s in day)
+              Card(
+                child: ListTile(
+                  dense: true,
+                  onTap: () => editSet(context, s, all, date, day: day),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: 'Verlauf der Übung',
+                      icon: const Icon(Icons.show_chart),
+                      onPressed: () => openExercise(context, s.exercise),
+                    ),
+                    IconButton(
+                      tooltip: 'Satz kopieren',
+                      icon: const Icon(Icons.copy_outlined),
+                      onPressed: () => editSet(context, null, all, date, day: day, copyOf: s),
+                    ),
+                  ]),
+                  title: Text('${s.ord ?? ''}. ${s.exercise}${(s.device ?? '').isEmpty ? '' : ' (${s.device!.trim()})'}'),
+                  subtitle: Text([
+                    'Satz ${s.setNo ?? '–'}: ${fmtNum(s.kg, digits: 2)} kg × ${s.reps ?? '–'}',
+                    if ((s.side ?? '').isNotEmpty) s.side!,
+                    if ((s.art ?? '').isNotEmpty) s.art!,
+                    if ((s.note ?? '').isNotEmpty) s.note!,
+                  ].join(' · ')),
+                ),
+              ),
+            if (day.isEmpty) const EmptyNote('Noch keine Sätze an diesem Tag.'),
+            if (day.isNotEmpty)
+              TextButton.icon(
+                onPressed: () async {
+                  if (await confirm(context, 'Alle ${day.length} Sätze dieses Tages löschen?', ok: 'Löschen')) {
+                    await repo.deleteSetsOfDay(date);
+                    if (context.mounted) Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Ganzen Tag löschen'),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}

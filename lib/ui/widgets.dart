@@ -1,0 +1,114 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'theme.dart';
+
+final dateFmt = DateFormat('dd.MM.yyyy', 'de_DE');
+final longDateFmt = DateFormat('EEEE, d. MMMM yyyy', 'de_DE');
+
+String isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+DateTime? parseIso(String? s) => s == null || s.isEmpty ? null : DateTime.tryParse(s);
+
+/// Karte mit Titelleiste für die Startseite und Einstellungen.
+class SectionCard extends StatelessWidget {
+  const SectionCard({super.key, required this.title, required this.child, this.accent});
+  final String title;
+  final Widget child;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: accent ?? AppColors.petrol,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(title,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+          Padding(padding: const EdgeInsets.all(14), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ampel-Hinweis (grün, gelb, orange, rot) wie in den Excel-Mappen.
+class AmpelChip extends StatelessWidget {
+  const AmpelChip(this.text, {super.key, this.level = 0});
+  final String text;
+  final int level; // 0 grün, 1 gelb, 2 orange, 3 rot
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (level) {
+      0 => (AppColors.green, AppColors.greenText),
+      1 => (AppColors.yellow, AppColors.yellowText),
+      2 => (AppColors.orange, AppColors.orangeText),
+      _ => (AppColors.red, AppColors.redText),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      child: Text(text, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+/// Seite für Bereiche, die in einer späteren Etappe gebaut werden.
+class ComingSoonPage extends StatelessWidget {
+  const ComingSoonPage({super.key, required this.title, required this.etappe, required this.icon, this.text});
+  final String title;
+  final String etappe;
+  final IconData icon;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 56, color: AppColors.textDim),
+            const SizedBox(height: 12),
+            Text(title, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text('kommt in $etappe',
+                style: TextStyle(color: AppColors.textDim, fontSize: 16)),
+            if (text != null) ...[
+              const SizedBox(height: 12),
+              Text(text!, textAlign: TextAlign.center),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> confirm(BuildContext context, String question, {String ok = 'Ja'}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(question),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
+void toast(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}

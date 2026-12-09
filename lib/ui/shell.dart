@@ -1,0 +1,318 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../features/finanzen/finanzen_page.dart';
+import '../features/arbeit/arbeit_page.dart';
+import '../features/auswertungen/auswertungen_page.dart';
+import '../features/gesamtkalender_page.dart';
+import '../features/sport/sport_page.dart';
+import '../features/haushalt/haushalt_page.dart';
+import '../features/home_page.dart';
+import '../features/reiten/reiten_page.dart';
+import '../features/settings_page.dart';
+import '../features/tasks_page.dart';
+import '../features/hilfe_page.dart';
+import '../features/search_page.dart';
+import '../features/notizen/notizen_page.dart';
+import '../data/write_guard.dart';
+import '../logic/finance.dart';
+import 'horseshoe.dart';
+import 'services.dart';
+import 'theme.dart';
+
+class _Dest {
+  const _Dest(this.label, this.icon);
+  final String label;
+  final Widget icon;
+}
+
+/// Navigation: am PC eine Leiste links, am Handy eine Leiste unten.
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+
+  /// Die zuletzt gezeigte Seite (bleibt beim Wechsel des Farbschemas erhalten).
+  static int lastIndex = 0;
+
+  /// Springt zu einer Rubrik (z. B. aus der Datenprüfung); null, wenn die Shell nicht läuft.
+  static void Function(int)? navigate;
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _index = Shell.lastIndex;
+  int get index => _index;
+  set index(int v) {
+    _index = v;
+    Shell.lastIndex = v;
+  }
+
+  // Reihenfolge wie in der Navigation am PC.
+  static final dests = <_Dest>[
+    _Dest('Start', Icon(Icons.home_outlined)), // 0
+    _Dest('Reiten', HorseshoeIcon()), // 1
+    _Dest('Kalender', Icon(Icons.calendar_month_outlined)), // 2
+    _Dest('Aufgaben', Icon(Icons.checklist)), // 3
+    _Dest('Einstellungen', Icon(Icons.settings_outlined)), // 4
+    _Dest('Sport', Icon(Icons.directions_run)), // 5
+    _Dest('Finanzen', Icon(Icons.euro)), // 6
+    _Dest('Arbeit', Icon(Icons.work_outline)), // 7
+    _Dest('Haushalt', Icon(Icons.home_repair_service_outlined)), // 8
+    _Dest('Auswertungen', Icon(Icons.assessment_outlined)), // 9
+    _Dest('Hilfe', Icon(Icons.help_outline)), // 10
+    _Dest('Notizen', Icon(Icons.sticky_note_2_outlined)), // 11
+  ];
+
+  // Handy: nur fünf Plätze unten, der Rest im Menü „Mehr“.
+  // Reihenfolge im Seitenmenü am PC: Einstellungen ganz am Ende.
+  static const menuOrder = [0, 6, 7, 5, 1, 2, 3, 11, 8, 9, 4, 10];
+
+  static const phoneMain = [0, 6, 7, 5];
+
+  @override
+  void initState() {
+    super.initState();
+    Shell.navigate = (v) {
+      if (mounted) setState(() => index = v);
+    };
+  }
+
+  @override
+  void dispose() {
+    Shell.navigate = null;
+    super.dispose();
+  }
+
+  Widget page(int i) => Column(children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: writeProtected,
+          builder: (context, on, _) => on
+              ? Material(
+                  color: AppColors.yellowText.withValues(alpha: 0.18),
+                  child: ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.lock_outline),
+                    title: const Text('Schreibschutz ist an: Änderungen sind gesperrt.'),
+                    trailing: TextButton(
+                      onPressed: () => Services.of(context).repo.setWriteProtect(false),
+                      child: const Text('Aufheben'),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        Expanded(child: _FinRulesScope(child: _page(i))),
+      ]);
+
+  Widget _page(int i) {
+    switch (i) {
+      case 0:
+        return HomePage(goTo: (v) => setState(() => index = v));
+      case 1:
+        return const ReitenPage();
+      case 2:
+        return GesamtkalenderPage(goTo: (v) => setState(() => index = v));
+      case 3:
+        return const TasksPage();
+      case 4:
+        return const SettingsPage();
+      case 5:
+        return const SportPage();
+      case 6:
+        return const FinanzenPage();
+      case 7:
+        return const ArbeitPage();
+      case 9:
+        return const AuswertungenPage();
+      case 10:
+        return const HilfePage();
+      case 11:
+        return const NotizenPage();
+      default:
+        return const HaushaltPage();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 800;
+    final title = dests[index].label;
+    if (wide) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _SideMenu(
+              selected: index,
+              onSelect: (i) => setState(() => index = i),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  _Header(title),
+                  Expanded(child: page(index)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final bottomIndex = phoneMain.contains(index) ? phoneMain.indexOf(index) : 4;
+    return Scaffold(
+      appBar: AppBar(title: Text(title), actions: [
+        IconButton(
+          tooltip: 'Suchen',
+          icon: const Icon(Icons.search),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+        ),
+      ]),
+      body: page(index),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: bottomIndex,
+        onDestinationSelected: (i) {
+          if (i < 4) {
+            setState(() => index = phoneMain[i]);
+          } else {
+            _openMore();
+          }
+        },
+        destinations: [
+          for (final i in phoneMain)
+            NavigationDestination(icon: dests[i].icon, label: dests[i].label),
+          const NavigationDestination(icon: Icon(Icons.menu), label: 'Mehr'),
+        ],
+      ),
+    );
+  }
+
+  void _openMore() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cream,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final i in menuOrder.skip(4))
+              ListTile(
+                leading: IconTheme(
+                  data: IconThemeData(color: AppColors.petrol),
+                  child: dests[i].icon,
+                ),
+                title: Text(dests[i].label),
+                onTap: () {
+                  Navigator.pop(c);
+                  setState(() => index = i);
+                },
+              ),
+          ],
+        ),
+       ),
+      ),
+    );
+  }
+}
+
+/// Seitenmenü am PC: alle Einträge linksbündig, Einstellungen zuletzt.
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 190,
+      color: AppColors.petrolDark,
+      child: SafeArea(
+        right: false,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          children: [
+            for (final i in _ShellState.menuOrder)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Material(
+                  color: i == selected ? AppColors.petrol : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: IconTheme(
+                        data: IconThemeData(
+                          color: i == selected ? Colors.white : AppColors.railDim,
+                          size: 22,
+                        ),
+                        child: Row(
+                          children: [
+                            _ShellState.dests[i].icon,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _ShellState.dests[i].label,
+                                style: TextStyle(
+                                  color: i == selected ? Colors.white : AppColors.railDim,
+                                  fontWeight: i == selected ? FontWeight.bold : FontWeight.normal,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.petrolDark,
+      padding: const EdgeInsets.only(left: 20, right: 8, top: 4, bottom: 4),
+      child: Row(children: [
+        Expanded(
+            child: Text(title,
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))),
+        IconButton(
+          tooltip: 'Suchen',
+          icon: const Icon(Icons.search, color: Colors.white),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// Lädt die Finanz-Rechenregeln (geplante Buchungen, ausgenommene Konten, Budget an/aus)
+/// aus den Einstellungen und baut die Seite neu auf, wenn sie sich ändern.
+class _FinRulesScope extends StatelessWidget {
+  const _FinRulesScope({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Map<String, String>>(
+      stream: Services.of(context).repo.watchSettings(),
+      builder: (context, snap) {
+        if (snap.hasData) FinRules.apply(snap.data!);
+        final sig = '${FinRules.includePlanned}|${FinRules.budgetOn}|${(FinRules.excludedAccounts.toList()..sort()).join(',')}';
+        return KeyedSubtree(key: ValueKey(sig), child: child);
+      },
+    );
+  }
+}
