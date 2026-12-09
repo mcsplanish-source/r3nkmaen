@@ -8,6 +8,7 @@ import '../logic/hlc.dart';
 import '../logic/recurrence.dart';
 import 'db.dart';
 import 'defaults.dart';
+import 'kalender_repo.dart';
 
 /// Zentrale Stelle für alle Schreibzugriffe. Jede Änderung bekommt hier
 /// Zeitstempel und Gerät, Löschen markiert nur. So kann der Abgleich später
@@ -410,6 +411,7 @@ class Repo {
         }
       }
     }
+    await seedCalCategories();
     if (await setting('name') == null) await setSetting('name', '');
     if (await setting(deviceNameKey) == null) {
       await setSetting(deviceNameKey, Platform.isAndroid ? 'Handy' : 'PC');

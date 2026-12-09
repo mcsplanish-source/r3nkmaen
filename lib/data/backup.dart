@@ -119,6 +119,57 @@ class BackupService {
     return true;
   }
 
+  /// Schemaversion der Datenbankdatei (PRAGMA user_version) oder null, wenn die Datei fehlt
+  /// oder mit [key] nicht lesbar ist.
+  static int? schemaOf(File dbFile, {Uint8List? key}) {
+    if (!dbFile.existsSync()) return null;
+    sql.Database? d;
+    try {
+      d = sql.sqlite3.open(dbFile.path);
+      if (key != null) d.execute(Security.keyPragma(key));
+      return d.select('PRAGMA user_version').first.values.first as int;
+    } catch (_) {
+      return null;
+    } finally {
+      d?.close();
+    }
+  }
+
+  /// Beim Start VOR dem Öffnen der Datenbank aufrufen: Hat die Datei eine ältere
+  /// Schemaversion als [target], wird sie zuerst vollständig gesichert
+  /// („sicherung_…_vor-update-schema-10.sqlite“). Ohne gültige Sicherung kein Update:
+  /// dann wird eine [StateError] geworfen und die Datenbank bleibt unverändert.
+  /// Liefert die Sicherung oder null, wenn kein Update ansteht.
+  static Future<File?> beforeSchemaUpgrade(File dbFile, {Uint8List? key, required int target}) async {
+    // Nach einem Abbruch beim Einrichten des Schutzes kann die Datei noch unverschlüsselt sein.
+    Uint8List? use = key;
+    var from = schemaOf(dbFile, key: key);
+    if (from == null && key != null) {
+      from = schemaOf(dbFile);
+      use = null;
+    }
+    if (from == null || from == 0 || from >= target) return null;
+    final dir = Directory(p.join(dbFile.parent.path, 'sicherungen'));
+    final path = p.join(dir.path, 'sicherung_${_stamp(DateTime.now())}_vor-update-schema-$from.sqlite');
+    sql.Database? d;
+    try {
+      await dir.create(recursive: true);
+      d = sql.sqlite3.open(dbFile.path);
+      if (use != null) d.execute(Security.keyPragma(use));
+      d.execute('VACUUM INTO ?', [path]);
+    } catch (e) {
+      throw StateError('Die Sicherung vor dem Datenbank-Update ist fehlgeschlagen ($e). '
+          'Das Update wurde nicht ausgeführt, Ihre Daten sind unverändert.');
+    } finally {
+      d?.close();
+    }
+    if (!isValidBackup(path, key: use) || schemaOf(File(path), key: use) != from) {
+      throw StateError('Die Sicherung vor dem Datenbank-Update ließ sich nicht prüfen. '
+          'Das Update wurde nicht ausgeführt, Ihre Daten sind unverändert.');
+    }
+    return File(path);
+  }
+
   /// Beim Start VOR dem Öffnen der Datenbank aufrufen.
   static Future<bool> applyPendingRestore(File dbFile) async {
     final pending = File('${dbFile.path}.wiederherstellen');

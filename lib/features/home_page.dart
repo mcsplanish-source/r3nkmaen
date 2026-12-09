@@ -13,6 +13,10 @@ import '../logic/medical.dart';
 import 'finanzen/fin_widgets.dart';
 import 'haushalt/med_page.dart' show medSettings;
 import '../data/haushalt_repo.dart';
+import '../data/kalender_repo.dart';
+import '../logic/kalender/day.dart';
+import '../logic/kalender/termin.dart';
+import 'kalender/termin_edit.dart';
 import '../logic/dates.dart';
 import '../logic/holidays.dart';
 import '../logic/home_layout.dart';
@@ -136,6 +140,11 @@ class _HomePageState extends State<HomePage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.event),
+                      label: const Text('＋ Termin'),
+                      onPressed: () => editTermin(context),
+                    ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.add_task),
                       label: const Text('＋ Aufgabe'),
@@ -456,10 +465,19 @@ class _TodayDetails extends StatelessWidget {
             stream: repo.watchHorses(),
             builder: (context, hs) => StreamBuilder<List<HorseDay>>(
               stream: repo.watchHorseDays(_iso(today), _iso(end)),
-              builder: (context, hd) {
+              builder: (context, hd) => StreamBuilder<List<Termin>>(
+                stream: repo.watchTermine(),
+                builder: (context, tm) {
                 final d = work.day(today);
                 final horses = {for (final h in hs.data ?? const <Horse>[]) h.id: h.name};
                 final items = <(String, String)>[]; // (iso, Text)
+                // Echte Termine zuerst (heute bis in 7 Tagen), mit Uhrzeit.
+                final tdays = termineByDay(tm.data ?? const [], Day.fromDateTime(today), Day.fromDateTime(end));
+                for (final e in tdays.entries) {
+                  for (final t in e.value) {
+                    items.add((e.key, '${terminZeit(t, on: Day.parse(e.key))} ${t.title}'));
+                  }
+                }
                 for (final t in ts.data ?? const <Task>[]) {
                   if (t.status != 'erledigt' && t.dueOn != null && t.dueOn!.compareTo(_iso(today)) >= 0 && t.dueOn!.compareTo(_iso(end)) <= 0) {
                     items.add((t.dueOn!, 'Aufgabe: ${t.title}'));
@@ -480,7 +498,12 @@ class _TodayDetails extends StatelessWidget {
                   final name = Holidays.nameOf(day);
                   if (name != null) items.add((_iso(day), 'Feiertag: $name'));
                 }
-                items.sort((a, b) => a.$1.compareTo(b.$1));
+                // stabil sortieren: innerhalb eines Tages bleibt die Reihenfolge (Termine nach Uhrzeit)
+                final order = {for (var i = 0; i < items.length; i++) items[i]: i};
+                items.sort((a, b) {
+                  final c = a.$1.compareTo(b.$1);
+                  return c != 0 ? c : order[a]!.compareTo(order[b]!);
+                });
                 String when(String iso) {
                   final dt = DateTime.parse(iso);
                   final diff = daysBetween(today, dt);
@@ -525,6 +548,7 @@ class _TodayDetails extends StatelessWidget {
                   ],
                 );
               },
+              ),
             ),
           ),
         ),
@@ -558,7 +582,9 @@ class _WeekOverview extends StatelessWidget {
               stream: repo.watchHorseDays(_iso(today), _iso(end)),
               builder: (context, hd) => StreamBuilder<List<Booking>>(
                 stream: repo.watchAllBookings(),
-                builder: (context, bs) {
+                builder: (context, bs) => StreamBuilder<List<Termin>>(
+                  stream: repo.watchTermine(),
+                  builder: (context, tm) {
                   final horses = {for (final h in hs.data ?? const <Horse>[]) h.id: h.name};
                   final byDay = <String, List<String>>{};
                   void add(String? iso, String text) {
@@ -566,6 +592,12 @@ class _WeekOverview extends StatelessWidget {
                     byDay.putIfAbsent(iso, () => []).add(text);
                   }
 
+                  final tdays = termineByDay(tm.data ?? const [], Day.fromDateTime(today), Day.fromDateTime(end));
+                  for (final e in tdays.entries) {
+                    for (final t in e.value) {
+                      add(e.key, t.allDay ? t.title : '${terminZeit(t, on: Day.parse(e.key)).split('–').first} ${t.title}');
+                    }
+                  }
                   for (final t in ts.data ?? const <Task>[]) {
                     if (t.status != 'erledigt') add(t.dueOn, 'Aufgabe: ${t.title}');
                   }
@@ -617,6 +649,7 @@ class _WeekOverview extends StatelessWidget {
                       }),
                   ]);
                 },
+                ),
               ),
             ),
           ),

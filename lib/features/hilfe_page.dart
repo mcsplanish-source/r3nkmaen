@@ -43,7 +43,11 @@ const helpTopics = <HelpTopic>[
   HelpTopic('Kalender', 'Alles in einem Kalender.', [
     'Der Gesamtkalender vereint Dienste, Reiten, Sport, Aufgaben und Termine.',
     'Die Hintergrundfarbe eines Tages zeigt den Dienst (Früh, Spät, Nacht, Urlaub …), kleine Punkte zeigen weitere Einträge.',
-    'Ein Tipp auf einen Tag öffnet eine Übersicht. Dort können Sie den Dienst ändern oder einen Ritt, Lauf, Kraft- oder Sporteintrag anlegen.',
+    'Ein Tipp auf einen Tag öffnet eine Übersicht. Dort können Sie den Dienst ändern oder einen Termin, Ritt, Lauf, Kraft- oder Sporteintrag anlegen.',
+    'Termine (ab 2.17.0): Mit „Termin“ über dem Monat, im Tagesblatt oder unter Start → Schnell legen Sie einen Termin an: Titel, Beginn und Ende (oder ganztägig), Kategorie, Ort und Notiz. Ein Termin kann über mehrere Tage gehen. Termine erscheinen im Kalender als Punkt in der Farbe ihrer Kategorie, im Tagesblatt mit Uhrzeit und auf der Startseite unter „Nächste Termine“ und „Die nächsten 7 Tage“. Antippen öffnet den Termin zum Ändern oder Löschen.',
+    'Serien: Unter „Wiederholen“ wählen Sie täglich, wöchentlich (an einem oder mehreren Wochentagen), monatlich oder jährlich, dazu „alle n …“ und optional ein Ende der Serie. Ändern oder löschen Sie einen Termin einer Serie, fragt die App: „Nur dieser Termin“, „Dieser und alle folgenden“ oder „Alle Termine der Serie“. Monatliche Serien am 31. fallen in Monaten ohne 31. aus, jährliche am 29.02. gibt es nur in Schaltjahren.',
+    'Kategorien: Mit „Kategorien“ über dem Monat legen Sie Kategorien mit Name und Farbe an, ändern oder löschen sie. Vorgegeben sind Privat, Arzt / Gesundheit, Familie, Lehrgang / Fortbildung, Urlaub und Sonstiges. Wird eine Kategorie gelöscht, bleiben ihre Termine erhalten und erscheinen grau.',
+    'Termine und Kategorien werden wie alles andere zwischen Handy und PC abgeglichen. Beide Geräte müssen dafür 2.17.0 oder neuer haben; eine ältere Version lehnt Abgleich-Dateien der neuen Version mit einem Hinweis ab. Darum am besten beide Geräte am selben Tag aktualisieren.',
   ]),
   HelpTopic('Aufgaben', 'Einfache To-do-Listen.', [
     'Aufgaben mit „+“ anlegen, optional mit Fälligkeit und Liste.',
@@ -133,6 +137,7 @@ const helpTopics = <HelpTopic>[
     'WLAN-Abgleich: Das anbietende Gerät zeigt einen 6-stelligen Code, den das andere Gerät eingeben muss: beim ersten Mal und immer, wenn der letzte Abgleich länger als 30 Minuten her ist. Nach jeder Kopplung erscheint automatisch ein neuer Code.',
     'Neu aufsetzen: Der Excel-Export ist eine lesbare Kopie, keine vollständige Sicherung. Für eine Neuinstallation nehmen Sie eine Sicherung („Wiederherstellen“, auch ältere werden auf den neuen Stand gebracht) oder eine Abgleich-Datei. Aus einem älteren Excel-Export holen Sie die Buchungen über Finanzen → Übernahme (Money-Manager-Import) zurück.',
     'Sicherungen entstehen täglich automatisch (die letzten 30 bleiben). Unter Einstellungen → Sicherung können Sie jederzeit selbst sichern oder eine Sicherung zurückspielen.',
+    'Datenbank-Update: Braucht eine neue Version eine erweiterte Datenbank (zuletzt 2.17.0 für die Termine), sichert die App beim ersten Start zuerst den bisherigen Stand („sicherung_…_vor-update-schema-10“). Gelingt diese Sicherung nicht, startet die App ohne Update und meldet das; Ihre Daten bleiben dann unverändert.',
   ]),
   HelpTopic('Abschlusstag: Vergangenheit sperren', 'Was vergangen ist, bleibt, wie es war.', [
     'Wozu: Buchungen, Dienste, Sport- und Reiteinträge sind so geschehen, wie sie eingetragen sind. Mit dem Abschlusstag sperren Sie die Vergangenheit, damit sie nicht versehentlich geändert wird.',
