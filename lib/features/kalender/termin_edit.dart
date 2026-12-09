@@ -83,7 +83,7 @@ Future<SeriesScope?> askSeriesScope(BuildContext context, {required bool delete}
 /// Neuer Termin (optional am Tag [date]) oder Bearbeiten von [termin].
 /// Bei Serien ist [termin] der Termin an einem Tag (aus [termineBetween]); die Serie selbst
 /// wird aus der Datenbank geholt.
-Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) async {
+Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, DateTime? at}) async {
   final repo = Services.of(context).repo;
   final cats = await repo.calCategories();
   final master = termin == null ? null : await repo.termin(termin.id);
@@ -91,13 +91,15 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date}) 
   final occurrence = termin?.firstDay;
 
   final now = DateTime.now();
-  final base = date ?? DateTime(now.year, now.month, now.day);
+  final base = at ?? date ?? DateTime(now.year, now.month, now.day);
   final title = TextEditingController(text: termin?.title ?? '');
   final location = TextEditingController(text: termin?.location ?? '');
   final note = TextEditingController(text: termin?.note ?? '');
   var allDay = termin?.allDay ?? false;
   var startDay = termin == null ? DateTime(base.year, base.month, base.day) : DateTime(termin.start.year, termin.start.month, termin.start.day);
-  var startTime = termin == null ? TimeOfDay(hour: now.hour + 1 > 23 ? 9 : now.hour + 1, minute: 0) : TimeOfDay.fromDateTime(termin.start);
+  var startTime = termin == null
+      ? (at != null ? TimeOfDay.fromDateTime(at) : TimeOfDay(hour: now.hour + 1 > 23 ? 9 : now.hour + 1, minute: 0))
+      : TimeOfDay.fromDateTime(termin.start);
   var endDay = termin == null ? startDay : DateTime(termin.end.year, termin.end.month, termin.end.day);
   var endTime = termin == null
       ? (startTime.hour < 23 ? TimeOfDay(hour: startTime.hour + 1, minute: 0) : const TimeOfDay(hour: 23, minute: 59))
