@@ -26,7 +26,6 @@ import 'sport/sport_lists.dart';
 import 'sport/sport_overview.dart';
 import 'tasks_page.dart';
 
-const _weekCol = 26.0;
 
 /// Ansichten des Kalenders.
 enum KalenderAnsicht {
@@ -405,12 +404,21 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
     final y = work.year(year);
     // Die Zellen füllen den Bildschirm besser aus, damit mehrere Termintitel Platz haben.
     final screenH = MediaQuery.of(context).size.height;
-    final cellHeight = ((screenH - 400) / rows).clamp(84.0, 150.0);
+    final cellHeight = ((screenH - 400) / rows).clamp(80.0, 112.0);
     final cats = daten.cats;
+
+    // Die Kalenderwoche steht klein in der Montagskachel (spart eine ganze Spalte Breite).
+    Widget kwLabel(int dn) => Text('KW ${isoWeek(Day.fromDateTime(DateTime(year, month, dn))).week}',
+        style: TextStyle(fontSize: 9, color: AppColors.textDim));
 
     Widget cell(int i) {
       final dn = i - lead + 1;
-      if (dn < 1 || dn > days) return const Expanded(child: SizedBox());
+      if (dn < 1 || dn > days) {
+        return Expanded(
+            child: i % 7 == 0
+                ? Padding(padding: const EdgeInsets.fromLTRB(4, 4, 0, 0), child: Align(alignment: Alignment.topLeft, child: kwLabel(dn)))
+                : const SizedBox());
+      }
       final dt = DateTime(year, month, dn);
       final iso = isoOfDay(dt);
       final d = y.days[daysBetween(DateTime(year, 1, 1), dt)];
@@ -432,6 +440,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
               border: Border.all(color: isToday ? AppColors.petrol : AppColors.border, width: isToday ? 2.5 : 1),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (dt.weekday == 1) kwLabel(dn),
               Row(children: [
                 Text('$dn',
                     style: TextStyle(
@@ -464,24 +473,18 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       );
     }
 
-    return ListView(padding: const EdgeInsets.fromLTRB(0, 0, 12, 0), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(0, 0, 4, 0), children: [
       leiste,
       const SizedBox(height: 6),
       Padding(
-        padding: const EdgeInsets.only(left: 12),
+        padding: const EdgeInsets.only(left: 4),
         child: Column(children: [
           Row(children: [
-            SizedBox(width: _weekCol, child: Center(child: Text('KW', style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
             for (final w in weekdayShort)
               Expanded(child: Center(child: Text(w, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDim)))),
           ]),
           for (var r = 0; r < rows; r++)
             Row(children: [
-              SizedBox(
-                  width: _weekCol,
-                  child: Center(
-                      child: Text('${isoWeek(Day(year, month, (r * 7 - lead + 1).clamp(1, days))).week}',
-                          style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
               for (var c = 0; c < 7; c++) cell(r * 7 + c),
             ]),
         ]),
