@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/kalender_repo.dart';
 import '../data/sport_repo.dart';
 import '../data/work_repo.dart';
 import '../ui/services.dart';
 import 'arbeit/calendar_tab.dart';
 import 'arbeit/work_scope.dart';
 import 'finanzen/bookings_page.dart';
+import 'kalender/termin_edit.dart';
 import 'reiten/horses_page.dart';
 import 'reiten/rides_page.dart';
 import 'sport/sport_lists.dart';
@@ -65,6 +67,10 @@ Future<bool> openEntry(BuildContext context, String table, String rowId) async {
       final h = await (db.select(db.horses)..where((x) => x.id.equals(rowId))).getSingleOrNull();
       if (h == null || !context.mounted) return false;
       await openHorse(context, h);
+    case 'appointments':
+      final t = await repo.termin(rowId);
+      if (t == null || !context.mounted) return false;
+      await editTermin(context, termin: t);
     default:
       return false;
   }
