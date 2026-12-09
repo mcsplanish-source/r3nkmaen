@@ -81,15 +81,15 @@ void main() {
       await tester.tap(find.text('Kalender').last);
       await settle();
       expect(find.text('Kategorien'), findsOneWidget);
-      expect(find.text('Termine:'), findsOneWidget); // Legende der Kategorien
+      expect(find.text('Termine:', skipOffstage: false), findsOneWidget); // Legende der Kategorien (unter dem Raster)
       await tester.tap(find.text('2').first);
       await settle();
-      expect(find.text('Serie am Zweiten'), findsOneWidget);
+      expect(find.text('Serie am Zweiten'), findsWidgets); // Balken im Monat und Zeile im Tagesblatt
       expect(find.text('18:00–19:00 · Halle · Serie'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // Serientermin öffnen, nur diesen ändern
-      await tester.tap(find.text('Serie am Zweiten'));
+      await tester.tap(find.text('Serie am Zweiten').last);
       await settle();
       expect(find.text('Termin bearbeiten'), findsOneWidget);
       expect(find.textContaining('Serie: monatlich am 2.'), findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
       await settleUntilGone('Termin bearbeiten');
       await tester.tap(find.text('2').first);
       await settle();
-      expect(find.text('Einmal anders'), findsOneWidget);
+      expect(find.text('Einmal anders'), findsWidgets);
       expect(find.text('Serie am Zweiten'), findsNothing);
       await tester.tapAt(const Offset(5, 5)); // Tagesblatt schließen
       await settle();
@@ -114,13 +114,26 @@ void main() {
       await tester.tap(find.text('Speichern'));
       await settle();
       expect(find.text('Bitte einen Titel eingeben.'), findsOneWidget);
+      // Uhrzeit tippen: „1430“ wird 14:30, das Ende rückt auf 15:30
+      await tester.enterText(find.byKey(const ValueKey('termin-bis')), '0900');
+      await tester.enterText(find.byKey(const ValueKey('termin-von')), '1430');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle();
+      expect(find.text('14:30'), findsOneWidget);
+      expect(find.text('15:30'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('termin-bis')), '99');
+      await tester.tap(find.text('Speichern'));
+      await settle();
+      expect(find.textContaining('Uhrzeit als Stunden:Minuten'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('termin-bis')), '16');
+      await settle();
       await tester.enterText(find.byKey(const ValueKey('termin-titel')), 'Neu angelegt');
       await tester.tap(find.text('Speichern'));
       await settle();
       await settleUntilGone('Neuer Termin');
       await tester.tap(find.text('${today.day}').first);
       await settle();
-      expect(find.text('Neu angelegt'), findsOneWidget);
+      expect(find.text('Neu angelegt'), findsWidgets);
       await tester.tapAt(const Offset(5, 5));
       await settle();
       expect(tester.takeException(), isNull);

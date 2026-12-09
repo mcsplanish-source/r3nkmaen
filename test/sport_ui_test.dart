@@ -62,7 +62,7 @@ void main() {
       }
       await tester.tap(find.text('Kalender').last);
       await settle();
-      expect(find.text('Reiten / Pferd'), findsOneWidget);
+      expect(find.text('Reiten / Pferd', skipOffstage: false), findsOneWidget); // Legende steht unter dem Raster
       await tester.tap(find.text('2').first);
       await settle();
       expect(find.text('Dienst ändern'), findsOneWidget);

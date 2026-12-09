@@ -21,6 +21,27 @@ import 'kalender/termin_edit.dart';
 import 'sport/sport_lists.dart';
 import 'sport/sport_overview.dart';
 
+const _weekCol = 26.0;
+
+/// Ein Termin im Monatsraster: farbiger Balken mit dem Titel.
+class _TerminBar extends StatelessWidget {
+  const _TerminBar({required this.termin, required this.color});
+  final Termin termin;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 12,
+        margin: const EdgeInsets.only(top: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(2)),
+        child: Text(termin.title,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            style: TextStyle(fontSize: 9, height: 1.25, color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white)),
+      );
+}
+
 /// Gesamtkalender: Dienst als Hintergrund, Punkte für Termine (Farbe der Kategorie), Reiten,
 /// Sport, Aufgaben und Fristen.
 class GesamtkalenderPage extends StatefulWidget {
@@ -128,6 +149,10 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       if ((v.tuvDue ?? '').startsWith(p)) dateDays.putIfAbsent(v.tuvDue!, () => []).add('TÜV/HU fällig: ${v.name}');
     }
 
+    // Die Zellen füllen den Bildschirm besser aus, damit mehrere Termintitel Platz haben.
+    final screenH = MediaQuery.of(context).size.height;
+    final cellHeight = ((screenH - 340) / rows).clamp(84.0, 150.0);
+
     Widget cell(int i) {
       final dn = i - lead + 1;
       if (dn < 1 || dn > days) return const Expanded(child: SizedBox());
@@ -136,13 +161,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       final d = y.days[daysBetween(DateTime(year, 1, 1), dt)];
       final isToday = dt == work.today;
       final code = work.config.dienst(d.dienst)?.code ?? '';
-      final termColors = <Color>[];
-      for (final t in termine[iso] ?? const <Termin>[]) {
-        final c = terminColor(t, cats);
-        if (!termColors.contains(c)) termColors.add(c);
-      }
+      final dayTermine = termine[iso] ?? const <Termin>[];
       final dots = <Color>[
-        ...termColors.take(3),
         if ((rideDays[iso] ?? const []).isNotEmpty || (hdDays[iso] ?? const []).isNotEmpty) const Color(0xFF8B5A2B),
         if ((runDays[iso] ?? const []).isNotEmpty || (setDays[iso] ?? const []).isNotEmpty || (otherDays[iso] ?? const []).isNotEmpty)
           const Color(0xFF1F5FBF),
@@ -156,9 +176,9 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
               setDays[iso] ?? const [], otherDays[iso] ?? const [], taskDays[iso] ?? const [], dateDays[iso] ?? const [], horses,
               termine[iso] ?? const [], cats),
           child: Container(
-            height: 66,
+            height: cellHeight,
             margin: const EdgeInsets.all(1.5),
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: dienstColor(d.dienst),
               borderRadius: BorderRadius.circular(6),
@@ -173,10 +193,24 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                 const Spacer(),
                 Text(code, style: TextStyle(fontSize: 11, color: AppColors.textDim)),
               ]),
-              const Spacer(),
-              Wrap(spacing: 3, runSpacing: 3, children: [
-                for (final c in dots) Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-              ]),
+              // Termine als farbige Balken mit Titel (wie in Kal3nder); was nicht passt, wird mit „+n“ gezählt.
+              Expanded(
+                child: LayoutBuilder(builder: (context, box) {
+                  final slots = ((box.maxHeight - (dots.isEmpty ? 0 : 11)) / 13).floor().clamp(0, 6);
+                  final shown = dayTermine.length > slots ? dayTermine.take((slots - 1).clamp(0, 6)).toList() : dayTermine;
+                  final more = dayTermine.length - shown.length;
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const SizedBox(height: 2),
+                    for (final t in shown) _TerminBar(termin: t, color: terminColor(t, cats)),
+                    if (more > 0) Text('+$more', style: TextStyle(fontSize: 9, color: AppColors.textDim)),
+                    const Spacer(),
+                    if (dots.isNotEmpty)
+                      Wrap(spacing: 3, runSpacing: 3, children: [
+                        for (final c in dots) Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+                      ]),
+                  ]);
+                }),
+              ),
             ]),
           ),
         ),
@@ -227,10 +261,19 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       ]),
       const SizedBox(height: 6),
       Row(children: [
+        SizedBox(width: _weekCol, child: Center(child: Text('KW', style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
         for (final w in weekdayShort)
           Expanded(child: Center(child: Text(w, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDim)))),
       ]),
-      for (var r = 0; r < rows; r++) Row(children: [for (var c = 0; c < 7; c++) cell(r * 7 + c)]),
+      for (var r = 0; r < rows; r++)
+        Row(children: [
+          SizedBox(
+              width: _weekCol,
+              child: Center(
+                  child: Text('${isoWeek(Day(year, month, (r * 7 - lead + 1).clamp(1, days))).week}',
+                      style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
+          for (var c = 0; c < 7; c++) cell(r * 7 + c),
+        ]),
       const SizedBox(height: 10),
       Wrap(spacing: 14, runSpacing: 6, children: [
         for (final (c, t) in const [
