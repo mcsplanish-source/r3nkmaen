@@ -50,7 +50,9 @@ void main() {
       });
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 50));
         await tester.runAsync(() => db.close());
+        await tester.pump(const Duration(milliseconds: 50));
       });
       Future<void> settle() async {
         for (var i = 0; i < 3; i++) {
