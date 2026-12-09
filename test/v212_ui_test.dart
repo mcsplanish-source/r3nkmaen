@@ -84,10 +84,16 @@ void main() {
     await tester.tap(find.text('Stundennummern übernehmen (1)'));
     await settle(tester);
     await tester.tap(find.text('1 übernehmen'));
+    // Das Übernehmen läuft in echter Zeit und auf langsamen Rechnern (GitHub) länger als zwei
+    // feste Wartezeiten: so lange warten, bis die Nummer in der Datenbank steht (höchstens ~20 s).
+    int? lessonNo;
+    for (var i = 0; i < 40 && lessonNo != 57; i++) {
+      await settle(tester);
+      final rides = await tester.runAsync(() => repo.watchRides().first);
+      lessonNo = rides!.single.lessonNo;
+    }
+    expect(lessonNo, 57);
     await settle(tester);
-    await settle(tester);
-    final rides = await tester.runAsync(() => repo.watchRides().first);
-    expect(rides!.single.lessonNo, 57);
     expect(find.text('Stundennummern übernehmen (1)'), findsNothing);
   });
 

@@ -16,12 +16,28 @@ import '../ui/widgets.dart';
 import 'arbeit/calendar_tab.dart';
 import 'arbeit/work_scope.dart';
 import 'finanzen/fin_widgets.dart';
+import 'kalender/ebenen.dart';
+import 'kalender/jahr_view.dart';
 import 'kalender/kategorien_page.dart';
+import 'kalender/tages_daten.dart';
 import 'kalender/termin_edit.dart';
+import 'kalender/zeitstrahl.dart';
 import 'sport/sport_lists.dart';
 import 'sport/sport_overview.dart';
+import 'tasks_page.dart';
 
 const _weekCol = 26.0;
+
+/// Ansichten des Kalenders.
+enum KalenderAnsicht {
+  monat('Monat'),
+  woche('Woche'),
+  tag('Tag'),
+  jahr('Jahr');
+
+  const KalenderAnsicht(this.label);
+  final String label;
+}
 
 /// Ein Termin im Monatsraster: farbiger Balken mit dem Titel.
 class _TerminBar extends StatelessWidget {
@@ -42,8 +58,9 @@ class _TerminBar extends StatelessWidget {
       );
 }
 
-/// Gesamtkalender: Dienst als Hintergrund, Punkte für Termine (Farbe der Kategorie), Reiten,
-/// Sport, Aufgaben und Fristen.
+/// Kalender: Monat, Woche, Tag und Jahr. Dienst als Hintergrund bzw. Kopfzeile, Termine als Balken
+/// oder Blöcke in der Farbe ihrer Kategorie, dazu Reiten, Sport, Aufgaben und Fristen.
+/// Welche Ebenen zu sehen sind, stellt man unter „Ebenen“ ein.
 class GesamtkalenderPage extends StatefulWidget {
   const GesamtkalenderPage({super.key, required this.goTo});
   final void Function(int index) goTo;
@@ -52,28 +69,77 @@ class GesamtkalenderPage extends StatefulWidget {
 }
 
 class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
-  late int year, month;
+  late DateTime focus;
+  KalenderAnsicht ansicht = KalenderAnsicht.monat;
+  Ebenen ebenen = Ebenen.alle;
+  bool loaded = false;
+
+  int get year => focus.year;
+  int get month => focus.month;
 
   @override
   void initState() {
     super.initState();
     final n = DateTime.now();
-    year = n.year;
-    month = n.month;
+    focus = DateTime(n.year, n.month, n.day);
   }
 
-  void _shift(int delta) => setState(() {
-        final t = year * 12 + month - 1 + delta;
-        year = t ~/ 12;
-        month = t % 12 + 1;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!loaded) {
+      loaded = true;
+      Services.of(context).repo.localValue(Ebenen.key).then((v) {
+        if (mounted) setState(() => ebenen = Ebenen.parse(v));
+      }).catchError((_) {});
+    }
+  }
+
+  void _setEbenen(Ebenen e) {
+    setState(() => ebenen = e);
+    Services.of(context).repo.setLocalValue(Ebenen.key, e.encode()).catchError((_) {});
+  }
+
+  void _shift(int dir) => setState(() {
+        switch (ansicht) {
+          case KalenderAnsicht.monat:
+            focus = DateTime(focus.year, focus.month + dir, 1);
+          case KalenderAnsicht.woche:
+            focus = DateTime(focus.year, focus.month, focus.day + 7 * dir);
+          case KalenderAnsicht.tag:
+            focus = DateTime(focus.year, focus.month, focus.day + dir);
+          case KalenderAnsicht.jahr:
+            focus = DateTime(focus.year + dir, focus.month, 1);
+        }
       });
 
+  void _heute() => setState(() {
+        final n = DateTime.now();
+        focus = DateTime(n.year, n.month, n.day);
+      });
+
+  void _zeige(KalenderAnsicht a, [DateTime? day]) => setState(() {
+        ansicht = a;
+        if (day != null) focus = DateTime(day.year, day.month, day.day);
+      });
+
+  DateTime get _wochenStart => DateTime(focus.year, focus.month, focus.day - (focus.weekday - 1));
+
   static Color dienstColor(String name) => AppColors.dienst(name) ?? AppColors.card;
+
+  /// Zeitraum, für den Pferdetage geladen werden.
+  (DateTime, DateTime) get _range => switch (ansicht) {
+        KalenderAnsicht.monat => (DateTime(year, month, 1), DateTime(year, month + 1, 0)),
+        KalenderAnsicht.woche => (_wochenStart, DateTime(_wochenStart.year, _wochenStart.month, _wochenStart.day + 6)),
+        KalenderAnsicht.tag => (focus, focus),
+        KalenderAnsicht.jahr => (DateTime(year, 1, 1), DateTime(year, 12, 31)),
+      };
 
   @override
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
-    final from = isoOf(DateTime(year, month, 1)), to = isoOf(DateTime(year, month + 1, 0));
+    final (rf, rt) = _range;
+    final from = isoOfDay(rf), to = isoOfDay(rt);
     return WorkScope(
       builder: (context, work) => SportScope(
         builder: (context, sport) => StreamBuilder<List<Task>>(
@@ -88,16 +154,19 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                   stream: repo.watchTermine(),
                   builder: (context, tm) => StreamBuilder<List<CalCategory>>(
                     stream: repo.watchCalCategories(),
-                    builder: (context, cs) => _body(
-                        context,
-                        work,
-                        sport,
-                        ts.data ?? const [],
-                        vs.data ?? const [],
-                        {for (final h in hs.data ?? const <Horse>[]) h.id: h.name},
-                        hd.data ?? const [],
-                        termineByDay(tm.data ?? const [], Day(year, month, 1), Day(year, month, Day.daysInMonth(year, month))),
-                        {for (final c in cs.data ?? const <CalCategory>[]) c.id: c}),
+                    builder: (context, cs) {
+                      final cats = {for (final c in cs.data ?? const <CalCategory>[]) c.id: c};
+                      final daten = TagesDaten(
+                        sport: sport,
+                        tasks: ts.data ?? const [],
+                        vehicles: vs.data ?? const [],
+                        horseDays: hd.data ?? const [],
+                        horses: {for (final h in hs.data ?? const <Horse>[]) h.id: h.name},
+                        termine: termineByDay(tm.data ?? const [], Day.fromDateTime(rf), Day.fromDateTime(rt)),
+                        cats: cats,
+                      );
+                      return _body(context, work, sport, daten);
+                    },
                   ),
                 ),
               ),
@@ -108,79 +177,257 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
     );
   }
 
-  Widget _body(BuildContext context, WorkData work, SportData sport, List<Task> tasks, List<Vehicle> vehicles,
-      Map<String, String> horses, List<HorseDay> horseDays, Map<String, List<Termin>> termine, Map<String, CalCategory> cats) {
-    final y = work.year(year);
+  // ------------------------------------------------------------------ Bedienleiste
+
+  String _wochenTitel() {
+    final s = Day.fromDateTime(_wochenStart), e = s.addDays(6);
+    return 'KW ${isoWeek(s).week} · ${s.day}.${s.month}. – ${e.day}.${e.month}.${e.year}';
+  }
+
+  Widget _leiste(BuildContext context, WorkData work) {
+    final years = [for (var i = 2020; i <= 2035; i++) i];
+    Widget titel() {
+      switch (ansicht) {
+        case KalenderAnsicht.monat:
+          return Wrap(spacing: 6, children: [
+            SizedBox(
+              width: 130,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('gm$month'),
+                isExpanded: true,
+                initialValue: month,
+                decoration: const InputDecoration(isDense: true),
+                items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthNames[i - 1]))],
+                onChanged: (v) => setState(() => focus = DateTime(year, v ?? month, 1)),
+              ),
+            ),
+            SizedBox(
+              width: 92,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('gy$year'),
+                isExpanded: true,
+                initialValue: years.contains(year) ? year : null,
+                decoration: const InputDecoration(isDense: true),
+                items: [for (final i in years) DropdownMenuItem(value: i, child: Text('$i'))],
+                onChanged: (v) => setState(() => focus = DateTime(v ?? year, month, 1)),
+              ),
+            ),
+          ]);
+        case KalenderAnsicht.woche:
+          return Text(_wochenTitel(), style: const TextStyle(fontWeight: FontWeight.bold));
+        case KalenderAnsicht.tag:
+          return Text(longDateFmt.format(focus), style: const TextStyle(fontWeight: FontWeight.bold));
+        case KalenderAnsicht.jahr:
+          return SizedBox(
+            width: 92,
+            child: DropdownButtonFormField<int>(
+              key: ValueKey('gj$year'),
+              isExpanded: true,
+              initialValue: years.contains(year) ? year : null,
+              decoration: const InputDecoration(isDense: true),
+              items: [for (final i in years) DropdownMenuItem(value: i, child: Text('$i'))],
+              onChanged: (v) => setState(() => focus = DateTime(v ?? year, 1, 1)),
+            ),
+          );
+      }
+    }
+
+    final hidden = ebenen.hidden.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          for (final a in KalenderAnsicht.values)
+            ChoiceChip(label: Text(a.label), selected: ansicht == a, onSelected: (_) => _zeige(a)),
+        ]),
+        const SizedBox(height: 4),
+        Wrap(spacing: 4, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          IconButton(tooltip: 'Zurück', icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
+          titel(),
+          IconButton(tooltip: 'Weiter', icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
+          TextButton(onPressed: _heute, child: const Text('Heute')),
+          PopupMenuButton<String>(
+            tooltip: 'Neu anlegen',
+            onSelected: (v) {
+              if (v == 'termin') editTermin(context, date: focus);
+              if (v == 'dienst') editWorkDay(context, work, focus);
+              if (v == 'aufgabe') editTask(context);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'termin', child: ListTile(leading: Icon(Icons.event), title: Text('Termin'))),
+              PopupMenuItem(value: 'dienst', child: ListTile(leading: Icon(Icons.edit_calendar), title: Text('Dienst ändern'))),
+              PopupMenuItem(value: 'aufgabe', child: ListTile(leading: Icon(Icons.add_task), title: Text('Aufgabe'))),
+            ],
+            // Nur Optik; das Antippen übernimmt das Menü.
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(color: AppColors.petrol, borderRadius: BorderRadius.circular(20)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.add, size: 18, color: Colors.white),
+                SizedBox(width: 6),
+                Text('Neu', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+          TextButton.icon(
+              onPressed: () => _ebenenDialog(context),
+              icon: const Icon(Icons.layers_outlined),
+              label: Text(hidden == 0 ? 'Ebenen' : 'Ebenen ($hidden aus)')),
+          TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KategorienPage())),
+              icon: const Icon(Icons.palette_outlined),
+              label: const Text('Kategorien')),
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _ebenenDialog(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (c) => StatefulBuilder(
+          builder: (c, setS) => AlertDialog(
+            title: const Text('Ebenen'),
+            content: SizedBox(
+              width: 320,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final e in Ebene.values)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: ebenen.on(e),
+                  title: Row(children: [
+                    Container(width: 12, height: 12, decoration: BoxDecoration(color: e.color, shape: BoxShape.circle)),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(e.label, overflow: TextOverflow.ellipsis)),
+                  ]),
+                  onChanged: (_) {
+                    _setEbenen(ebenen.toggled(e));
+                    setS(() {});
+                  },
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () {
+                    _setEbenen(Ebenen.alle);
+                    setS(() {});
+                  },
+                  child: const Text('Alle zeigen')),
+              FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Fertig')),
+            ],
+          ),
+        ),
+      );
+
+  // ------------------------------------------------------------------ Ansichten
+
+  ZeitTag _zeitTag(WorkData work, TagesDaten daten, DateTime dt) {
+    final iso = isoOfDay(dt);
+    final d = work.day(dt);
+    final holiday = Holidays.nameOf(dt) ?? d.holiday;
+    return ZeitTag(
+      day: Day.fromDateTime(dt),
+      dienst: ebenen.on(Ebene.dienst) ? d.dienst : null,
+      dienstCode: work.config.dienst(d.dienst)?.code ?? '',
+      dienstColor: AppColors.dienst(d.dienst),
+      holiday: holiday,
+      red: dt.weekday == 7 || holiday != null,
+      termine: ebenen.on(Ebene.termine) ? daten.termineAm(iso) : const [],
+      chips: daten.chips(iso, ebenen, dienstsport: d.dienst == 'Dienstsport'),
+    );
+  }
+
+  Widget _body(BuildContext context, WorkData work, SportData sport, TagesDaten daten) {
+    final leiste = _leiste(context, work);
+    final Widget inhalt;
+    switch (ansicht) {
+      case KalenderAnsicht.monat:
+        inhalt = _monat(context, work, sport, daten, leiste);
+      case KalenderAnsicht.woche:
+        inhalt = Column(children: [
+          leiste,
+          Expanded(
+            child: Zeitstrahl(
+              days: [for (var i = 0; i < 7; i++) _zeitTag(work, daten, DateTime(_wochenStart.year, _wochenStart.month, _wochenStart.day + i))],
+              cats: daten.cats,
+              onDayTap: (d) => _zeige(KalenderAnsicht.tag, DateTime(d.year, d.month, d.day)),
+              onTermin: (t) => editTermin(context, termin: t),
+              onNew: (at) => editTermin(context, at: at),
+            ),
+          ),
+        ]);
+      case KalenderAnsicht.tag:
+        inhalt = Column(children: [
+          leiste,
+          Expanded(
+            child: Zeitstrahl(
+              days: [_zeitTag(work, daten, focus)],
+              cats: daten.cats,
+              onDayTap: (d) => _openDay(context, work, sport, work.day(focus), daten),
+              onTermin: (t) => editTermin(context, termin: t),
+              onNew: (at) => editTermin(context, at: at),
+            ),
+          ),
+        ]);
+      case KalenderAnsicht.jahr:
+        inhalt = Column(children: [
+          leiste,
+          Expanded(
+            child: JahrAnsicht(
+              year: year,
+              work: work,
+              daten: daten,
+              ebenen: ebenen,
+              onMonthTap: (m) => _zeige(KalenderAnsicht.monat, DateTime(year, m, 1)),
+              onDayTap: (dt) => _openDay(context, work, sport, work.day(dt), daten),
+            ),
+          ),
+        ]);
+    }
+    // Auf dem Handy wischt man zum nächsten oder vorigen Zeitraum.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v > 400) _shift(-1);
+        if (v < -400) _shift(1);
+      },
+      child: inhalt,
+    );
+  }
+
+  Widget _monat(BuildContext context, WorkData work, SportData sport, TagesDaten daten, Widget leiste) {
     final first = DateTime(year, month, 1);
     final days = DateTime(year, month + 1, 0).day;
     final lead = first.weekday - 1;
     final rows = ((lead + days) / 7).ceil();
-    final years = [for (var i = 2020; i <= 2035; i++) i];
-
-    final rideDays = <String, List<Ride>>{};
-    for (final r in sport.rides) {
-      if (!r.date.startsWith('$year-${month.toString().padLeft(2, '0')}')) continue;
-      rideDays.putIfAbsent(r.date, () => []).add(r);
-    }
-    final hdDays = <String, List<HorseDay>>{};
-    for (final h in horseDays) {
-      if (h.deleted) continue;
-      hdDays.putIfAbsent(h.date, () => []).add(h);
-    }
-    final p = '$year-${month.toString().padLeft(2, '0')}';
-    final runDays = <String, List<SportRun>>{};
-    for (final r in sport.runs) {
-      if (r.date.startsWith(p)) runDays.putIfAbsent(r.date, () => []).add(r);
-    }
-    final setDays = <String, List<SportSet>>{};
-    for (final s in sport.sets) {
-      if (s.date.startsWith(p)) setDays.putIfAbsent(s.date, () => []).add(s);
-    }
-    final otherDays = <String, List<SportOtherData>>{};
-    for (final o in sport.others) {
-      if (o.date.startsWith(p)) otherDays.putIfAbsent(o.date, () => []).add(o);
-    }
-    final taskDays = <String, List<Task>>{};
-    for (final t in tasks) {
-      if (t.status != 'erledigt' && (t.dueOn ?? '').startsWith(p)) taskDays.putIfAbsent(t.dueOn!, () => []).add(t);
-    }
-    final dateDays = <String, List<String>>{};
-    for (final v in vehicles) {
-      if ((v.tuvDue ?? '').startsWith(p)) dateDays.putIfAbsent(v.tuvDue!, () => []).add('TÜV/HU fällig: ${v.name}');
-    }
-
+    final y = work.year(year);
     // Die Zellen füllen den Bildschirm besser aus, damit mehrere Termintitel Platz haben.
     final screenH = MediaQuery.of(context).size.height;
-    final cellHeight = ((screenH - 340) / rows).clamp(84.0, 150.0);
+    final cellHeight = ((screenH - 400) / rows).clamp(84.0, 150.0);
+    final cats = daten.cats;
 
     Widget cell(int i) {
       final dn = i - lead + 1;
       if (dn < 1 || dn > days) return const Expanded(child: SizedBox());
       final dt = DateTime(year, month, dn);
-      final iso = isoOf(dt);
+      final iso = isoOfDay(dt);
       final d = y.days[daysBetween(DateTime(year, 1, 1), dt)];
       final isToday = dt == work.today;
       final code = work.config.dienst(d.dienst)?.code ?? '';
-      final dayTermine = termine[iso] ?? const <Termin>[];
-      final dots = <Color>[
-        if ((rideDays[iso] ?? const []).isNotEmpty || (hdDays[iso] ?? const []).isNotEmpty) const Color(0xFF8B5A2B),
-        if ((runDays[iso] ?? const []).isNotEmpty || (setDays[iso] ?? const []).isNotEmpty || (otherDays[iso] ?? const []).isNotEmpty)
-          const Color(0xFF1F5FBF),
-        if (d.dienst == 'Dienstsport') const Color(0xFF6B8E23),
-        if ((taskDays[iso] ?? const []).isNotEmpty) const Color(0xFFD9822B),
-        if ((dateDays[iso] ?? const []).isNotEmpty) const Color(0xFF8E3FA8),
-      ];
+      final dayTermine = ebenen.on(Ebene.termine) ? daten.termineAm(iso) : const <Termin>[];
+      final dots = daten.dots(iso, ebenen, dienstsport: d.dienst == 'Dienstsport');
+      final dienstAn = ebenen.on(Ebene.dienst);
       return Expanded(
         child: InkWell(
-          onTap: () => _openDay(context, work, sport, d, rideDays[iso] ?? const [], hdDays[iso] ?? const [], runDays[iso] ?? const [],
-              setDays[iso] ?? const [], otherDays[iso] ?? const [], taskDays[iso] ?? const [], dateDays[iso] ?? const [], horses,
-              termine[iso] ?? const [], cats),
+          onTap: () => _openDay(context, work, sport, d, daten),
           child: Container(
             height: cellHeight,
             margin: const EdgeInsets.all(1.5),
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: dienstColor(d.dienst),
+              color: dienstAn ? dienstColor(d.dienst) : AppColors.card,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: isToday ? AppColors.petrol : AppColors.border, width: isToday ? 2.5 : 1),
             ),
@@ -191,7 +438,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                         fontWeight: FontWeight.bold,
                         color: d.holiday != null || dt.weekday == 7 ? AppColors.redText : AppColors.text)),
                 const Spacer(),
-                Text(code, style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+                if (dienstAn) Text(code, style: TextStyle(fontSize: 11, color: AppColors.textDim)),
               ]),
               // Termine als farbige Balken mit Titel (wie in Kal3nder); was nicht passt, wird mit „+n“ gezählt.
               Expanded(
@@ -217,101 +464,75 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       );
     }
 
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        IconButton(tooltip: 'Vorheriger Monat', icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
-        SizedBox(
-          width: 130,
-          child: DropdownButtonFormField<int>(
-            key: ValueKey('gm$month'),
-            isExpanded: true,
-            initialValue: month,
-            decoration: const InputDecoration(isDense: true),
-            items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthNames[i - 1]))],
-            onChanged: (v) => setState(() => month = v ?? month),
-          ),
-        ),
-        SizedBox(
-          width: 92,
-          child: DropdownButtonFormField<int>(
-            key: ValueKey('gy$year'),
-            isExpanded: true,
-            initialValue: years.contains(year) ? year : null,
-            decoration: const InputDecoration(isDense: true),
-            items: [for (final i in years) DropdownMenuItem(value: i, child: Text('$i'))],
-            onChanged: (v) => setState(() => year = v ?? year),
-          ),
-        ),
-        IconButton(tooltip: 'Nächster Monat', icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
-        TextButton(
-            onPressed: () => setState(() {
-                  year = work.today.year;
-                  month = work.today.month;
-                }),
-            child: const Text('Heute')),
-        FilledButton.icon(
-            onPressed: () => editTermin(context,
-                date: year == work.today.year && month == work.today.month ? work.today : DateTime(year, month, 1)),
-            icon: const Icon(Icons.add),
-            label: const Text('Termin')),
-        TextButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KategorienPage())),
-            icon: const Icon(Icons.palette_outlined),
-            label: const Text('Kategorien')),
-      ]),
+    return ListView(padding: const EdgeInsets.fromLTRB(0, 0, 12, 0), children: [
+      leiste,
       const SizedBox(height: 6),
-      Row(children: [
-        SizedBox(width: _weekCol, child: Center(child: Text('KW', style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
-        for (final w in weekdayShort)
-          Expanded(child: Center(child: Text(w, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDim)))),
-      ]),
-      for (var r = 0; r < rows; r++)
-        Row(children: [
-          SizedBox(
-              width: _weekCol,
-              child: Center(
-                  child: Text('${isoWeek(Day(year, month, (r * 7 - lead + 1).clamp(1, days))).week}',
-                      style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
-          for (var c = 0; c < 7; c++) cell(r * 7 + c),
-        ]),
-      const SizedBox(height: 10),
-      Wrap(spacing: 14, runSpacing: 6, children: [
-        for (final (c, t) in const [
-          (Color(0xFF8B5A2B), 'Reiten / Pferd'),
-          (Color(0xFF1F5FBF), 'Sport'),
-          (Color(0xFF6B8E23), 'Dienstsport'),
-          (Color(0xFFD9822B), 'Aufgabe fällig'),
-          (Color(0xFF8E3FA8), 'Frist (TÜV)'),
-        ])
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-            const SizedBox(width: 4),
-            Text(t, style: const TextStyle(fontSize: 12)),
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Column(children: [
+          Row(children: [
+            SizedBox(width: _weekCol, child: Center(child: Text('KW', style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
+            for (final w in weekdayShort)
+              Expanded(child: Center(child: Text(w, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDim)))),
           ]),
-      ]),
-      if (cats.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Wrap(spacing: 14, runSpacing: 6, children: [
-          Text('Termine:', style: TextStyle(fontSize: 12, color: AppColors.textDim)),
-          for (final c in cats.values)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle)),
-              const SizedBox(width: 4),
-              Text(c.name, style: const TextStyle(fontSize: 12)),
+          for (var r = 0; r < rows; r++)
+            Row(children: [
+              SizedBox(
+                  width: _weekCol,
+                  child: Center(
+                      child: Text('${isoWeek(Day(year, month, (r * 7 - lead + 1).clamp(1, days))).week}',
+                          style: TextStyle(fontSize: 11, color: AppColors.textDim)))),
+              for (var c = 0; c < 7; c++) cell(r * 7 + c),
             ]),
         ]),
+      ),
+      const SizedBox(height: 10),
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Wrap(spacing: 14, runSpacing: 6, children: [
+          for (final (c, t) in const [
+            (Color(0xFF8B5A2B), 'Reiten / Pferd'),
+            (Color(0xFF1F5FBF), 'Sport'),
+            (Color(0xFFD9822B), 'Aufgabe fällig'),
+            (Color(0xFF8E3FA8), 'Frist (TÜV)'),
+          ])
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text(t, style: const TextStyle(fontSize: 12)),
+            ]),
+        ]),
+      ),
+      if (cats.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Wrap(spacing: 14, runSpacing: 6, children: [
+            Text('Termine:', style: TextStyle(fontSize: 12, color: AppColors.textDim)),
+            for (final c in cats.values)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle)),
+                const SizedBox(width: 4),
+                Text(c.name, style: const TextStyle(fontSize: 12)),
+              ]),
+          ]),
+        ),
       ],
       const SizedBox(height: 4),
-      Text('Hintergrund: Frühdienst gelb, Spätdienst orange, Nachtdienst blau, Urlaub grün. Antippen öffnet den Tag.',
-          style: TextStyle(fontSize: 12, color: AppColors.textDim)),
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Text('Hintergrund: Frühdienst gelb, Spätdienst orange, Nachtdienst blau, Urlaub grün. Antippen öffnet den Tag.',
+            style: TextStyle(fontSize: 12, color: AppColors.textDim)),
+      ),
       const SizedBox(height: 40),
     ]);
   }
 
-  void _openDay(BuildContext context, WorkData work, SportData sport, DayCalc d, List<Ride> rides, List<HorseDay> hdays,
-      List<SportRun> runs, List<SportSet> sets, List<SportOtherData> others, List<Task> tasks, List<String> dates,
-      Map<String, String> horses, List<Termin> termine, Map<String, CalCategory> cats) {
-    final iso = isoOf(d.date);
+  void _openDay(BuildContext context, WorkData work, SportData sport, DayCalc d, TagesDaten daten) {
+    final iso = isoOfDay(d.date);
+    final rides = daten.ridesAm(iso), hdays = daten.hdaysAm(iso), runs = daten.runsAm(iso);
+    final sets = daten.setsAm(iso), others = daten.othersAm(iso), tasks = daten.tasksAm(iso);
+    final dates = daten.fristenAm(iso), horses = daten.horses, termine = daten.termineAm(iso), cats = daten.cats;
     final day = Day.fromDateTime(d.date);
     final holiday = Holidays.nameOf(d.date) ?? d.holiday;
     showModalBottomSheet<void>(

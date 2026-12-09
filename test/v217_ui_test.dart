@@ -108,7 +108,9 @@ void main() {
       await settle();
 
       // Neuer Termin über den Knopf über dem Monat
-      await tester.tap(find.text('Termin').first);
+      await tester.tap(find.text('Neu'));
+      await settle();
+      await tester.tap(find.text('Termin').last);
       await settle();
       expect(find.text('Neuer Termin'), findsOneWidget);
       await tester.tap(find.text('Speichern'));
