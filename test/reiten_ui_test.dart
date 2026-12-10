@@ -111,7 +111,12 @@ void main() {
     expect(find.text('Einheit bearbeiten'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Speichern'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Speichern'));
-    await settle(tester);
+    // Speichern läuft in echter Zeit: erst warten, bis die Maske geschlossen ist, und erst dann die Datenbank lesen
+    // (ein Lesen mitten im Speichern ließ den Test gelegentlich hängen).
+    for (var i = 0; i < 40 && find.text('Einheit bearbeiten').evaluate().isNotEmpty; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Einheit bearbeiten'), findsNothing);
     final rides = await tester.runAsync(() => repo.watchRides().first);
     expect(rides!.length, 1);
   });
