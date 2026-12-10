@@ -670,13 +670,18 @@ class _CheckTile extends StatelessWidget {
         leading: icon,
         title: title,
         children: [
+          if (c.explain != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Align(alignment: Alignment.centerLeft, child: Text(c.explain!, style: TextStyle(color: AppColors.textDim, fontSize: 12.5))),
+            ),
           for (final b in c.items.take(50))
             Row(children: [
               Expanded(child: BookingTile(booking: b, today: today)),
               if (c.dismissable)
                 IconButton(
-                  tooltip: 'Kein Plausifehler',
-                  icon: const Icon(Icons.visibility_off_outlined),
+                  tooltip: c.explain != null ? 'Als erledigt markieren' : 'Kein Plausifehler',
+                  icon: Icon(c.explain != null ? Icons.task_alt : Icons.visibility_off_outlined),
                   onPressed: () => Services.of(context)
                       .repo
                       .dismissFinding(FinCheck.keyOf(c.title, b), '${c.title}: ${b.date ?? b.year} ${b.category ?? ''} ${b.amount.toStringAsFixed(2)} €'),
