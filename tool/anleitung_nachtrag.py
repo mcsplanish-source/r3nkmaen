@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Hängt den Nachtrag „Neu seit 2.16.0“ an assets/doc/anleitung.pdf an und setzt die Version auf dem Deckblatt.
+
+Quelle ist immer die unveränderte 2.16.0-Anleitung: git show 2bd9a89:assets/doc/anleitung.pdf > /tmp/anleitung_216.pdf
+(sonst würde der Nachtrag doppelt angehängt). Bei neuen Versionen VERSION und INHALT hier anpassen.
+
+Aufruf (aus dem Projektordner):  python3 tool/anleitung_nachtrag.py <Quelle.pdf> <Ziel.pdf>
+Braucht reportlab, pypdf und die Schrift DejaVu Sans. Der Nachtrag enthält nur erfundene bzw. allgemeine Angaben.
+"""
+import io
+import sys
+
+from pypdf import PdfReader, PdfWriter
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
+from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
+
+VERSION = '2.25.1'
+KAPITEL = 32
+TEAL = colors.HexColor('#1a6a72')
+HINT_BG = colors.HexColor('#e3f1f3')
+
+pdfmetrics.registerFont(TTFont('DV', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
+pdfmetrics.registerFont(TTFont('DVB', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))
+pdfmetrics.registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
+
+H1 = ParagraphStyle('h1', fontName='DVB', fontSize=14, leading=18, textColor=TEAL, spaceBefore=4, spaceAfter=8)
+H2 = ParagraphStyle('h2', fontName='DVB', fontSize=10, leading=13, textColor=TEAL, spaceBefore=9, spaceAfter=3)
+BODY = ParagraphStyle('b', fontName='DV', fontSize=8.5, leading=12.2, textColor=colors.HexColor('#222222'), alignment=TA_LEFT, spaceAfter=3)
+BUL = ParagraphStyle('bul', parent=BODY, leftIndent=11, bulletIndent=2, spaceAfter=1.5)
+HINT = ParagraphStyle('hint', parent=BODY, fontSize=8, leading=11)
+
+INHALT = [
+    ('h1', f'{KAPITEL} Nachtrag: Neu seit Version 2.16.0'),
+    ('p', f'Dieser Nachtrag beschreibt alles, was seit Version 2.16.0 dazugekommen ist, bis <b>Version {VERSION}</b>. '
+          'Die Kapitel davor gelten weiter. Wo sie etwas anderes sagen, gilt dieser Nachtrag.'),
+
+    ('h2', f'{KAPITEL}.1 Kalender mit Terminen'),
+    ('p', 'Unter <b>Kalender</b> gibt es jetzt eigene Termine, auch mit Wiederholung (täglich, wöchentlich, monatlich, jährlich) '
+          'und mit Kategorien in eigenen Farben. Die Zeit tippen Sie ein oder stellen sie am Zifferblatt ein.'),
+    ('b', 'Ansichten: <b>Monat, Woche, Tag und Jahr</b>. Die Monatsansicht ist breit angelegt, die Kalenderwoche steht klein in der Montagskachel.'),
+    ('b', 'Dienst erscheint als Hintergrund bzw. Kopfzeile, Termine als farbige Balken oder Blöcke in der Farbe ihrer Kategorie, '
+          'dazu Reiten, Sport, Aufgaben und Fristen (TÜV/HU).'),
+    ('b', '<b>Ebenen</b> schalten ein, was zu sehen ist. Die Auswahl gilt nur für dieses Gerät.'),
+    ('b', 'Das Menü <b>Neu</b> legt Termine, Aufgaben und weitere Einträge an. Am Handy stehen die Knöpfe von „Heute“ bis „Drucken“ '
+          'in der Monatsansicht unter der Legende, damit der Monat ganz auf dem Schirm bleibt.'),
+    ('b', 'Termine stehen auch in der Suche (Filter „Kalender“) und werden zwischen den Geräten abgeglichen.'),
+
+    ('h2', f'{KAPITEL}.2 Import und Übernahme aus Kal3nder'),
+    ('p', '<b>Kalender → Import → Google-Kalender</b> liest eine .ics-Datei oder die ZIP-Datei des Google-Exports ein. '
+          'Dieselben Termine werden bei einem zweiten Import nicht doppelt angelegt.'),
+    ('p', '<b>Kalender → Import → Aus Kal3nder übernehmen</b> holt Termine und Kategorien aus einer Kal3nder-Sicherung (.skbak). '
+          'Die Sicherung wird mit dem Kal3nder-Passwort oder dem Wiederherstellungsschlüssel geöffnet. '
+          'Das Passwort geben Sie nur in der App ein; es wird nirgends gespeichert.'),
+    ('b', 'Kategorien werden nach Namen zusammengeführt. Eine zweite Übernahme legt nichts doppelt an, und was Sie gelöscht haben, bleibt gelöscht.'),
+    ('b', 'Nicht übernommen, nur gezählt, werden Abweichungen, Urlaubsplanungen, Zeitbuchungen und Tagesregeln: '
+          'Dienst und Konten führt R3nkMän selbst.'),
+
+    ('h2', f'{KAPITEL}.3 Finanzen'),
+    ('b', '<b>Minus-Taste:</b> Beträge und Startsalden dürfen negativ sein (z. B. -5000 bei einem Kreditkonto). Ein Konto „im Minus (Kredit)“ wird als solches gekennzeichnet.'),
+    ('b', '<b>Konto löschen:</b> im Konto-Dialog, auch am Handy. Konten ohne Startsaldo und ohne Buchung verschwinden aus der Liste.'),
+    ('b', '<b>Transfers:</b> Ist ein Konto gewählt, mindert ein Transfer von diesem Konto den Überschuss, und das Zielkonto zählt ihn als Einnahme. '
+          'Die Sparquote rechnet nur mit echten Beträgen. Ohne Kontofilter ändert sich nichts.'),
+    ('b', '<b>Konflikte beim Abgleich</b> stehen in Klartext: zwei Spalten „Gilt jetzt“ und „Andere Fassung“, darunter „Diese behalten“ oder „Andere übernehmen“.'),
+
+    ('h2', f'{KAPITEL}.4 Kalender drucken, Auswertung, Excel, Abschlusstag'),
+    ('p', '<b>Kalender → Drucken</b> erzeugt eine PDF-Datei: <b>Jahr</b> (zwölf Seiten quer), <b>Monat</b>, <b>Woche</b> oder <b>Tag</b>, jeweils mit Raster und darunter der vollständigen Liste. '
+          'Der Schalter „Dienstplan mitdrucken“ nimmt die Dienste in hellen Druckfarben mit auf. '
+          'Die PDF-Datei speichern Sie und drucken sie aus Ihrem PDF-Programm; die App druckt nicht selbst.'),
+    ('b', '<b>Terminauswertung</b> auf derselben Seite: Anzahl, Stunden bzw. Tage je Kategorie für einen Zeitraum, als Tabelle, PDF und Excel.'),
+    ('b', 'Die Excel-Ausgabe hat zwei neue Blätter: <b>Termine</b> und <b>Terminkategorien</b>.'),
+    ('b', 'Der <b>Abschlusstag</b> sperrt jetzt auch Einzeltermine bis zu diesem Tag. Serien bleiben frei.'),
+
+    ('h2', f'{KAPITEL}.5 Urlaubsplanung und Navigation'),
+    ('p', 'Unter <b>Arbeit → Urlaub &amp; Konten</b> steht die <b>Urlaubsplanung</b>: Sie legen einen Plan mit Namen, Von und Bis an. '
+          'Die Vorschau zeigt die Stunden nach Dienstplan, den Stand nach dem Plan und einen möglichen Verfall.'),
+    ('b', 'Ein Plan schreibt die Tage als „Urlaub geplant“. Die Ist-Konten bleiben unverändert.'),
+    ('b', 'Ein Tag lässt sich nur einmal verplanen. Doppelte Planung wird gemeldet und abgelehnt.'),
+    ('b', '<b>Genommen:</b> wandelt die Tage in echten Urlaub um. <b>Löschen</b> nimmt die geplanten Tage wieder zurück; schon genommene Tage bleiben.'),
+    ('p', '<b>Einstellungen → Navigation</b> stellt die Reihenfolge der Rubriken, die vier unteren Plätze am Handy und das Menü „Mehr“ ein (nur dieses Gerät).'),
+
+    ('h2', f'{KAPITEL}.6 Monatsabschluss und Farbschemen'),
+    ('p', '<b>Einstellungen → Monatsabschluss starten</b> führt in vier Schritten durch das Monatsende. Vorgabe ist der letzte abgeschlossene Monat.'),
+    ('b', '1. Kontostände zum Monatsende ansehen und mit der Bank abgleichen.'),
+    ('b', '2. Auffälligkeiten prüfen: Datenprüfung und Finanz-Prüfung, mit Zähler.'),
+    ('b', '3. Sicherung anlegen.'),
+    ('b', '4. Abschlusstag auf den Monatsletzten setzen (mit Rückfrage). Die Sperre lässt sich in den Einstellungen wieder aufheben.'),
+    ('p', '<b>Einstellungen → Aussehen</b> hat zusätzlich die Gruppe „Farbschemen aus Kal3nder“ mit elf Schemen (hell, dunkel und Kontrast-Varianten). '
+          'Die bisherigen Schemen bleiben erhalten.'),
+
+    ('h2', f'{KAPITEL}.7 Erinnerungen und Handy-Widget (nur Android)'),
+    ('p', '<b>Einstellungen → Erinnerungen und Widget.</b> Beides ist zunächst <b>aus</b>, denn damit das Handy auch bei geschlossener App etwas anzeigen kann, '
+          'müssen die Texte der nächsten Tage unverschlüsselt in der App liegen. Ausschalten löscht sie sofort wieder.'),
+    ('b', '<b>Erinnerungen als Benachrichtigung:</b> vor Terminen mit Uhrzeit (Vorlauf 10, 15, 30 Minuten, 1 oder 2 Stunden, Voreinstellung 30 Minuten), '
+          'um 8:00 Uhr bei ganztägigen Terminen und fälligen Aufgaben, bei TÜV/HU eine Woche vorher und am Fälligkeitstag.'),
+    ('b', 'Geplant wird für die nächsten drei Wochen, höchstens 60 Erinnerungen. Die App plant bei jeder Änderung und bei jedem Öffnen neu; nach einem Neustart des Handys werden sie wiederhergestellt.'),
+    ('b', 'Beim ersten Einschalten fragt Android nach der Erlaubnis für Benachrichtigungen. Mit <b>Test-Erinnerung in 10 Sekunden</b> prüfen Sie, ob sie ankommt.'),
+    ('b', '<b>Widget:</b> Auf dem Startbildschirm lange drücken → Widgets → „R3nkMän – Heute“. Es zeigt Datum, Dienst, Termine, Aufgaben und Fristen von heute, '
+          'wenn „Inhalte im Handy-Widget“ eingeschaltet ist, und aktualisiert sich nach Mitternacht. Antippen öffnet die App.'),
+]
+
+
+def hinweis():
+    t = Table([[Paragraph('<b>Hinweis</b><br/>Erinnerungen kommen als „ungefähre“ Alarme von Android und können sich bei Energiesparen um einige Minuten verschieben. '
+                          'Erscheint keine Erinnerung, prüfen Sie unter Handy-Einstellungen → Apps → R3nkMän → Benachrichtigungen, ob sie erlaubt sind.', HINT)]],
+              colWidths=[170 * mm])
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), HINT_BG),
+        ('LINEBEFORE', (0, 0), (0, -1), 2.2, TEAL),
+        ('LEFTPADDING', (0, 0), (-1, -1), 7), ('RIGHTPADDING', (0, 0), (-1, -1), 7),
+        ('TOPPADDING', (0, 0), (-1, -1), 5), ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    return t
+
+
+def nachtrag(first_page_no):
+    buf = io.BytesIO()
+    w, h = A4
+
+    def seite(c, doc):
+        c.saveState()
+        c.setFont('DV', 7.5)
+        c.setFillColor(TEAL)
+        c.drawString(20 * mm, h - 14 * mm, 'R3nkMän · Bedienungsanleitung')
+        c.drawRightString(w - 20 * mm, h - 14 * mm, f'{KAPITEL} Nachtrag')
+        c.setStrokeColor(TEAL)
+        c.setLineWidth(0.6)
+        c.line(20 * mm, h - 16 * mm, w - 20 * mm, h - 16 * mm)
+        c.setFillColor(colors.HexColor('#aaaaaa'))
+        c.setFont('DV', 7)
+        c.drawCentredString(w / 2, 12 * mm, f'Seite {first_page_no + doc.page - 1}')
+        c.restoreState()
+
+    doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=24 * mm, bottomMargin=20 * mm)
+    doc.addPageTemplates([PageTemplate(id='n', frames=[Frame(20 * mm, 20 * mm, w - 40 * mm, h - 44 * mm, id='f', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=seite)])
+    story = []
+    block = []
+    for art, text in INHALT:
+        if art == 'h1':
+            story.append(Paragraph(text, H1))
+        elif art == 'h2':
+            if block:
+                story.extend(block)
+            block = [Paragraph(text, H2)]
+        elif art == 'p':
+            block.append(Paragraph(text, BODY)) if block else story.append(Paragraph(text, BODY))
+        else:
+            block.append(Paragraph(text, BUL, bulletText='•'))
+    story.extend(block)
+    story.append(Spacer(1, 8))
+    story.append(KeepTogether([hinweis()]))
+    doc.build(story)
+    buf.seek(0)
+    return PdfReader(buf)
+
+
+def deckblatt_stempel():
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    c.setFillColorRGB(20 / 255, 80 / 255, 88 / 255)
+    c.rect(150, 103, 296, 17, stroke=0, fill=1)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont('DV', 8.6)
+    c.drawCentredString(A4[0] / 2, 108, f'Version {VERSION} · Stand Dezember 2026')
+    c.save()
+    buf.seek(0)
+    return PdfReader(buf).pages[0]
+
+
+def main(src, dst):
+    r = PdfReader(src)
+    first = len(r.pages) + 1
+    w = PdfWriter()
+    for i, p in enumerate(r.pages):
+        if i == 0:
+            p.merge_page(deckblatt_stempel())
+        w.add_page(p)
+    for p in nachtrag(first).pages:
+        w.add_page(p)
+    w.add_metadata({'/Title': 'R3nkMän – Bedienungsanleitung', '/Subject': f'Bedienungsanleitung Version {VERSION}', '/Author': 'R3nkMän'})
+    with open(dst, 'wb') as f:
+        w.write(f)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])
