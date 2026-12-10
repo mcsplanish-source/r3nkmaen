@@ -15,6 +15,7 @@ import '../data/write_guard.dart';
 import 'backup_actions.dart';
 import 'export_card.dart';
 import 'home_layout_card.dart';
+import 'monatsabschluss_page.dart';
 import 'nav_layout_card.dart';
 import 'lists_page.dart';
 import 'protokoll_page.dart';
@@ -109,6 +110,19 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 12),
           const _WriteProtectCard(),
           const SizedBox(height: 12),
+          SectionCard(
+            title: 'Monatsabschluss',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Am Monatsende: Konten abgleichen, Auffälligkeiten prüfen, Sicherung anlegen und den Abschlusstag setzen, geführt in vier Schritten.'),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.event_available),
+                label: const Text('Monatsabschluss starten'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MonatsabschlussPage())),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 12),
           const _ClosingCard(),
           const SizedBox(height: 12),
           SectionCard(
@@ -153,7 +167,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<String> _deviceInfo(Services s) async {
     final files = await s.backup.list();
-    return 'Version 2.23.0\n'
+    return 'Version 2.24.0\n'
         '${s.portable ? 'Portable Version: Daten liegen im Ordner „daten“ neben dem Programm.\n' : ''}'
         'Gerätekennung: ${s.repo.deviceId.substring(0, 8)}\n'
         'Datenbank: ${s.backup.dbFile.path}\n'
@@ -391,6 +405,17 @@ class _AussehenCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final p in Palette.all)
+              RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: p.id,
+                title: Text(p.name),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 2),
+              child: Text('Farbschemen aus Kal3nder', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrol)),
+            ),
+            for (final p in Palette.kal3nder)
               RadioListTile<String>(
                 dense: true,
                 contentPadding: EdgeInsets.zero,

@@ -90,7 +90,85 @@ class Palette {
   );
 
   static const all = [standard, kuehl, dunkel, schwarz];
-  static Palette byId(String? id) => all.firstWhere((p) => p.id == id, orElse: () => standard);
+
+  /// Farbschemen aus Kal3nder (Kennung „k-…“): aus einer Grundfarbe berechnet, siehe [fromSeed].
+  static final kal3nder = <Palette>[
+    fromSeed('k-hell', 'Kal3nder: Hell (grün-türkis)', const Color(0xFF00796B), Brightness.light),
+    fromSeed('k-blau', 'Kal3nder: Blau', const Color(0xFF1565C0), Brightness.light),
+    fromSeed('k-sand', 'Kal3nder: Sand', const Color(0xFFB08D57), Brightness.light),
+    fromSeed('k-rose', 'Kal3nder: Rose', const Color(0xFFC2185B), Brightness.light),
+    fromSeed('k-sand-petrol', 'Kal3nder: Sand-Petrol (warm)', const Color(0xFF0F5C63), Brightness.light, warm: true),
+    fromSeed('k-kontrast-hell', 'Kal3nder: Kontrast hell', const Color(0xFF00796B), Brightness.light, highContrast: true),
+    fromSeed('k-dunkel', 'Kal3nder: Dunkel', const Color(0xFF00796B), Brightness.dark),
+    fromSeed('k-wald', 'Kal3nder: Wald', const Color(0xFF2E7D32), Brightness.dark),
+    fromSeed('k-violett', 'Kal3nder: Violett', const Color(0xFF7E57C2), Brightness.dark),
+    fromSeed('k-nacht', 'Kal3nder: Nacht (OLED)', const Color(0xFF00796B), Brightness.dark, amoled: true),
+    fromSeed('k-kontrast-dunkel', 'Kal3nder: Kontrast dunkel', const Color(0xFF00796B), Brightness.dark, highContrast: true),
+  ];
+
+  static List<Palette> get alle => [...all, ...kal3nder];
+
+  static Palette byId(String? id) => alle.firstWhere((p) => p.id == id, orElse: () => standard);
+
+  /// Berechnet ein Schema wie in Kal3nder aus einer Grundfarbe (Material-Farbschema).
+  /// Die Statusfarben (grün, gelb, orange, rot) und die Dienstfarben bleiben die der hellen
+  /// oder dunklen Grundpalette, damit Ampeln und Dienste überall gleich lesbar sind.
+  static Palette fromSeed(String id, String name, Color seed, Brightness brightness,
+      {bool amoled = false, bool highContrast = false, bool warm = false}) {
+    final dark = brightness == Brightness.dark;
+    var cs = ColorScheme.fromSeed(seedColor: seed, brightness: brightness, contrastLevel: highContrast ? 1.0 : 0.0);
+    if (warm) {
+      cs = cs.copyWith(
+        primary: const Color(0xFF0F5C63),
+        surface: const Color(0xFFFAF3E6),
+        onSurface: const Color(0xFF2B2418),
+        onSurfaceVariant: const Color(0xFF5E5545),
+        surfaceContainerLowest: const Color(0xFFFFFBF3),
+        surfaceContainerHigh: const Color(0xFFEBE1CB),
+        outlineVariant: const Color(0xFFD8CCB2),
+      );
+    }
+    final base = dark ? dunkel : standard;
+    final hsl = HSLColor.fromColor(cs.primary);
+    final Color cream = amoled ? Colors.black : cs.surface;
+    final Color creamDark = amoled ? const Color(0xFF111111) : cs.surfaceContainerHigh;
+    final Color card = amoled ? const Color(0xFF0A0A0A) : (dark ? cs.surfaceContainerLow : cs.surfaceContainerLowest);
+    // Hauptfarbe für Knöpfe mit weißer Schrift: In dunklen Schemen ist die Material-Primärfarbe sehr hell,
+    // sie wird auf eine mittlere Helligkeit gesetzt, damit weiße Schrift lesbar bleibt.
+    Color petrol = cs.primary;
+    if (dark) {
+      // Ausgleich: weiße Schrift auf Knöpfen und die Hauptfarbe selbst auf dunklen Karten sollen beide lesbar sein.
+      var best = -1.0;
+      for (var l = 0.30; l <= 0.70; l += 0.02) {
+        final c = hsl.withLightness(l).toColor();
+        final m = [_kontrast(Colors.white, c), _kontrast(c, card)].reduce((x, y) => x < y ? x : y);
+        if (m > best) {
+          best = m;
+          petrol = c;
+        }
+      }
+    }
+    final Color petrolDark = dark
+        ? (amoled ? Colors.black : Color.lerp(cs.surfaceContainerLowest, Colors.black, 0.3)!)
+        : hsl.withLightness((hsl.lightness * 0.55).clamp(0.12, 0.3)).toColor();
+    return Palette(
+      id: id, name: name, dark: dark,
+      cream: cream, creamDark: creamDark, card: card, border: cs.outlineVariant,
+      petrol: petrol, petrolDark: petrolDark,
+      railDim: Color.lerp(Colors.white, petrolDark, 0.3)!,
+      input: base.input, inputText: base.inputText,
+      green: base.green, greenText: base.greenText, yellow: base.yellow, yellowText: base.yellowText,
+      orange: base.orange, orangeText: base.orangeText, red: base.red, redText: base.redText,
+      text: cs.onSurface, textDim: cs.onSurfaceVariant, positive: base.positive,
+      dienstFrueh: base.dienstFrueh, dienstSpaet: base.dienstSpaet, dienstNacht: base.dienstNacht,
+      dienstUrlaub: base.dienstUrlaub, dienstSonst: base.dienstSonst,
+    );
+  }
+}
+
+double _kontrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
 }
 
 /// Die aktuell benutzten Farben. Alle Bildschirme lesen sie hier; ein Wechsel des
