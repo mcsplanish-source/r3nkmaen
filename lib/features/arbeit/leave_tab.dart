@@ -12,6 +12,7 @@ import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
 import 'today_tab.dart';
+import 'urlaubsplan_ui.dart';
 import 'work_scope.dart';
 import 'work_widgets.dart';
 
@@ -52,6 +53,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
               padding: const EdgeInsets.only(top: 10),
               child: AmpelChip('Urlaub wäre im ${monthNames[over]} überzogen.', level: 3)),
         const SizedBox(height: 10),
+        UrlaubsplanCard(data),
         SectionCard(
           title: 'Urlaubskonto je Monat',
           child: WorkTable(

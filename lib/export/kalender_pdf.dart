@@ -14,15 +14,37 @@ const _monate = [
 ];
 const _tage = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
+/// Dienst und Feiertag eines Tages für den Ausdruck.
+class DienstTag {
+  const DienstTag({required this.code, required this.name, this.feiertag});
+  final String code;
+  final String name;
+  final String? feiertag;
+}
+
+typedef DienstLookup = DienstTag? Function(Day d);
+
+/// Helle Druckfarben je Dienstart (unabhängig vom Farbschema der App).
+PdfColor dienstDruckFarbe(String name) {
+  if (name.startsWith('Frühdienst')) return PdfColor.fromInt(0xFFFFF3B0);
+  if (name.startsWith('Spätdienst')) return PdfColor.fromInt(0xFFFFD9A8);
+  if (name.startsWith('Nachtdienst')) return PdfColor.fromInt(0xFFBBD7F5);
+  if (name == 'Urlaub') return PdfColor.fromInt(0xFFC8E6C9);
+  return PdfColor.fromInt(0xFFE3E3E3);
+}
+
 /// Kalender-Ausdrucke als PDF: Jahr (ein Monat je Seite), Woche und Tag.
 /// Alle Termine stehen im Raster und zusätzlich vollständig in der Liste darunter.
 class KalenderDruck {
-  KalenderDruck({required this.termine, required this.cats, required Uint8List regular, required Uint8List bold})
+  KalenderDruck({required this.termine, required this.cats, required Uint8List regular, required Uint8List bold, this.dienst})
       : _theme = pw.ThemeData.withFont(base: pw.Font.ttf(ByteData.sublistView(regular)), bold: pw.Font.ttf(ByteData.sublistView(bold)));
 
   final List<Termin> termine;
   final Map<String, CalCategory> cats;
   final pw.ThemeData _theme;
+
+  /// Liefert den Dienst eines Tages; null = Dienst wird nicht gedruckt.
+  final DienstLookup? dienst;
 
   PdfColor _color(Termin t) {
     final c = t.categoryId == null ? null : cats[t.categoryId!];
@@ -82,17 +104,24 @@ class KalenderDruck {
 
   pw.Widget _tageszelle(Day d, int month, List<Termin> list, double h) {
     final inMonth = d.month == month;
-    final sonntag = d.weekday == 7;
-    const maxLines = 5;
+    final dt = dienst?.call(d);
+    final rot = d.weekday == 7 || dt?.feiertag != null;
+    final maxLines = dt?.feiertag != null ? 4 : 5;
     final shown = list.length > maxLines ? maxLines - 1 : list.length;
+    final hasDienst = dt != null && dt.code.isNotEmpty && inMonth;
     return pw.Container(
       height: h,
       padding: const pw.EdgeInsets.all(2),
-      color: inMonth ? null : PdfColors.grey100,
+      color: hasDienst ? dienstDruckFarbe(dt.name) : (inMonth ? null : PdfColors.grey100),
       child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('${d.day}',
-            style: pw.TextStyle(
-                fontSize: 8, fontWeight: pw.FontWeight.bold, color: !inMonth ? PdfColors.grey500 : (sonntag ? PdfColors.red800 : PdfColors.black))),
+        pw.Row(children: [
+          pw.Text('${d.day}',
+              style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: !inMonth ? PdfColors.grey500 : (rot ? PdfColors.red800 : PdfColors.black))),
+          pw.Spacer(),
+          if (hasDienst) pw.Text(dt.code, style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800)),
+        ]),
+        if (dt?.feiertag != null && inMonth)
+          pw.Text(dt!.feiertag!, maxLines: 1, overflow: pw.TextOverflow.clip, style: const pw.TextStyle(fontSize: 5.8, color: PdfColors.red800)),
         for (var i = 0; i < shown; i++) _eintrag(list[i], d, 6.2),
         if (list.length > shown)
           pw.Text('+ ${list.length - shown} weitere (siehe Liste)', style: const pw.TextStyle(fontSize: 5.8, color: PdfColors.grey700)),
@@ -154,7 +183,7 @@ class KalenderDruck {
         build: (c) => [
           pw.Text('${_monate[m - 1]} $year', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 4),
-          _monatsRaster(year, m, cellH: 52),
+          _monatsRaster(year, m, cellH: 64),
           ..._liste('Alle Termine im ${_monate[m - 1]}', from, to),
         ],
       ));
@@ -171,7 +200,7 @@ class KalenderDruck {
       build: (c) => [
         pw.Text('${_monate[month - 1]} $year', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
-        _monatsRaster(year, month, cellH: 52),
+        _monatsRaster(year, month, cellH: 64),
         ..._liste('Alle Termine im ${_monate[month - 1]}', Day(year, month, 1), Day(year, month, Day.daysInMonth(year, month))),
       ],
     ));
@@ -201,6 +230,7 @@ class KalenderDruck {
                   constraints: const pw.BoxConstraints(minHeight: 300),
                   padding: const pw.EdgeInsets.all(3),
                   child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                    ..._dienstZeile(mo.addDays(i)),
                     for (final t in byDay[mo.addDays(i).toIso()] ?? const <Termin>[]) _langEintrag(t, mo.addDays(i)),
                   ]),
                 ),
@@ -210,6 +240,24 @@ class KalenderDruck {
       ],
     ));
     return Uint8List.fromList(await pdf.save());
+  }
+
+  /// Dienst und Feiertag als kleine Zeile über den Terminen eines Tages (Woche, Tag).
+  List<pw.Widget> _dienstZeile(Day d) {
+    final dt = dienst?.call(d);
+    if (dt == null) return const [];
+    return [
+      if (dt.name.isNotEmpty)
+        pw.Container(
+          width: double.infinity,
+          margin: const pw.EdgeInsets.only(bottom: 4),
+          padding: const pw.EdgeInsets.all(2),
+          color: dienstDruckFarbe(dt.name),
+          child: pw.Text(dt.code.isEmpty ? dt.name : '${dt.code} · ${dt.name}', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
+        ),
+      if (dt.feiertag != null)
+        pw.Padding(padding: const pw.EdgeInsets.only(bottom: 3), child: pw.Text(dt.feiertag!, style: const pw.TextStyle(fontSize: 7, color: PdfColors.red800))),
+    ];
   }
 
   pw.Widget _langEintrag(Termin t, Day d) {
@@ -236,6 +284,7 @@ class KalenderDruck {
       build: (c) => [
         pw.Text('${_tage[d.weekday - 1]}, ${deDate(d)}', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 8),
+        ..._dienstZeile(d),
         if (list.isEmpty) pw.Text('Keine Termine.'),
         for (final t in list)
           pw.Container(
