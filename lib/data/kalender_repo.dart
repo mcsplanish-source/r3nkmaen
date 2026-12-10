@@ -190,7 +190,7 @@ extension KalenderRepo on Repo {
         for (final a in items) {
           final row = await (db.select(db.appointments)..where((t) => t.id.equals(a.id))).getSingleOrNull();
           if (row == null) {
-            await saveTermin(a.copyWith(categoryId: () => categoryId));
+            await saveTermin(a.copyWith(categoryId: () => categoryId ?? a.categoryId));
             added++;
             continue;
           }
