@@ -49,7 +49,14 @@ void main() {
       ...termine,
       for (var i = 0; i < 9; i++) t('v$i', '2026-03-20T0$i:00', '2026-03-20T0$i:30', cat: 'a'),
     ];
-    final d = KalenderDruck(termine: many, cats: cats, regular: reg, bold: bold);
+    final d = KalenderDruck(
+        termine: many,
+        cats: cats,
+        regular: reg,
+        bold: bold,
+        dienst: (day) => day.weekday == 1
+            ? const DienstTag(code: 'FD', name: 'Frühdienst')
+            : (day.day == 5 ? const DienstTag(code: '', name: '', feiertag: 'Testfeiertag') : null));
     final jahr = await d.jahr(2026);
     final woche = await d.woche(Day(2026, 3, 3));
     final tag = await d.tag(Day(2026, 3, 20));

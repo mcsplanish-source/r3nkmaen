@@ -88,7 +88,7 @@ void main() {
       await tester.tap(find.text('Abbrechen'));
       await settle();
       await openTab('Urlaub & Konten');
-      expect(find.text('Urlaubskonto je Monat'), findsOneWidget);
+      expect(find.text('Urlaubskonto je Monat', skipOffstage: false), findsOneWidget);
       await openTab('Auswertung');
       expect(find.textContaining('Monatsübersicht'), findsOneWidget);
       await openTab('Dienste & Einstellungen');

@@ -10,6 +10,8 @@ import '../../logic/kalender/day.dart';
 import '../../logic/kalender/termin.dart';
 import '../../ui/services.dart';
 import '../../ui/widgets.dart';
+import '../../logic/holidays.dart';
+import '../arbeit/work_scope.dart';
 import '../auswertungen/report_view.dart';
 
 enum DruckArt { jahr, monat, woche, tag }
@@ -28,6 +30,8 @@ class _DruckPageState extends State<DruckPage> {
   int month = DateTime.now().month;
   late Day tag = Day.fromDateTime(now);
   bool busy = false;
+  bool mitDienst = true;
+  WorkData? _work;
   Stream<List<Termin>>? _termineS;
   Stream<List<CalCategory>>? _katsS;
   Stream<List<Termin>> get _termine => _termineS ??= Services.of(context).repo.watchTermine();
@@ -48,6 +52,7 @@ class _DruckPageState extends State<DruckPage> {
         cats: cats,
         regular: (await rootBundle.load('assets/fonts/Roboto-Regular.ttf')).buffer.asUint8List(),
         bold: (await rootBundle.load('assets/fonts/Roboto-Bold.ttf')).buffer.asUint8List(),
+        dienst: mitDienst && _work != null ? dienstFuer(_work!) : null,
       );
       final (bytes, name) = switch (art) {
         DruckArt.jahr => (await d.jahr(year), 'Kalender-$year'),
@@ -64,6 +69,17 @@ class _DruckPageState extends State<DruckPage> {
     }
   }
 
+  /// Dienst und Feiertag je Tag aus den Arbeitsdaten.
+  DienstLookup dienstFuer(WorkData work) => (Day d) {
+        final dt = DateTime(d.year, d.month, d.day);
+        final c = work.day(dt);
+        final name = c.dienst;
+        final frei = name.isEmpty || name == 'Frei';
+        final feiertag = Holidays.nameOf(dt) ?? c.holiday;
+        if (frei && feiertag == null) return null;
+        return DienstTag(code: frei ? '' : (work.config.dienst(name)?.code ?? ''), name: frei ? '' : name, feiertag: feiertag);
+      };
+
   Future<void> _tagWaehlen() async {
     final d = await showDatePicker(
       context: context,
@@ -78,7 +94,9 @@ class _DruckPageState extends State<DruckPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Kalender drucken und auswerten')),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
+      body: WorkScope(builder: (context, work) {
+        _work = work;
+        return ListView(padding: const EdgeInsets.all(12), children: [
         SectionCard(
           title: 'Kalender drucken',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -118,7 +136,14 @@ class _DruckPageState extends State<DruckPage> {
               DruckArt.woche => 'Eine Woche (A4 quer), sieben Spalten.',
               DruckArt.tag => 'Ein Tag (A4 hoch) mit allen Angaben.',
             }),
-            const SizedBox(height: 10),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Dienstplan mitdrucken'),
+              subtitle: const Text('Dienstkürzel und Farbe je Tag, dazu Feiertage.'),
+              value: mitDienst,
+              onChanged: (v) => setState(() => mitDienst = v),
+            ),
+            const SizedBox(height: 4),
             FilledButton.icon(
                 onPressed: busy ? null : _drucken, icon: const Icon(Icons.picture_as_pdf), label: const Text('PDF erstellen und speichern')),
           ]),
@@ -159,7 +184,8 @@ class _DruckPageState extends State<DruckPage> {
             ),
           ),
         ),
-      ]),
+      ]);
+      }),
     );
   }
 }

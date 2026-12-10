@@ -45,6 +45,8 @@ void main() {
     await tester.tap(find.text('Einstellungen'));
     await settle();
     await tester.scrollUntilVisible(find.text('Abgleich öffnen'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Abgleich öffnen'));
+    await settle();
     await tester.tap(find.text('Abgleich öffnen'));
     await settle();
     expect(find.text('Abgleich-Datei erstellen'), findsOneWidget);

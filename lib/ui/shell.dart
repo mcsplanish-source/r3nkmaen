@@ -15,6 +15,7 @@ import '../features/search_page.dart';
 import '../features/notizen/notizen_page.dart';
 import '../data/write_guard.dart';
 import '../logic/finance.dart';
+import '../logic/nav_layout.dart';
 import 'horseshoe.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -34,6 +35,9 @@ class Shell extends StatefulWidget {
 
   /// Springt zu einer Rubrik (z. B. aus der Datenprüfung); null, wenn die Shell nicht läuft.
   static void Function(int)? navigate;
+
+  static String destLabel(int i) => _ShellState.dests[i].label;
+  static Widget destIcon(int i) => _ShellState.dests[i].icon;
 
   @override
   State<Shell> createState() => _ShellState();
@@ -63,11 +67,11 @@ class _ShellState extends State<Shell> {
     _Dest('Notizen', Icon(Icons.sticky_note_2_outlined)), // 11
   ];
 
-  // Handy: nur fünf Plätze unten, der Rest im Menü „Mehr“.
-  // Reihenfolge im Seitenmenü am PC: Einstellungen ganz am Ende.
-  static const menuOrder = [0, 6, 7, 5, 1, 2, 3, 11, 8, 9, 4, 10];
+  // Handy: vier Plätze unten, der Rest im Menü „Mehr“. Reihenfolge und Belegung stellt man in den
+  // Einstellungen ein (NavLayout); am PC gilt dieselbe Reihenfolge im Seitenmenü.
+  static List<int> get menuOrder => NavLayout.current.value.order;
 
-  static const phoneMain = [0, 6, 7, 5];
+  static List<int> get phoneMain => NavLayout.current.value.unten;
 
   @override
   void initState() {
@@ -75,10 +79,29 @@ class _ShellState extends State<Shell> {
     Shell.navigate = (v) {
       if (mounted) setState(() => index = v);
     };
+    NavLayout.current.addListener(_onNav);
+  }
+
+  void _onNav() {
+    if (mounted) setState(() {});
+  }
+
+  bool _navLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_navLoaded) {
+      _navLoaded = true;
+      Services.of(context).repo.localValue(NavLayout.key).then((v) {
+        NavLayout.current.value = NavLayout.parse(v);
+      }).catchError((_) {});
+    }
   }
 
   @override
   void dispose() {
+    NavLayout.current.removeListener(_onNav);
     Shell.navigate = null;
     super.dispose();
   }
@@ -157,7 +180,8 @@ class _ShellState extends State<Shell> {
         ),
       );
     }
-    final bottomIndex = phoneMain.contains(index) ? phoneMain.indexOf(index) : 4;
+    final main = phoneMain;
+    final bottomIndex = main.contains(index) ? main.indexOf(index) : 4;
     return Scaffold(
       appBar: AppBar(title: Text(title), actions: [
         IconButton(
@@ -170,14 +194,14 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: bottomIndex,
         onDestinationSelected: (i) {
-          if (i < 4) {
-            setState(() => index = phoneMain[i]);
+          if (i < NavLayout.slots) {
+            setState(() => index = main[i]);
           } else {
             _openMore();
           }
         },
         destinations: [
-          for (final i in phoneMain)
+          for (final i in main)
             NavigationDestination(icon: dests[i].icon, label: dests[i].label),
           const NavigationDestination(icon: Icon(Icons.menu), label: 'Mehr'),
         ],
@@ -194,7 +218,7 @@ class _ShellState extends State<Shell> {
          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final i in menuOrder.skip(4))
+            for (final i in NavLayout.current.value.mehr)
               ListTile(
                 leading: IconTheme(
                   data: IconThemeData(color: AppColors.petrol),

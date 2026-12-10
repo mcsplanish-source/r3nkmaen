@@ -12,6 +12,7 @@ import 'package:eigene_app/logic/kalender/termin.dart';
 import 'package:eigene_app/main.dart';
 import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:intl/date_symbol_data_local.dart';
 
 // Alle Daten in diesen Tests sind erfunden.
@@ -123,6 +124,8 @@ void main() {
       await tester.tap(find.text('Monat'));
       await settle();
       expect(find.text('Probe heute'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Ebenen'), 300, scrollable: find.byType(Scrollable).first);
+      await settle();
       await tester.tap(find.text('Ebenen'));
       await settle();
       await tester.tap(find.text('Termine').last);

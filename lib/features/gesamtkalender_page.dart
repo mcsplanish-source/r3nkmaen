@@ -185,7 +185,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
     return 'KW ${isoWeek(s).week} · ${s.day}.${s.month}. – ${e.day}.${e.month}.${e.year}';
   }
 
-  Widget _leiste(BuildContext context, WorkData work) {
+  Widget _leiste(BuildContext context, WorkData work, {bool mitAktionen = true}) {
     final years = [for (var i = 2020; i <= 2035; i++) i];
     Widget titel() {
       switch (ansicht) {
@@ -233,7 +233,6 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       }
     }
 
-    final hidden = ebenen.hidden.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -246,8 +245,19 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
           IconButton(tooltip: 'Zurück', icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
           titel(),
           IconButton(tooltip: 'Weiter', icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
-          TextButton(onPressed: _heute, child: const Text('Heute')),
-          PopupMenuButton<String>(
+          if (mitAktionen) ..._aktionenListe(context, work),
+        ]),
+      ]),
+    );
+  }
+
+  /// Heute, Neu, Ebenen, Kategorien, Import, Drucken. Am Handy stehen sie in der Monatsansicht unter der Legende,
+  /// damit der Monat gleich auf dem Schirm ist.
+  List<Widget> _aktionenListe(BuildContext context, WorkData work) {
+    final hidden = ebenen.hidden.length;
+    return [
+      TextButton(onPressed: _heute, child: const Text('Heute')),
+      PopupMenuButton<String>(
             tooltip: 'Neu anlegen',
             onSelected: (v) {
               if (v == 'termin') editTermin(context, date: focus);
@@ -286,10 +296,13 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DruckPage())),
               icon: const Icon(Icons.print_outlined),
               label: const Text('Drucken')),
-        ]),
-      ]),
-    );
+    ];
   }
+
+  Widget _aktionen(BuildContext context, WorkData work) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+        child: Wrap(spacing: 4, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: _aktionenListe(context, work)),
+      );
 
   Future<void> _ebenenDialog(BuildContext context) => showDialog<void>(
         context: context,
@@ -348,7 +361,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
   }
 
   Widget _body(BuildContext context, WorkData work, SportData sport, TagesDaten daten) {
-    final leiste = _leiste(context, work);
+    final schmal = MediaQuery.of(context).size.width < 800;
+    final leiste = _leiste(context, work, mitAktionen: !(schmal && ansicht == KalenderAnsicht.monat));
     final Widget inhalt;
     switch (ansicht) {
       case KalenderAnsicht.monat:
@@ -537,6 +551,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
         child: Text('Hintergrund: Frühdienst gelb, Spätdienst orange, Nachtdienst blau, Urlaub grün. Antippen öffnet den Tag.',
             style: TextStyle(fontSize: 12, color: AppColors.textDim)),
       ),
+      if (MediaQuery.of(context).size.width < 800) _aktionen(context, work),
       const SizedBox(height: 40),
     ]);
   }

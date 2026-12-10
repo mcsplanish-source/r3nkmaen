@@ -11,6 +11,7 @@ import 'package:eigene_app/logic/kalender/termin.dart';
 import 'package:eigene_app/main.dart';
 import 'package:flutter/widgets.dart' show SizedBox, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:intl/date_symbol_data_local.dart';
 
 // Alle Daten in diesen Tests sind erfunden.
@@ -80,7 +81,7 @@ void main() {
       }
       await tester.tap(find.text('Kalender').last);
       await settle();
-      expect(find.text('Kategorien'), findsOneWidget);
+      expect(find.text('Kategorien', skipOffstage: false), findsOneWidget);
       expect(find.text('Termine:', skipOffstage: false), findsOneWidget); // Legende der Kategorien (unter dem Raster)
       await tester.tap(find.text('2').first);
       await settle();
@@ -108,6 +109,8 @@ void main() {
       await settle();
 
       // Neuer Termin über den Knopf über dem Monat
+      await tester.scrollUntilVisible(find.text('Neu'), 300, scrollable: find.byType(Scrollable).first);
+      await settle();
       await tester.tap(find.text('Neu'));
       await settle();
       await tester.tap(find.text('Termin').last);
@@ -141,6 +144,8 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Kategorien-Seite
+      await tester.scrollUntilVisible(find.text('Kategorien'), 300, scrollable: find.byType(Scrollable).first);
+      await settle();
       await tester.tap(find.text('Kategorien'));
       await settle();
       expect(find.text('Terminkategorien'), findsOneWidget);

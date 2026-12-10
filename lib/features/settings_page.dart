@@ -15,6 +15,7 @@ import '../data/write_guard.dart';
 import 'backup_actions.dart';
 import 'export_card.dart';
 import 'home_layout_card.dart';
+import 'nav_layout_card.dart';
 import 'lists_page.dart';
 import 'protokoll_page.dart';
 import 'schutz_card.dart';
@@ -98,6 +99,8 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 12),
           const HomeLayoutCard(),
           const SizedBox(height: 12),
+          const NavLayoutCard(),
+          const SizedBox(height: 12),
           const _SyncCard(),
           const SizedBox(height: 12),
           _BackupCard(),
@@ -150,7 +153,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<String> _deviceInfo(Services s) async {
     final files = await s.backup.list();
-    return 'Version 2.22.0\n'
+    return 'Version 2.23.0\n'
         '${s.portable ? 'Portable Version: Daten liegen im Ordner „daten“ neben dem Programm.\n' : ''}'
         'Gerätekennung: ${s.repo.deviceId.substring(0, 8)}\n'
         'Datenbank: ${s.backup.dbFile.path}\n'
