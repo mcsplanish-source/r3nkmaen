@@ -1,7 +1,10 @@
 import '../features/notizen/notizen_page.dart';
 import '../data/db.dart';
 import '../data/finance_repo.dart';
+import '../data/kalender_repo.dart';
 import '../data/repo.dart';
+import '../logic/kalender/recurrence.dart';
+import '../logic/kalender/termin.dart';
 import '../data/reiten_repo.dart';
 import '../data/sport_repo.dart';
 import '../data/work_repo.dart';
@@ -67,6 +70,9 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
   final days = await repo.watchWorkDays().first;
   final tasks = await repo.watchTasks().first;
   final recurring = await repo.watchRecurring().first;
+  final termine = await repo.termine();
+  final calCats = await repo.watchCalCategories().first;
+  final catName = {for (final c in calCats) c.id: c.name};
   final notes = [for (final e in await repo.watchEntries(notizType).first) (e, NoteData.parse(e.data))];
 
   final accounts = {...choices.keys, ...bal.keys}.toList()..sort();
@@ -120,5 +126,41 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
     SheetData('Aufgaben', ['Titel', 'Bereich', 'Priorität', 'Status', 'Fällig', 'Erledigt', 'Notiz'], [
       for (final t in tasks) [t.title, t.area, t.priority, t.status, _dt(t.dueOn), _dt(t.doneOn), t.note]
     ]),
+    terminSheet(termine, catName, year: year),
+    SheetData('Terminkategorien', ['Name', 'Farbe', 'In Auswertung'], [
+      for (final c in calCats) [c.name, '#${(c.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}', c.inStats ? 'ja' : 'nein']
+    ]),
   ];
+}
+
+/// Wiederholung als Text, z. B. „alle 2 Wochen bis 31.12.2026“.
+String wiederholungText(Recurrence? r) {
+  if (r == null) return '';
+  final unit = switch (r.freq) {
+    RecurrenceFreq.daily => r.interval == 1 ? 'täglich' : 'alle ${r.interval} Tage',
+    RecurrenceFreq.weekly => r.interval == 1 ? 'wöchentlich' : 'alle ${r.interval} Wochen',
+    RecurrenceFreq.monthly => r.interval == 1 ? 'monatlich' : 'alle ${r.interval} Monate',
+    _ => r.interval == 1 ? 'jährlich' : 'alle ${r.interval} Jahre',
+  };
+  final u = r.until;
+  return u == null ? unit : '$unit bis ${u.day.toString().padLeft(2, '0')}.${u.month.toString().padLeft(2, '0')}.${u.year}';
+}
+
+/// Das Blatt „Termine“. Mit Jahr: Einzeltermine dieses Jahres und alle Serien (mit ihrer Regel).
+SheetData terminSheet(Iterable<Termin> all, Map<String, String> catName, {int? year}) {
+  final list = all.where((t) => year == null || t.isSeries || t.start.year == year || t.end.year == year).toList()
+    ..sort((a, b) => a.start.compareTo(b.start));
+  return SheetData('Termine', ['Titel', 'Beginn', 'Ende', 'Ganztägig', 'Kategorie', 'Ort', 'Notiz', 'Wiederholung'], [
+    for (final t in list)
+      [
+        t.title,
+        t.allDay ? DateTime(t.start.year, t.start.month, t.start.day) : t.start,
+        t.allDay ? DateTime(t.end.year, t.end.month, t.end.day) : t.end,
+        t.allDay ? 'ja' : null,
+        t.categoryId == null ? null : catName[t.categoryId!],
+        t.location.isEmpty ? null : t.location,
+        t.note.isEmpty ? null : t.note,
+        wiederholungText(t.recurrence),
+      ]
+  ]);
 }

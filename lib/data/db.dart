@@ -606,6 +606,17 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
           'CREATE TRIGGER lock_del_$t BEFORE DELETE ON $t WHEN $active AND OLD.$c IS NOT NULL AND OLD.$c <= $closing BEGIN SELECT $msg; END');
     }
+
+    // Termine: Einzeltermine mit Beginn bis zum Abschlusstag sind gesperrt. Serien bleiben änderbar
+    // (sie laufen in die Zukunft); der Beginn steht als „JJJJ-MM-TTTHH:MM“ in start_at.
+    String single(String r) => "(IFNULL($r.recurrence, '') = '' AND substr($r.start_at, 1, 10) <= $closing)";
+    for (final n in ['ins', 'upd', 'del']) {
+      await customStatement('DROP TRIGGER IF EXISTS lock_${n}_appointments');
+    }
+    await customStatement('CREATE TRIGGER lock_ins_appointments BEFORE INSERT ON appointments WHEN $active AND ${single('NEW')} BEGIN SELECT $msg; END');
+    await customStatement(
+        'CREATE TRIGGER lock_upd_appointments BEFORE UPDATE ON appointments WHEN $active AND (${single('OLD')} OR ${single('NEW')}) BEGIN SELECT $msg; END');
+    await customStatement('CREATE TRIGGER lock_del_appointments BEFORE DELETE ON appointments WHEN $active AND ${single('OLD')} BEGIN SELECT $msg; END');
   }
 
   /// Konsistente Kopie der ganzen Datenbank in eine neue Datei.

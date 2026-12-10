@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -28,4 +30,16 @@ Future<String?> exportDoc(ReportDoc doc, ExportFormat format) async {
   );
   if (uri == null) return null;
   return uri.scheme == 'file' ? uri.toFilePath() : '${doc.fileBase}.$ext';
+}
+
+/// Speichert fertige PDF-Bytes (z. B. Kalenderdruck) und lässt den Ort wählen. Pfad oder null bei Abbruch.
+Future<String?> savePdfBytes(String fileBase, Uint8List bytes) async {
+  final uri = await FilePicker.saveFile(
+    dialogTitle: 'PDF speichern',
+    fileName: '$fileBase.pdf',
+    bytes: bytes,
+    mimeType: 'application/pdf',
+  );
+  if (uri == null) return null;
+  return uri.scheme == 'file' ? uri.toFilePath() : '$fileBase.pdf';
 }

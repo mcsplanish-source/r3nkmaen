@@ -17,6 +17,7 @@ import 'arbeit/calendar_tab.dart';
 import 'arbeit/work_scope.dart';
 import 'finanzen/fin_widgets.dart';
 import 'kalender/ebenen.dart';
+import 'kalender/druck_page.dart';
 import 'kalender/import_page.dart';
 import 'kalender/jahr_view.dart';
 import 'kalender/kategorien_page.dart';
@@ -281,6 +282,10 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ImportPage())),
               icon: const Icon(Icons.file_download_outlined),
               label: const Text('Import')),
+          TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DruckPage())),
+              icon: const Icon(Icons.print_outlined),
+              label: const Text('Drucken')),
         ]),
       ]),
     );
