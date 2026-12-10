@@ -105,12 +105,30 @@ class CatSum {
 class FinSummary {
   double income = 0, expenses = 0, transfers = 0;
   int incomeCount = 0, expenseCount = 0, transferCount = 0;
+
+  /// Nur bei gewähltem Konto: Transfers, die auf dieses Konto eingehen (je Herkunftskonto).
+  double transfersIn = 0;
+  int transferInCount = 0;
+  final transferInFrom = <String, double>{};
+
+  /// Ist ein Konto gewählt? Dann wirken Transfers auf Einnahmen und Überschuss dieses Kontos.
+  bool accountView = false;
   final months = <String>{};
   final expensesByCat = <String, CatSum>{};
   final incomeByCat = <String, CatSum>{};
 
-  double get surplus => income - expenses;
-  double? get savingsRate => income > 0 ? surplus / income : null;
+  /// Einnahmen aus Buchungen, ohne Transfers.
+  double get realSurplus => income - expenses;
+
+  /// Einnahmen einschließlich eingehender Transfers (nur bei gewähltem Konto, sonst gleich [income]).
+  double get incomeWithTransfers => accountView ? income + transfersIn : income;
+
+  /// Überschuss: Bei gewähltem Konto zählen eingehende Transfers dazu und ausgehende ab,
+  /// über alle Konten heben sich Transfers auf.
+  double get surplus => accountView ? realSurplus + transfersIn - transfers : realSurplus;
+
+  /// Sparquote nur aus echten Einnahmen und Ausgaben, nie aus Transfers.
+  double? get savingsRate => income > 0 ? realSurplus / income : null;
   int get monthCount => months.length;
   double get avgExpensesPerMonth => months.isEmpty ? 0 : expenses / months.length;
   int get bookingCount => incomeCount + expenseCount;
@@ -118,11 +136,22 @@ class FinSummary {
 
 /// Bucht die Zahlen aller zählenden Buchungen, die zum Filter passen.
 FinSummary summarize(Iterable<Booking> all, FinFilter f, DateTime today) {
-  final s = FinSummary();
+  final s = FinSummary()..accountView = f.account != null;
+  final noAcc = f.account == null ? f : f.copyWith(account: () => null);
   for (final b in all) {
     if (b.source == sourceRideBookAfter2024) continue;
     if (isPlanned(b, today)) continue;
     if (!FinRules.counts(b)) continue;
+    if (s.accountView &&
+        b.kind == kindTransfer &&
+        b.toAccount == f.account &&
+        b.account != f.account &&
+        noAcc.matches(b)) {
+      s.transfersIn += b.amount;
+      s.transferInCount++;
+      final from = (b.account ?? '').isEmpty ? '?' : b.account!;
+      s.transferInFrom[from] = (s.transferInFrom[from] ?? 0) + b.amount;
+    }
     if (!f.matches(b)) continue;
     if (b.kind == kindTransfer) {
       s.transfers += b.amount;

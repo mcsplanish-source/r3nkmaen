@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/db.dart';
 import '../data/lan_sync.dart';
 import '../data/sync.dart';
+import '../logic/conflict_text.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -404,31 +405,52 @@ class _ConflictCard extends StatelessWidget {
   final Conflict c;
 
   static String _summary(Map<String, Object?> row) {
-    for (final k in [
-      'title',
-      'name',
-      'label',
-      'exam',
-      'date',
-      'note',
-      'kind',
-      'value',
-    ]) {
+    for (final k in ['title', 'name', 'label', 'exam', 'note', 'category', 'date', 'kind', 'value']) {
       final v = row[k];
       if (v != null && v.toString().isNotEmpty) return v.toString();
     }
     return '';
   }
 
+  Future<String> _device(Services s, Object? id) async {
+    final sid = id?.toString() ?? '';
+    if (sid.isEmpty) return 'unbekanntes Gerät';
+    final n = await s.repo.setting('geraetename:$sid');
+    return n == null || n.trim().isEmpty ? 'anderes Gerät' : n.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
     final loser = (jsonDecodeMap(c.loser));
-    return FutureBuilder<Map<String, Object?>?>(
-      future: s.sync.currentRow(c),
+    return FutureBuilder<List<Object?>>(
+      future: Future.wait<Object?>([s.sync.currentRow(c), _device(s, loser['updated_by'] ?? c.loserBy)]),
       builder: (context, snap) {
-        final cur = snap.data;
+        if (!snap.hasData) return const SizedBox.shrink();
+        final cur = snap.data![0] as Map<String, Object?>?;
+        final otherDevice = snap.data![1] as String;
         final diffs = SyncService.diff(cur, loser);
+        final what = SyncService.tableLabels[c.tbl] ?? c.tbl;
+        final summary = _summary(cur ?? loser);
+        Widget side(String head, String sub, bool other) => Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.textDim.withValues(alpha: 0.4)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(head, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(sub, style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  for (final d in diffs)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text('${conflictFieldLabel(d.$1)}: ${conflictValue(d.$1, other ? d.$3 : d.$2)}'),
+                    ),
+                ]),
+              ),
+            );
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -436,63 +458,44 @@ class _ConflictCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${SyncService.tableLabels[c.tbl] ?? c.tbl}: ${_summary(cur ?? loser)}',
+                  'Dieser Eintrag wurde auf zwei Geräten verschieden geändert: $what${summary.isEmpty ? '' : ' „$summary“'}.',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
+                const SizedBox(height: 4),
                 Text(
-                  'Überschrieben am ${_when(c.createdAt)}',
+                  'Es gilt die neuere Änderung. Die andere Fassung von $otherDevice (überschrieben am ${_when(c.createdAt)}) '
+                  'ist hier aufgehoben.',
                   style: TextStyle(color: AppColors.textDim, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
-                Table(
-                  columnWidths: const {
-                    0: FlexColumnWidth(2),
-                    1: FlexColumnWidth(3),
-                    2: FlexColumnWidth(3),
-                  },
-                  children: [
-                    const TableRow(
-                      children: [
-                        Text(
-                          'Feld',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          'gilt jetzt',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          'ältere Fassung',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    for (final d in diffs)
-                      TableRow(
-                        children: [
-                          Text(d.$1),
-                          Text('${d.$2 ?? '–'}'),
-                          Text('${d.$3 ?? '–'}'),
-                        ],
-                      ),
-                  ],
-                ),
+                if (diffs.isEmpty)
+                  const Text('Beide Fassungen unterscheiden sich in nichts, was sich anzeigen lässt.')
+                else ...[
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    side('Gilt jetzt', 'neuere Änderung', false),
+                    const SizedBox(width: 8),
+                    side('Andere Fassung', otherDevice, true),
+                  ]),
+                  const SizedBox(height: 6),
+                  for (final d in diffs)
+                    Text('Wenn Sie die andere übernehmen: ${conflictChange(d.$1, d.$2, d.$3)}',
+                        style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton(
-                      onPressed: () async {
-                        await s.sync.restore(c);
-                        if (context.mounted) {
-                          toast(context, 'Ältere Fassung zurückgeholt.');
-                        }
-                      },
-                      child: const Text('Ältere Fassung zurückholen'),
+                      onPressed: () => s.sync.dismiss(c),
+                      child: const Text('Diese behalten'),
                     ),
                     OutlinedButton(
-                      onPressed: () => s.sync.dismiss(c),
-                      child: const Text('Aktuelle behalten'),
+                      onPressed: () async {
+                        await s.sync.restore(c);
+                        if (context.mounted) toast(context, 'Die andere Fassung gilt jetzt.');
+                      },
+                      child: const Text('Andere übernehmen'),
                     ),
                   ],
                 ),

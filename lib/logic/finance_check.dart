@@ -3,11 +3,14 @@ import 'finance.dart';
 
 /// Eine Prüfung der Datenprüfung: 0 Info/in Ordnung, 1 Hinweis, 2 Fehler.
 class FinCheck {
-  FinCheck(this.title, this.level, this.items, {this.info = false});
+  FinCheck(this.title, this.level, this.items, {this.info = false, this.explain});
   final String title;
   final int level;
   final List<Booking> items;
   final bool info;
+
+  /// Erklärung in Klartext, was der Befund bedeutet und was man tun kann.
+  final String? explain;
   int get count => items.length;
 
   /// Kennung für „Kein Plausifehler“ eines Befunds.
@@ -57,7 +60,12 @@ List<FinCheck> runChecks(Iterable<Booking> all, Set<String> knownAccounts, DateT
     FinCheck('Konto fehlt oder ist unbekannt', 2, unknownAcc),
     FinCheck('Kategorie fehlt', 2, noCat),
     FinCheck('Mögliche Doppelte (gleiche Zeit, Konto, Kategorie, Notiz, Betrag)', 1, dups),
-    FinCheck('Reittagebuch-Ausgaben ab 2024 ohne Money-Manager-Gegenstück', 1, unmatched),
+    FinCheck('Reittagebuch-Ausgaben ab 2024 ohne Money-Manager-Gegenstück', 1, unmatched,
+        explain: 'Diese Ausgaben stehen nur im Reittagebuch (Pferd, Datum, Betrag und Notiz siehe Zeile). '
+            'Beim Import aus Money Manager ließ sich keine passende Buchung mit gleichem Datum und Betrag finden, '
+            'der Betrag wird deshalb in den Finanzen nicht doppelt gezählt. Meist ist das gewollt, etwa bei Barzahlungen '
+            'oder Ausgaben, die nie über ein Konto liefen. Dann tippen Sie rechts auf „Als erledigt markieren“. '
+            'Fehlt die Buchung wirklich, legen Sie sie unter Buchungen an.'),
     FinCheck('Abstimmung: Kategoriesummen ≠ Kennzahlen', 2, mismatch ? rows.take(1).toList() : const []),
     FinCheck('Einmalige Posten (aus Auswertungen ausnehmbar): ${oneOff.length}', 0, oneOff, info: true),
     FinCheck('Einzelbuchungen über 2.000 € (zur Kontrolle): ${big.length}', 0, big, info: true),
@@ -66,7 +74,7 @@ List<FinCheck> runChecks(Iterable<Booking> all, Set<String> knownAccounts, DateT
   return [
     for (final c in checks)
       c.dismissable
-          ? FinCheck(c.title, c.level, [for (final b in c.items) if (!dismissed.contains(FinCheck.keyOf(c.title, b))) b])
+          ? FinCheck(c.title, c.level, [for (final b in c.items) if (!dismissed.contains(FinCheck.keyOf(c.title, b))) b], explain: c.explain)
           : c,
   ];
 }

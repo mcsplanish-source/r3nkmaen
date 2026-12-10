@@ -87,13 +87,18 @@ class _FinOverviewPageState extends State<FinOverviewPage> {
             Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              KpiTile('Einnahmen', fmtEur(s.income), color: AppColors.positive, sub: '${s.incomeCount} Buchungen'),
+              KpiTile('Einnahmen', fmtEur(s.incomeWithTransfers),
+                  color: AppColors.positive,
+                  sub: s.accountView && s.transfersIn > 0
+                      ? '${s.incomeCount} Buchungen · davon ${fmtEur(s.transfersIn)} Transfer von ${s.transferInFrom.keys.join(', ')}'
+                      : '${s.incomeCount} Buchungen'),
               KpiTile('Ausgaben', fmtEur(s.expenses), color: AppColors.redText, sub: '${s.expenseCount} Buchungen'),
               KpiTile('Überschuss', fmtEur(s.surplus, sign: true),
-                  color: s.surplus >= 0 ? AppColors.positive : AppColors.redText),
+                  color: s.surplus >= 0 ? AppColors.positive : AppColors.redText,
+                  sub: s.accountView && (s.transfers != 0 || s.transfersIn != 0) ? 'inkl. Transfers dieses Kontos' : null),
               KpiTile('Sparquote', fmtPct(s.savingsRate), sub: 'Überschuss / Einnahmen'),
               KpiTile('Ø Ausgaben je Monat', fmtEur(s.avgExpensesPerMonth), sub: '${s.monthCount} Monate mit Daten'),
-              KpiTile('Transfers', fmtEur(s.transfers), sub: '${s.transferCount} Buchungen'),
+              KpiTile(s.accountView ? 'Transfers aus' : 'Transfers', fmtEur(s.transfers), sub: '${s.transferCount} Buchungen'),
             ]),
             if (planned > 0)
               Padding(

@@ -161,7 +161,8 @@ class TextBox extends StatelessWidget {
       minLines: lines,
       maxLines: lines == 1 ? 1 : lines + 3,
       keyboardType: number
-          ? const TextInputType.numberWithOptions(decimal: true)
+          // „signed“: Am Handy bietet die Zifferntastatur sonst kein Minuszeichen (z. B. für einen Kredit).
+          ? const TextInputType.numberWithOptions(decimal: true, signed: true)
           : (lines > 1 ? TextInputType.multiline : TextInputType.text),
       style: inputTextStyle,
       decoration: InputDecoration(labelText: label),

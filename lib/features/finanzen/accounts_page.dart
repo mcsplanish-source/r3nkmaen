@@ -5,7 +5,7 @@ import '../../data/finance_repo.dart';
 import '../../data/repo.dart';
 import '../../logic/finance.dart';
 import '../../logic/reconcile.dart';
-import '../../ui/widgets.dart' show dateFmt;
+import '../../ui/widgets.dart' show confirm, dateFmt;
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../reiten/forms.dart';
@@ -42,7 +42,9 @@ class _AccountsPageState extends State<AccountsPage> {
                 final bal = balances(all, start, DateTime.now());
                 final names = {
                   ...choices.keys,
-                  ...bal.keys,
+                  // Ein gelöschtes Konto (Startsaldo 0, keine Buchung) soll nicht über den Saldo-Eintrag wieder auftauchen.
+                  for (final k in bal.keys)
+                    if ((start[k] ?? 0) != 0 || all.any((b) => !b.deleted && (b.account == k || b.toAccount == k))) k,
                   for (final e in start.entries) if (e.value != 0) e.key,
                 }.toList()
                   ..sort();
@@ -85,6 +87,7 @@ class _AccountsPageState extends State<AccountsPage> {
                             'Startsaldo ${fmtEur(start[n] ?? 0)}',
                             if ((settings[FinRules.kReconciled(n)] ?? '').isNotEmpty)
                               'abgestimmt am ${_isoDe(settings[FinRules.kReconciled(n)]!)}',
+                            if ((bal[n] ?? 0) < 0) 'im Minus (Kredit)',
                             if (hidden(n)) 'ausgeblendet',
                             if (excluded(n)) 'nicht in der Berechnung',
                           ].join(' · ')),
@@ -149,7 +152,7 @@ class _AccountsPageState extends State<AccountsPage> {
     final repo = Services.of(context).repo;
     final c = TextEditingController(text: current == 0 ? '' : fmtNum(current, digits: 2));
     final nameC = TextEditingController(text: account);
-    var hide = isHidden, excl = isExcluded;
+    var hide = isHidden, excl = isExcluded, deleteError = false;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -160,6 +163,11 @@ class _AccountsPageState extends State<AccountsPage> {
               TextBox(nameC, 'Name (Umbenennen ändert auch alle alten Buchungen)'),
               const SizedBox(height: 10),
               TextBox(c, 'Kontostand vor der ersten Buchung (€)', number: true),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('Ein Minus (z. B. -5000) legt das Konto als Kredit an, der Stand wird dann rot angezeigt.',
+                    style: TextStyle(fontSize: 12, color: AppColors.textDim)),
+              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Ausblenden'),
@@ -174,21 +182,33 @@ class _AccountsPageState extends State<AccountsPage> {
                 value: excl,
                 onChanged: (v) => setS(() => excl = v),
               ),
+              const Divider(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: Icon(Icons.delete_outline, color: AppColors.redText),
+                  label: Text('Konto löschen', style: TextStyle(color: AppColors.redText)),
+                  onPressed: () async {
+                    final sure = await confirm(ctx, 'Das Konto „$account“ löschen? Das geht nur, wenn es keine Buchungen hat.', ok: 'Löschen');
+                    if (!sure || !ctx.mounted) return;
+                    final done = await repo.deleteAccount(account);
+                    if (!ctx.mounted) return;
+                    if (done) {
+                      Navigator.pop(ctx);
+                    } else {
+                      setS(() => deleteError = true);
+                    }
+                  },
+                ),
+              ),
+              if (deleteError)
+                Text(
+                    'Das Konto hat noch Buchungen und kann nicht gelöscht werden. Blenden Sie es stattdessen mit dem Schalter „Ausblenden“ aus; '
+                    'die Buchungen bleiben erhalten.',
+                    style: TextStyle(color: AppColors.redText)),
             ]),
           ),
           actions: [
-            TextButton(
-              onPressed: () async {
-                final done = await repo.deleteAccount(account);
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                if (!done && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Das Konto hat noch Buchungen und kann nicht gelöscht werden. Bitte ausblenden.')));
-                }
-              },
-              child: Text('Löschen', style: TextStyle(color: AppColors.redText)),
-            ),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
             FilledButton(
               onPressed: () async {
@@ -219,8 +239,7 @@ class _AccountsPageState extends State<AccountsPage> {
         ),
       ),
     );
-    c.dispose();
-    nameC.dispose();
+    // Die Eingabefelder werden bewusst nicht sofort freigegeben: Der Dialog läuft noch aus und liest sie dabei.
   }
 }
 
