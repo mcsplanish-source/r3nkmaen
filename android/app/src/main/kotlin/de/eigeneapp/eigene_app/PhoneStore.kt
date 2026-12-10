@@ -1,0 +1,101 @@
+package de.eigeneapp.eigene_app
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Merkt Erinnerungen und Widget-Zeilen auf dem Handy, damit sie auch ohne laufende App
+ * (und nach einem Neustart) erscheinen. Die Datenbank der App selbst bleibt verschlüsselt.
+ */
+object PhoneStore {
+    private const val PREFS = "r3nk_phone"
+    const val ACTION_REMIND = "de.eigeneapp.eigene_app.REMIND"
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun pending(c: Context, key: String, title: String, text: String): PendingIntent {
+        val i = Intent(c, ReminderReceiver::class.java).apply {
+            action = ACTION_REMIND
+            putExtra("key", key)
+            putExtra("title", title)
+            putExtra("text", text)
+        }
+        return PendingIntent.getBroadcast(
+            c, key.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun cancelAll(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val old = JSONArray(prefs(c).getString("reminders", "[]"))
+        for (n in 0 until old.length()) {
+            val o = old.getJSONObject(n)
+            am.cancel(pending(c, o.getString("key"), o.getString("title"), o.getString("text")))
+        }
+    }
+
+    /** Setzt die Alarme neu; ein leerer Satz löscht alle. */
+    fun schedule(c: Context, reminders: JSONArray) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        for (n in 0 until reminders.length()) {
+            val o = reminders.getJSONObject(n)
+            val at = o.getLong("at")
+            if (at <= now) continue
+            am.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP, at, pending(c, o.getString("key"), o.getString("title"), o.getString("text"))
+            )
+        }
+    }
+
+    fun sync(c: Context, reminders: List<Map<String, Any?>>, widget: Map<String, List<String>>?) {
+        cancelAll(c)
+        val arr = JSONArray()
+        for (r in reminders) {
+            arr.put(
+                JSONObject()
+                    .put("key", r["key"] as String)
+                    .put("at", (r["at"] as Number).toLong())
+                    .put("title", r["title"] as String)
+                    .put("text", r["text"] as String)
+            )
+        }
+        val e = prefs(c).edit()
+        e.putString("reminders", arr.toString())
+        if (widget == null) {
+            e.remove("widget")
+        } else {
+            val w = JSONObject()
+            for ((k, v) in widget) w.put(k, JSONArray(v))
+            e.putString("widget", w.toString())
+        }
+        e.apply()
+        schedule(c, arr)
+        DayWidgetProvider.refreshAll(c)
+    }
+
+    /** Nach einem Neustart: die gemerkten Erinnerungen wieder einstellen. */
+    fun restore(c: Context) {
+        schedule(c, JSONArray(prefs(c).getString("reminders", "[]")))
+        DayWidgetProvider.refreshAll(c)
+    }
+
+    fun widgetLines(c: Context, iso: String): List<String>? {
+        val s = prefs(c).getString("widget", null) ?: return null
+        val arr = JSONObject(s).optJSONArray(iso) ?: return emptyList()
+        return (0 until arr.length()).map { arr.getString(it) }
+    }
+
+    fun test(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + 10_000,
+            pending(c, "test", "R3nkMän", "So sehen Erinnerungen aus.")
+        )
+    }
+}

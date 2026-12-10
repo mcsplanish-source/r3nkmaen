@@ -1,0 +1,143 @@
+import '../data/db.dart';
+import 'kalender/day.dart';
+import 'kalender/termin.dart';
+import 'work.dart';
+
+/// Eine Erinnerung, die das Handy zu einer festen Zeit anzeigt.
+class Erinnerung {
+  const Erinnerung({required this.key, required this.at, required this.title, required this.text});
+
+  /// Stabile Kennung (Termin, Tag, Art), damit eine Änderung die alte Erinnerung ersetzt.
+  final String key;
+  final DateTime at;
+  final String title;
+  final String text;
+
+  Map<String, Object> toMap() => {
+        'key': key,
+        'at': at.millisecondsSinceEpoch,
+        'title': title,
+        'text': text,
+      };
+}
+
+/// Voreinstellungen: Uhrzeit für Erinnerungen an ganze Tage, Vorlauf bei Terminen mit Uhrzeit.
+const erinnerungMorgenMinute = 8 * 60;
+const erinnerungVorlaufStandard = 30;
+const erinnerungTageVoraus = 21;
+const erinnerungMaximal = 60;
+
+String _hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+String _datum(Day d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
+
+/// Berechnet die Erinnerungen für die nächsten Tage:
+/// - Termine mit Uhrzeit: [vorlaufMin] Minuten vorher,
+/// - ganztägige Termine und fällige Aufgaben: am Tag um 8:00 Uhr,
+/// - TÜV/HU: sieben Tage vorher und am Fälligkeitstag um 8:00 Uhr.
+/// Vergangenes wird weggelassen; mehr als [erinnerungMaximal] werden nicht geplant.
+List<Erinnerung> planErinnerungen({
+  required DateTime now,
+  required Iterable<Termin> termine,
+  required Iterable<Task> tasks,
+  required Iterable<Vehicle> vehicles,
+  int vorlaufMin = erinnerungVorlaufStandard,
+  int tageVoraus = erinnerungTageVoraus,
+}) {
+  final heute = Day.fromDateTime(now);
+  final bis = heute.addDays(tageVoraus);
+  final out = <Erinnerung>[];
+  void add(String key, DateTime at, String title, String text) {
+    if (at.isAfter(now)) out.add(Erinnerung(key: key, at: at, title: title, text: text));
+  }
+
+  for (final t in termineBetween(termine, heute, bis)) {
+    final tag = t.firstDay;
+    if (tag.isBefore(heute)) continue;
+    final ort = t.location.trim().isEmpty ? '' : ' · ${t.location.trim()}';
+    if (t.allDay) {
+      add('termin:${t.id}:${tag.toIso()}', tag.atMinute(erinnerungMorgenMinute), t.title, 'Heute, ganztägig$ort');
+    } else {
+      add('termin:${t.id}:${tag.toIso()}', t.start.subtract(Duration(minutes: vorlaufMin)), t.title,
+          'Heute um ${_hhmm(t.start)} Uhr$ort');
+    }
+  }
+  for (final a in tasks) {
+    final due = a.dueOn;
+    if (a.deleted || a.status == 'erledigt' || due == null || due.isEmpty) continue;
+    final d = _tryParse(due);
+    if (d == null || d.isBefore(heute) || d.isAfter(bis)) continue;
+    add('aufgabe:${a.id}', d.atMinute(erinnerungMorgenMinute), 'Aufgabe fällig', a.title);
+  }
+  for (final v in vehicles) {
+    final due = v.tuvDue;
+    if (v.deleted || due == null || due.isEmpty) continue;
+    final d = _tryParse(due);
+    if (d == null) continue;
+    final vorher = d.addDays(-7);
+    if (!vorher.isBefore(heute) && !vorher.isAfter(bis)) {
+      add('tuev7:${v.id}', vorher.atMinute(erinnerungMorgenMinute), 'TÜV/HU in einer Woche', '${v.name}: fällig am ${_datum(d)}');
+    }
+    if (!d.isBefore(heute) && !d.isAfter(bis)) {
+      add('tuev:${v.id}', d.atMinute(erinnerungMorgenMinute), 'TÜV/HU heute fällig', v.name);
+    }
+  }
+  out.sort((a, b) => a.at.compareTo(b.at));
+  return out.length > erinnerungMaximal ? out.sublist(0, erinnerungMaximal) : out;
+}
+
+Day? _tryParse(String iso) {
+  try {
+    return Day.parse(iso);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Zeilen für das Handy-Widget je Tag (ISO-Datum): Dienst, Termine, Aufgaben und Fristen.
+/// [dienstAm] liefert die Berechnung des Dienstes für einen Tag (aus der Arbeitsplanung).
+Map<String, List<String>> widgetTage({
+  required DateTime now,
+  required Iterable<Termin> termine,
+  required Iterable<Task> tasks,
+  required Iterable<Vehicle> vehicles,
+  required DayCalc Function(DateTime day) dienstAm,
+  int tage = 7,
+}) {
+  final heute = Day.fromDateTime(now);
+  final bis = heute.addDays(tage - 1);
+  final byDay = termineByDay(termine, heute, bis);
+  final out = <String, List<String>>{};
+  for (var i = 0; i < tage; i++) {
+    final d = heute.addDays(i);
+    final iso = d.toIso();
+    final zeilen = <String>[];
+    final c = dienstAm(DateTime(d.year, d.month, d.day));
+    final hat = c.std > 0 || c.bucket != null;
+    final feier = c.holiday;
+    if (hat) {
+      zeilen.add('Dienst: ${c.dienst}');
+    } else if (feier != null && feier.isNotEmpty) {
+      zeilen.add(feier);
+    } else {
+      zeilen.add('Frei');
+    }
+    final ts = [...(byDay[iso] ?? const <Termin>[])]..sort((a, b) {
+        if (a.allDay != b.allDay) return a.allDay ? -1 : 1;
+        return a.start.compareTo(b.start);
+      });
+    for (final t in ts) {
+      final beginnt = t.firstDay == d;
+      zeilen.add(t.allDay || !beginnt ? t.title : '${_hhmm(t.start)} ${t.title}');
+    }
+    for (final a in tasks) {
+      if (!a.deleted && a.status != 'erledigt' && a.dueOn == iso) zeilen.add('Aufgabe: ${a.title}');
+    }
+    for (final v in vehicles) {
+      if (!v.deleted && v.tuvDue == iso) zeilen.add('TÜV/HU: ${v.name}');
+    }
+    out[iso] = zeilen;
+  }
+  return out;
+}

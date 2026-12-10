@@ -11,6 +11,8 @@ import 'data/backup.dart';
 import 'data/closing.dart';
 import 'data/db.dart';
 import 'data/finance_repo.dart';
+import 'data/haushalt_repo.dart';
+import 'data/kalender_repo.dart';
 import 'data/paths.dart';
 import 'data/protection.dart';
 import 'data/repo.dart';
@@ -19,6 +21,7 @@ import 'data/work_repo.dart';
 import 'data/write_guard.dart';
 import 'features/lock_screen.dart';
 import 'logic/holidays.dart';
+import 'logic/phone_sync.dart';
 import 'ui/services.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
@@ -179,6 +182,9 @@ final messengerKey = GlobalKey<ScaffoldMessengerState>();
 class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
   late final ThemeController theme;
   StreamSubscription<List<Entry>>? _holidaySub;
+  final _phoneSubs = <StreamSubscription<Object?>>[];
+  Timer? _phoneTimer;
+  late final PhoneSync _phone = PhoneSync(widget.repo);
   int version = 0;
 
   @override
@@ -195,6 +201,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
     _holidaySub = widget.repo.watchWorkEntries().listen((es) {
       Holidays.calendar = buildWorkConfig(es).holidays;
     }, onError: (_) {});
+    _startPhoneSync();
     PlatformDispatcher.instance.onError = (error, stack) {
       if (isClosingError(error)) {
         messengerKey.currentState
@@ -211,6 +218,24 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       }
       return false;
     };
+  }
+
+  /// Erinnerungen und Widget (nur Android): bei Änderungen der Daten und beim Zurückkehren in die App abgleichen.
+  void _startPhoneSync() {
+    if (!_phone.bridge.available) return;
+    final r = widget.repo;
+    for (final s in <Stream<Object?>>[r.watchTermine(), r.watchTasks(), r.watchVehicles(), r.watchWorkEntries(), r.watchWorkDays()]) {
+      _phoneSubs.add(s.listen((_) => _phoneSoon(), onError: (_) {}));
+    }
+  }
+
+  void _phoneSoon() {
+    _phoneTimer?.cancel();
+    _phoneTimer = Timer(const Duration(seconds: 4), () async {
+      try {
+        await _phone.run();
+      } catch (_) {}
+    });
   }
 
   Future<void> _changed() async {
@@ -231,12 +256,17 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.protection?.lifecycle(state);
+    if (state == AppLifecycleState.resumed && _phone.bridge.available) _phoneSoon();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _holidaySub?.cancel();
+    _phoneTimer?.cancel();
+    for (final s in _phoneSubs) {
+      s.cancel();
+    }
     theme.dispose();
     super.dispose();
   }
