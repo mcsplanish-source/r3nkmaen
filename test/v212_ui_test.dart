@@ -116,7 +116,13 @@ void main() {
       expect(sw, findsOneWidget);
       await tester.tap(sw);
       await settle(tester);
-      expect(await tester.runAsync(() => repo.setting(FinRules.kPlanned)), '1');
+      // Das Speichern läuft in echter Zeit: auf das Ergebnis warten, statt einmal zu prüfen.
+      String? planned;
+      for (var i = 0; i < 40 && planned != '1'; i++) {
+        planned = await tester.runAsync<String?>(() => repo.setting(FinRules.kPlanned));
+        if (planned != '1') await settle(tester);
+      }
+      expect(planned, '1');
       await openTab('Konten');
       expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Geplante Buchungen mitrechnen')).value, isTrue);
       await tester.tap(find.widgetWithText(SwitchListTile, 'Geplante Buchungen mitrechnen'));
