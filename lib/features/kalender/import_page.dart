@@ -11,6 +11,7 @@ import '../../logic/kalender/ics_files.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'uebernahme_page.dart';
 
 /// Liest die Datei, die der Nutzer auswählt (nur für Tests austauschbar).
 typedef IcsPicker = Future<Uint8List?> Function();
@@ -102,6 +103,11 @@ class _ImportPageState extends State<ImportPage> {
         const Text('Exportieren Sie Ihren Kalender bei Google als .ics-Datei und wählen Sie sie hier aus. '
             'Eine ZIP-Datei von Google darf ungeöffnet gewählt werden.'),
         const SizedBox(height: 12),
+        OutlinedButton.icon(
+            icon: const Icon(Icons.swap_horiz),
+            label: const Text('Aus Kal3nder übernehmen (Sicherung .skbak)'),
+            onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const UebernahmePage()))),
+        const SizedBox(height: 8),
         FilledButton.icon(
             icon: const Icon(Icons.file_open),
             label: const Text('Datei wählen (.ics oder .zip)'),
