@@ -15,11 +15,75 @@ import '../reiten/forms.dart';
 
 /// Alle Sportdaten eines Jahres für Auswertung und Kalender.
 class SportData {
-  SportData(this.runs, this.sets, this.others, this.rides);
+  SportData(this.runs, this.sets, this.others, this.rides, [this.plan = const []]);
+  final List<PlanEintrag> plan;
   final List<SportRun> runs;
   final List<SportSet> sets;
   final List<SportOtherData> others;
   final List<Ride> rides;
+}
+
+/// Eine geplante Sporteinheit in Kurzform (für Kalender, Startseite und Hinweise).
+class PlanEintrag {
+  const PlanEintrag(this.date, this.text);
+  final String date; // JJJJ-MM-TT
+  final String text;
+}
+
+/// Geplante Einheiten (Zustand „geplant“) als Kurzliste, nach Datum sortiert.
+/// Ein Krafttag zählt einmal, egal wie viele Sätze geplant sind.
+List<PlanEintrag> planEintraege(Iterable<SportRun> runs, Iterable<SportSet> sets, Iterable<SportOtherData> others) {
+  final out = <PlanEintrag>[];
+  for (final r in runs) {
+    if (r.state == 'geplant') out.add(PlanEintrag(r.date, '${r.kind ?? 'Lauf'}${r.km == null ? '' : ' ${r.km} km'}'));
+  }
+  final krafttage = {for (final x in sets) if (x.state == 'geplant') x.date};
+  for (final d in krafttage) {
+    out.add(PlanEintrag(d, 'Krafttraining'));
+  }
+  for (final o in others) {
+    if (o.state == 'geplant') out.add(PlanEintrag(o.date, o.sport));
+  }
+  out.sort((a, b) => a.date.compareTo(b.date));
+  return out;
+}
+
+/// Liefert nur die geplanten Einheiten als Kurzliste.
+class PlanScope extends StatefulWidget {
+  const PlanScope({super.key, required this.builder});
+  final Widget Function(BuildContext context, List<PlanEintrag> plan) builder;
+  @override
+  State<PlanScope> createState() => _PlanScopeState();
+}
+
+class _PlanScopeState extends State<PlanScope> {
+  final _subs = <StreamSubscription<Object?>>[];
+  var _runs = <SportRun>[], _sets = <SportSet>[], _others = <SportOtherData>[];
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final repo = Services.of(context).repo;
+    _subs.addAll([
+      repo.watchRunsAll().listen((v) => setState(() => _runs = v), onError: (_) {}),
+      repo.watchSetsAll().listen((v) => setState(() => _sets = v), onError: (_) {}),
+      repo.watchOtherSportAll().listen((v) => setState(() => _others = v), onError: (_) {}),
+    ]);
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, planEintraege(_runs, _sets, _others));
 }
 
 /// Liefert die vier Sport-Datenströme gebündelt.
@@ -33,7 +97,11 @@ class SportScope extends StatefulWidget {
 class _SportScopeState extends State<SportScope> {
   final _subs = <StreamSubscription<Object?>>[];
   var _runs = <SportRun>[], _sets = <SportSet>[], _others = <SportOtherData>[], _rides = <Ride>[];
+  var _plan = <PlanEintrag>[];
+  var _allRuns = <SportRun>[], _allSets = <SportSet>[], _allOthers = <SportOtherData>[];
   bool _started = false;
+
+  void _replan() => _plan = planEintraege(_allRuns, _allSets, _allOthers);
 
   @override
   void didChangeDependencies() {
@@ -42,6 +110,18 @@ class _SportScopeState extends State<SportScope> {
     _started = true;
     final repo = Services.of(context).repo;
     _subs.addAll([
+      repo.watchRunsAll().listen((v) => setState(() {
+            _allRuns = v;
+            _replan();
+          })),
+      repo.watchSetsAll().listen((v) => setState(() {
+            _allSets = v;
+            _replan();
+          })),
+      repo.watchOtherSportAll().listen((v) => setState(() {
+            _allOthers = v;
+            _replan();
+          })),
       repo.watchRuns().listen((v) => setState(() => _runs = v)),
       repo.watchSets().listen((v) => setState(() => _sets = v)),
       repo.watchOtherSport().listen((v) => setState(() => _others = v)),
@@ -58,7 +138,7 @@ class _SportScopeState extends State<SportScope> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, SportData(_runs, _sets, _others, _rides));
+  Widget build(BuildContext context) => widget.builder(context, SportData(_runs, _sets, _others, _rides, _plan));
 }
 
 /// Dienstsport-Tage aus dem Arbeitskalender (Dienstart „Dienstsport“).

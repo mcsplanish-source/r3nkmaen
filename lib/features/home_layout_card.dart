@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/home_layout.dart';
+import '../logic/plan_anzeige.dart';
 import '../ui/services.dart';
 import '../ui/widgets.dart';
 
@@ -16,6 +17,11 @@ class _HomeLayoutCardState extends State<HomeLayoutCard> {
   Future<void> _set(HomeLayout l) async {
     HomeLayout.current.value = l;
     await Services.of(context).repo.setLocalValue(HomeLayout.key, l.encode());
+  }
+
+  Future<void> _setPlan(PlanAnzeige p, String key, bool an) async {
+    PlanAnzeige.current.value = p;
+    await Services.of(context).repo.setLocalValue(key, an ? '1' : '0');
   }
 
   @override
@@ -50,6 +56,25 @@ class _HomeLayoutCardState extends State<HomeLayoutCard> {
                   onPressed: c == l.order.last ? null : () => _set(l.moved(c, 1)),
                 ),
               ]),
+            const Divider(),
+            const Text('Geplante Sporteinheiten (zurückhaltend, Standard: aus)', style: TextStyle(fontWeight: FontWeight.w600)),
+            ValueListenableBuilder<PlanAnzeige>(
+              valueListenable: PlanAnzeige.current,
+              builder: (context, p, _) => Column(children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('In „Heute“ und den nächsten Tagen'),
+                  value: p.start,
+                  onChanged: (v) => _setPlan(p.copyWith(start: v), PlanAnzeige.keyStart, v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('In den Hinweisen (vergangene, nicht nachgetragene)'),
+                  value: p.hinweise,
+                  onChanged: (v) => _setPlan(p.copyWith(hinweise: v), PlanAnzeige.keyHinweise, v),
+                ),
+              ]),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(onPressed: () => _set(HomeLayout.standard), child: const Text('Zurücksetzen')),

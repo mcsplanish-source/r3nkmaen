@@ -20,6 +20,8 @@ import 'kalender/termin_edit.dart';
 import '../logic/dates.dart';
 import '../logic/holidays.dart';
 import '../logic/home_layout.dart';
+import '../logic/plan_anzeige.dart';
+import 'sport/sport_overview.dart' show PlanEintrag, PlanScope;
 import '../logic/work.dart' show hhmm;
 import '../ui/services.dart';
 import '../ui/theme.dart';
@@ -92,6 +94,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       loaded = true;
       Services.of(context).repo.localValue(HomeLayout.key).then((v) {
         HomeLayout.current.value = HomeLayout.parse(v);
+      }).catchError((_) {});
+      final repo = Services.of(context).repo;
+      Future.wait([repo.localValue(PlanAnzeige.keyStart), repo.localValue(PlanAnzeige.keyHinweise)]).then((v) {
+        PlanAnzeige.current.value = PlanAnzeige.parse(v[0], v[1]);
       }).catchError((_) {});
     }
   }
@@ -288,6 +294,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
 /// Hinweise: überfällige und bald fällige Aufgaben und Gesundheitstermine der Pferde.
 class _HintsCard extends StatelessWidget {
+  static String _iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   const _HintsCard({required this.overdue, required this.soon});
   final List<Task> overdue;
   final List<Task> soon;
@@ -295,7 +304,9 @@ class _HintsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
-    return StreamBuilder<List<Vehicle>>(
+    return _PlanFeed(
+      hinweise: true,
+      builder: (context, plan) => StreamBuilder<List<Vehicle>>(
       stream: repo.watchVehicles(),
       builder: (context, vs) => StreamBuilder<List<MedBill>>(
         stream: repo.watchMedBills(),
@@ -328,7 +339,11 @@ class _HintsCard extends StatelessWidget {
             if (st.due != null && st.level >= 2) health.add((n, h, st));
           }
           health.sort((a, b) => a.$3.due!.compareTo(b.$3.due!));
-          final empty = overdue.isEmpty && soon.isEmpty && health.isEmpty && hh.isEmpty;
+          final empty = overdue.isEmpty &&
+              soon.isEmpty &&
+              health.isEmpty &&
+              hh.isEmpty &&
+              planOffenHinweis([for (final p in plan) p.date], _iso(now)) == null;
           Widget line(Widget chip, String text) => Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
@@ -369,6 +384,11 @@ class _HintsCard extends StatelessWidget {
                           ),
                           t.title,
                         ),
+                      if (planOffenHinweis([for (final p in plan) p.date], _iso(now)) case final o?)
+                        line(
+                          AmpelChip('offen', level: 1),
+                          '${o.anzahl} geplante Sporteinheit${o.anzahl == 1 ? '' : 'en'} nicht nachgetragen (seit ${dateFmt.format(DateTime.parse(o.aeltester))})',
+                        ),
                       for (final x in health.take(4))
                         line(
                           AmpelChip(x.$3.text, level: x.$3.level),
@@ -399,7 +419,7 @@ class _HintsCard extends StatelessWidget {
           },
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -495,7 +515,8 @@ class _TodayDetails extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final end = addDays(today, 7);
-    return WorkScope(
+    return _PlanFeed(
+      builder: (context, plan) => WorkScope(
       builder: (context, work) => StreamBuilder<List<Task>>(
         stream: repo.watchTasks(),
         builder: (context, ts) => StreamBuilder<List<Vehicle>>(
@@ -531,6 +552,13 @@ class _TodayDetails extends StatelessWidget {
                 for (final h in hd.data ?? const <HorseDay>[]) {
                   if (h.deleted) continue;
                   items.add((h.date, 'Pferd: ${horses[h.horseId] ?? 'Pferd'}'));
+                }
+                {
+                  for (final p in plan) {
+                    if (p.date.compareTo(_iso(today)) >= 0 && p.date.compareTo(_iso(end)) <= 0) {
+                      items.add((p.date, 'Sport geplant: ${p.text}'));
+                    }
+                  }
                 }
                 for (var i = 1; i <= 7; i++) {
                   final day = addDays(today, i);
@@ -592,10 +620,23 @@ class _TodayDetails extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
+
+/// Liefert die geplanten Sporteinheiten, aber nur wenn sie auf der Startseite gezeigt werden sollen (sonst leer).
+class _PlanFeed extends StatelessWidget {
+  const _PlanFeed({required this.builder, this.hinweise = false});
+  final Widget Function(BuildContext context, List<PlanEintrag> plan) builder;
+  final bool hinweise;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<PlanAnzeige>(
+        valueListenable: PlanAnzeige.current,
+        builder: (context, p, _) => (hinweise ? p.hinweise : p.start) ? PlanScope(builder: builder) : builder(context, const <PlanEintrag>[]),
+      );
+}
 
 /// Wochenüberblick: je Tag der Dienst und was ansteht.
 class _WeekOverview extends StatelessWidget {
@@ -610,7 +651,8 @@ class _WeekOverview extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final end = addDays(today, 6);
-    return WorkScope(
+    return _PlanFeed(
+      builder: (context, plan) => WorkScope(
       builder: (context, work) => StreamBuilder<List<Task>>(
         stream: repo.watchTasks(),
         builder: (context, ts) => StreamBuilder<List<Vehicle>>(
@@ -645,6 +687,9 @@ class _WeekOverview extends StatelessWidget {
                   }
                   for (final h in hd.data ?? const <HorseDay>[]) {
                     if (!h.deleted) add(h.date, 'Pferd: ${horses[h.horseId] ?? 'Pferd'}');
+                  }
+                  for (final p in plan) {
+                    if (p.date.compareTo(_iso(today)) >= 0 && p.date.compareTo(_iso(end)) <= 0) add(p.date, 'Sport geplant: ${p.text}');
                   }
                   for (final b in bs.data ?? const <Booking>[]) {
                     if (b.date != null && b.source == 'wiederkehrend') {
@@ -694,6 +739,6 @@ class _WeekOverview extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
