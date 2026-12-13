@@ -64,21 +64,36 @@ class OverviewWidgetProvider : AppWidgetProvider() {
             } catch (e: Exception) {
                 null
             }
+            val style = PhoneStore.style(context)
             val body = SpannableStringBuilder()
+            fun teil(titel: String, arr: org.json.JSONArray) {
+                if (body.isNotEmpty()) body.append("\n")
+                val start = body.length
+                body.append(titel)
+                body.setSpan(StyleSpan(Typeface.BOLD), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                for (n in 0 until arr.length()) {
+                    body.append("\n")
+                    style.appendLine(body, arr.getString(n))
+                }
+            }
             if (data == null) {
                 body.append("Inhalte in der App einschalten:\nEinstellungen → Erinnerungen und Widget")
             } else {
-                val parts = data.optJSONObject("abschnitte")
-                if (parts != null) {
-                    val keys = parts.keys()
-                    while (keys.hasNext()) {
-                        val k = keys.next()
-                        val arr = parts.optJSONArray(k) ?: continue
-                        if (body.isNotEmpty()) body.append("\n")
-                        val start = body.length
-                        body.append(k)
-                        body.setSpan(StyleSpan(Typeface.BOLD), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        for (n in 0 until arr.length()) body.append("\n").append(arr.getString(n))
+                val list = data.optJSONArray("teile")
+                if (list != null) {
+                    for (n in 0 until list.length()) {
+                        val t = list.optJSONObject(n) ?: continue
+                        teil(t.optString("titel"), t.optJSONArray("zeilen") ?: continue)
+                    }
+                } else {
+                    // Gespeichert von einer Version vor 2.30: Teile als Objekt.
+                    val parts = data.optJSONObject("abschnitte")
+                    if (parts != null) {
+                        val keys = parts.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            teil(k, parts.optJSONArray(k) ?: continue)
+                        }
                     }
                 }
                 if (body.isEmpty()) body.append("Keine Teile eingeschaltet.")
@@ -86,6 +101,9 @@ class OverviewWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.ov_body, body)
             val schnell = data?.optBoolean("schnell", true) ?: false
             views.setViewVisibility(R.id.ov_buttons, if (schnell) View.VISIBLE else View.GONE)
+            style.applyFrame(views, R.id.ov_root, R.id.ov_head)
+            style.applyText(views, R.id.ov_body, 12f)
+            for (b in intArrayOf(R.id.ov_b1, R.id.ov_b2, R.id.ov_b3)) style.applyButton(views, b, 12f)
             views.setOnClickPendingIntent(R.id.ov_root, launch(context, 20, null))
             views.setOnClickPendingIntent(R.id.ov_b1, launch(context, 21, "termin"))
             views.setOnClickPendingIntent(R.id.ov_b2, launch(context, 22, "aufgabe"))

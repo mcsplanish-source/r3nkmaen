@@ -59,7 +59,8 @@ object PhoneStore {
         c: Context,
         reminders: List<Map<String, Any?>>,
         widget: Map<String, List<String>>?,
-        overview: Map<String, Any?>? = null
+        overview: Map<String, Any?>? = null,
+        format: Map<String, String>? = null
     ) {
         cancelAll(c)
         val arr = JSONArray()
@@ -85,24 +86,34 @@ object PhoneStore {
             e.remove("overview")
         } else {
             val o = JSONObject()
-            val parts = JSONObject()
-            val src = overview["abschnitte"] as? Map<*, *>
-            if (src != null) {
-                for ((k, v) in src) {
-                    val lines = JSONArray()
-                    for (x in (v as? List<*>) ?: emptyList<Any?>()) lines.put(x.toString())
-                    parts.put(k.toString(), lines)
-                }
+            // Als Liste, damit die in der App gewählte Reihenfolge erhalten bleibt.
+            val parts = JSONArray()
+            for (t in (overview["teile"] as? List<*>) ?: emptyList<Any?>()) {
+                val m = t as? Map<*, *> ?: continue
+                val lines = JSONArray()
+                for (x in (m["zeilen"] as? List<*>) ?: emptyList<Any?>()) lines.put(x.toString())
+                parts.put(JSONObject().put("titel", m["titel"].toString()).put("zeilen", lines))
             }
-            o.put("abschnitte", parts)
+            o.put("teile", parts)
             o.put("schnell", overview["schnell"] == true)
             e.putString("overview", o.toString())
+        }
+        if (format == null) {
+            e.remove("schrift")
+            e.remove("farbe")
+        } else {
+            e.putString("schrift", format["schrift"] ?: "normal")
+            e.putString("farbe", format["farbe"] ?: "petrol")
         }
         e.apply()
         schedule(c, arr)
         DayWidgetProvider.refreshAll(c)
         OverviewWidgetProvider.refreshAll(c)
     }
+
+    /** Darstellung beider Widgets: Schriftgröße und Hintergrund, wie in der App gewählt. */
+    fun style(c: Context): WidgetStyle =
+        WidgetStyle.of(prefs(c).getString("schrift", null), prefs(c).getString("farbe", null))
 
     fun overview(c: Context): JSONObject? {
         val s = prefs(c).getString("overview", null) ?: return null

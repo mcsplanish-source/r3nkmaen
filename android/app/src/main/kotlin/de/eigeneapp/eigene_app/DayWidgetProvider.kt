@@ -73,6 +73,9 @@ class DayWidgetProvider : AppWidgetProvider() {
                 else -> lines.take(6).joinToString("\n")
             }
             views.setTextViewText(R.id.widget_body, body)
+            val style = PhoneStore.style(context)
+            style.applyFrame(views, R.id.widget_root, R.id.widget_head)
+            style.applyText(views, R.id.widget_body, 13f)
             val launch = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
             }

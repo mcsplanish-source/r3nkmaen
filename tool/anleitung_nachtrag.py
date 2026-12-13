@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.29.2'
+VERSION = '2.30.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -157,6 +157,12 @@ INHALT = [
     ('b', 'Leistungen → Bestzeiten → <b>Bestzeit eintragen</b>: Strecke, Datum und Zeit wählen und oben angeben, ob es ein <b>Wettkampf</b> oder eine <b>Trainingszeit</b> ist.'),
     ('b', 'Eine von Hand eingetragene Trainingszeit <b>ersetzt</b> die automatische Zeit dieser Strecke. Der Schalter <b>Trainingsläufe automatisch auswerten</b> schaltet die automatische Zeit für alle Strecken ab; dann zeigt „Training“ nur Ihre eigenen Einträge.'),
     ('b', 'Prognose und geschätzte VO2max nutzen weiter zuerst die Wettkampfzeiten, sonst die Trainingszeiten.'),
+    ('h2', f'{KAPITEL}.13 Widgets gestalten (ab 2.30.0, nur Android)'),
+    ('p', 'Einstellungen → Erinnerungen und Widget → <b>Darstellung der Widgets</b>. Die Auswahl gilt für beide Widgets, „Heute“ und „Übersicht“.'),
+    ('b', '<b>Schriftgröße:</b> Klein, Normal, Groß oder Sehr groß. Bei großer Schrift passen weniger Zeilen hinein; ziehen Sie das Widget dann auf dem Startbildschirm größer.'),
+    ('b', '<b>Hintergrund:</b> Petrol (wie die App), Dunkel, Hell oder Durchsichtig.'),
+    ('b', '<b>Reihenfolge:</b> Die Pfeile neben Heute, Finanzen und Hinweisen schieben den Teil nach oben oder unten. Die Schnellknöpfe bleiben immer unten.'),
+    ('b', '<b>Finanzen:</b> Die Beträge stehen fett. Einnahmen grün, Ausgaben rot, der Überschuss grün im Plus und rot im Minus.'),
 ]
 
 

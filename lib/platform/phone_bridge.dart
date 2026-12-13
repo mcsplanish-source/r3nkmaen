@@ -33,11 +33,18 @@ class PhoneBridge {
 
   /// Übergibt die Erinnerungen und die Widget-Zeilen (je Tag); `null` löscht die jeweilige Seite.
   /// `overview` ist das zweite Widget („Übersicht“); `null` löscht seine Texte.
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) =>
+  /// `format` (Schriftgröße, Hintergrund) gilt für beide Widgets.
+  Future<void> sync({
+    List<Erinnerung>? reminders,
+    Map<String, List<String>>? widget,
+    Map<String, Object?>? overview,
+    Map<String, String>? format,
+  }) =>
       _call<void>('sync', {
         'reminders': [for (final r in reminders ?? const <Erinnerung>[]) r.toMap()],
         'widget': widget,
         'overview': overview,
+        'format': format,
       });
 
   /// Welcher Schnellknopf des Übersichts-Widgets hat die App geöffnet? (`termin`, `aufgabe`, `buchung`)

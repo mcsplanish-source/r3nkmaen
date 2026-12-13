@@ -22,6 +22,9 @@ class _PhoneCardState extends State<PhoneCard> {
   int vorlauf = 30;
   bool uebersichtAn = false;
   final teileAn = <String, bool>{kUebersichtHeute: true, kUebersichtFinanzen: false, kUebersichtHinweise: true, kUebersichtSchnell: true};
+  List<String> reihenfolge = [...uebersichtStandardReihenfolge];
+  String schrift = 'normal';
+  String farbe = 'petrol';
   String? hinweis;
   late PhoneSync sync;
 
@@ -40,6 +43,9 @@ class _PhoneCardState extends State<PhoneCard> {
       sync.vorlauf,
       sync.uebersichtAn,
       for (final k in teileAn.keys) repo.localValue(k),
+      repo.localValue(kUebersichtReihenfolge),
+      repo.localValue(kWidgetSchrift),
+      repo.localValue(kWidgetFarbe),
     ]);
     if (mounted) {
       setState(() {
@@ -52,6 +58,11 @@ class _PhoneCardState extends State<PhoneCard> {
           final v = r[4 + i] as String?;
           teileAn[keys[i]] = keys[i] == kUebersichtFinanzen ? v == '1' : v != '0';
         }
+        final n = 4 + keys.length;
+        reihenfolge = uebersichtReihenfolge(r[n] as String?);
+        final f = widgetFormat(schrift: r[n + 1] as String?, farbe: r[n + 2] as String?);
+        schrift = f['schrift']!;
+        farbe = f['farbe']!;
       });
     }
   }
@@ -91,6 +102,39 @@ class _PhoneCardState extends State<PhoneCard> {
     if (mounted) setState(() => teileAn[key] = an);
     await sync.run();
   }
+
+  /// Verschiebt einen Teil der Übersicht um eine Stelle nach oben (-1) oder unten (+1).
+  Future<void> _verschieben(String teil, int richtung) async {
+    final neu = [...reihenfolge];
+    final i = neu.indexOf(teil);
+    final j = i + richtung;
+    if (i < 0 || j < 0 || j >= neu.length) return;
+    neu[i] = neu[j];
+    neu[j] = teil;
+    await Services.of(context).repo.setLocalValue(kUebersichtReihenfolge, neu.join(','));
+    if (mounted) setState(() => reihenfolge = neu);
+    await sync.run();
+  }
+
+  Future<void> _setFormat({String? schrift, String? farbe}) async {
+    final repo = Services.of(context).repo;
+    if (schrift != null) await repo.setLocalValue(kWidgetSchrift, schrift);
+    if (farbe != null) await repo.setLocalValue(kWidgetFarbe, farbe);
+    if (mounted) {
+      setState(() {
+        this.schrift = schrift ?? this.schrift;
+        this.farbe = farbe ?? this.farbe;
+      });
+    }
+    await sync.run();
+  }
+
+  static const _teilKey = {'heute': kUebersichtHeute, 'finanzen': kUebersichtFinanzen, 'hinweise': kUebersichtHinweise};
+  static const _teilText = {
+    'heute': 'Heute (Dienst und Termine)',
+    'finanzen': 'Finanzen des Monats (Beträge sichtbar auf dem Startbildschirm)',
+    'hinweise': 'Hinweise (Aufgaben, TÜV/HU)',
+  };
 
   Future<void> _setVorlauf(int v) async {
     await Services.of(context).repo.setLocalValue(kErinnerungVorlauf, '$v');
@@ -145,20 +189,62 @@ class _PhoneCardState extends State<PhoneCard> {
           onChanged: _setUebersicht,
         ),
         if (uebersichtAn) ...[
-          for (final (key, text) in [
-            (kUebersichtHeute, 'Heute (Dienst und Termine)'),
-            (kUebersichtFinanzen, 'Finanzen des Monats (Beträge sichtbar auf dem Startbildschirm)'),
-            (kUebersichtHinweise, 'Hinweise (Aufgaben, TÜV/HU)'),
-            (kUebersichtSchnell, 'Schnellknöpfe (＋ Termin, ＋ Aufgabe, ＋ Buchung)'),
-          ])
-            CheckboxListTile(
-              contentPadding: const EdgeInsets.only(left: 12),
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(text),
-              value: teileAn[key] ?? false,
-              onChanged: (v) => _setTeil(key, v ?? false),
+          for (final (i, teil) in reihenfolge.indexed)
+            Row(children: [
+              Expanded(
+                child: CheckboxListTile(
+                  contentPadding: const EdgeInsets.only(left: 12),
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(_teilText[teil]!),
+                  value: teileAn[_teilKey[teil]] ?? false,
+                  onChanged: (v) => _setTeil(_teilKey[teil]!, v ?? false),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Nach oben',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_upward),
+                onPressed: i == 0 ? null : () => _verschieben(teil, -1),
+              ),
+              IconButton(
+                tooltip: 'Nach unten',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_downward),
+                onPressed: i == reihenfolge.length - 1 ? null : () => _verschieben(teil, 1),
+              ),
+            ]),
+          CheckboxListTile(
+            contentPadding: const EdgeInsets.only(left: 12),
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('Schnellknöpfe (＋ Termin, ＋ Aufgabe, ＋ Buchung), immer unten'),
+            value: teileAn[kUebersichtSchnell] ?? false,
+            onChanged: (v) => _setTeil(kUebersichtSchnell, v ?? false),
+          ),
+        ],
+        if ((widgetAn ?? false) || uebersichtAn) ...[
+          const Divider(),
+          const Text('Darstellung der Widgets', style: TextStyle(fontWeight: FontWeight.w600)),
+          Row(children: [
+            const Expanded(child: Text('Schriftgröße')),
+            DropdownButton<String>(
+              key: const ValueKey('widgetSchrift'),
+              value: schrift,
+              items: [for (final e in widgetSchriften.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => v == null ? null : _setFormat(schrift: v),
             ),
+          ]),
+          Row(children: [
+            const Expanded(child: Text('Hintergrund')),
+            DropdownButton<String>(
+              key: const ValueKey('widgetFarbe'),
+              value: farbe,
+              items: [for (final e in widgetFarben.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => v == null ? null : _setFormat(farbe: v),
+            ),
+          ]),
+          const Text('Gilt für beide Widgets. Bei großer Schrift passen weniger Zeilen hinein; ziehen Sie das Widget dann größer.'),
         ],
         const SizedBox(height: 6),
         const Text(

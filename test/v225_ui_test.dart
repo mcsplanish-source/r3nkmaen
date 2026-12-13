@@ -25,7 +25,7 @@ class _Bridge extends PhoneBridge {
   @override
   Future<bool> requestNotifications() async => erlaubt;
   @override
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) async {
+  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format}) async {
     syncs++;
     letzte = reminders;
   }
@@ -99,6 +99,9 @@ void main() {
         expect(find.textContaining('Ohne Erlaubnis'), findsOneWidget);
         expect(await tester.runAsync(() => repo.localValue(kErinnerungen)), isNull);
       }
+      // Die Karte ist seit 2.30 länger (Darstellung der Widgets), der Knopf liegt dann unter dem Rand.
+      await tester.ensureVisible(find.text('Test-Erinnerung in 10 Sekunden'));
+      await tester.pump();
       await tester.tap(find.text('Test-Erinnerung in 10 Sekunden'));
       await settle();
       expect(bridge.tests, erlaubt ? 1 : 0);
