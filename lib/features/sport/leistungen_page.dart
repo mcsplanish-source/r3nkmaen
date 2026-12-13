@@ -79,7 +79,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
                     _pulsKarte(context, st, werte, laeufe),
                     _zonenKarte(context, st, wahl, werte),
                     _vo2Karte(context, st, werte),
-                    _bestzeitenKarte(context, st),
+                    _bestzeitenKarte(context, st, profil),
                     _belastungKarte(context, profil, werte, laeufe, alleLaeufe, alleAndere, alleSaetze, wahl),
                     _verlaufKarte(context, werte),
                     _vergleichKarte(context, profil, werte, laeufe, wahl),
@@ -655,7 +655,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
 
   // ------------------------------------------------------------------ Bestzeiten
 
-  Widget _bestzeitenKarte(BuildContext context, Leistungsstand st) {
+  Widget _bestzeitenKarte(BuildContext context, Leistungsstand st, Profil profil) {
     // Prognose aus der Strecke mit der besten Leistung (höchster VDOT) nach Riegel
     String? anker;
     double? beste;
@@ -723,16 +723,23 @@ class _LeistungenTabState extends State<LeistungenTab> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Wettkampf: eingetragene Zeiten. Training: schnellster erledigter Lauf von der Streckenlänge bis 3 % darüber, anteilig auf die Strecke gerechnet. '
+            'Wettkampf: eingetragene Zeiten. Training: deine von Hand eingetragene Zeit, sonst der schnellste erledigte Lauf von der Streckenlänge bis 3 % darüber, anteilig auf die Strecke gerechnet (mit Ein- und Auslaufen, daher eher zu langsam). '
             'Geplante Läufe zählen nie. Prognose nach Riegel, T2 = T1 × (D2 ÷ D1)^1,06, ausgehend von deiner stärksten Strecke'
             '${anker == null ? '' : ' (${bestzeitNamen[anker]})'}.',
             style: TextStyle(color: AppColors.textDim, fontSize: 12),
           ),
           const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Trainingsläufe automatisch auswerten'),
+            subtitle: const Text('Aus: Training zeigt nur Zeiten, die du von Hand einträgst.'),
+            value: profil.trainingAuto,
+            onChanged: (v) => Services.of(context).repo.setSetting(Profil.keyTrainingAuto, v ? '1' : '0'),
+          ),
           FilledButton.icon(
             onPressed: () => _bestzeitDialog(context),
             icon: const Icon(Icons.add),
-            label: const Text('Wettkampf eintragen'),
+            label: const Text('Bestzeit eintragen'),
           ),
         ],
       ),
@@ -762,16 +769,29 @@ class _LeistungenTabState extends State<LeistungenTab> {
   Future<void> _bestzeitDialog(BuildContext context) async {
     final repo = Services.of(context).repo;
     var art = 'bestzeit_5';
+    var quelle = 'Wettkampf';
     String? dt = isoDate(DateTime.now());
     final zeit = TextEditingController();
     final note = TextEditingController();
     await showForm(
       context,
-      'Wettkampf eintragen',
+      'Bestzeit eintragen',
       (setS) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final q in const ['Wettkampf', 'Training'])
+                ChoiceChip(
+                  label: Text(q),
+                  selected: quelle == q,
+                  onSelected: (_) => setS(() => quelle = q),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             children: [
@@ -792,7 +812,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
           const SizedBox(height: 10),
           TextBox(zeit, 'Zeit (h:mm:ss)'),
           const SizedBox(height: 10),
-          TextBox(note, 'Wettkampf, Ort', lines: 1),
+          TextBox(note, quelle == 'Wettkampf' ? 'Wettkampf, Ort' : 'Notiz (z. B. Strecke, Bahn)', lines: 1),
         ],
       ),
       save: () async {
@@ -805,7 +825,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
             date: Value(dt!),
             kind: Value(art),
             value: Value(s.toDouble()),
-            source: const Value('Wettkampf'),
+            source: Value(quelle),
             note: Value(nullIfEmpty(note.text)),
           ),
         );

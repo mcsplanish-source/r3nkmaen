@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.29.1'
+VERSION = '2.29.2'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -152,6 +152,11 @@ INHALT = [
     ('b', '<b>Startseite:</b> Einstellungen → Startseite → <b>In „Heute“ und den nächsten Tagen</b> zeigt geplante Einheiten der nächsten 7 Tage in „Heute“ und „Die nächsten 7 Tage“.'),
     ('b', '<b>Hinweise:</b> Einstellungen → Startseite → <b>In den Hinweisen</b> meldet in einer Zeile, wie viele vergangene Einheiten noch auf „geplant“ stehen und nicht nachgetragen sind.'),
     ('b', 'Die Schalter gelten nur für das jeweilige Gerät. Erledigte und ausgefallene Einheiten gelten nie als geplant.'),
+    ('h2', f'{KAPITEL}.12 Bestzeiten von Hand eintragen (ab 2.29.2)'),
+    ('p', 'Die automatische Trainingszeit rechnet die ganze Länge eines Laufs mit, also auch Ein- und Auslaufen, und ist deshalb zu langsam.'),
+    ('b', 'Leistungen → Bestzeiten → <b>Bestzeit eintragen</b>: Strecke, Datum und Zeit wählen und oben angeben, ob es ein <b>Wettkampf</b> oder eine <b>Trainingszeit</b> ist.'),
+    ('b', 'Eine von Hand eingetragene Trainingszeit <b>ersetzt</b> die automatische Zeit dieser Strecke. Der Schalter <b>Trainingsläufe automatisch auswerten</b> schaltet die automatische Zeit für alle Strecken ab; dann zeigt „Training“ nur Ihre eigenen Einträge.'),
+    ('b', 'Prognose und geschätzte VO2max nutzen weiter zuerst die Wettkampfzeiten, sonst die Trainingszeiten.'),
 ]
 
 
