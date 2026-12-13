@@ -153,6 +153,8 @@ class _LeistungenTabState extends State<LeistungenTab> {
         children: [
           DateField(
             label: 'Geburtsdatum',
+            firstYear: 1920,
+            startDate: DateTime(1985, 1, 1),
             value: geburt,
             onChanged: (d) => setS(() => geburt = d),
           ),
