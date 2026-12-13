@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.25.1'
+VERSION = '2.26.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -103,6 +103,30 @@ INHALT = [
     ('b', 'Beim ersten Einschalten fragt Android nach der Erlaubnis für Benachrichtigungen. Mit <b>Test-Erinnerung in 10 Sekunden</b> prüfen Sie, ob sie ankommt.'),
     ('b', '<b>Widget:</b> Auf dem Startbildschirm lange drücken → Widgets → „R3nkMän – Heute“. Es zeigt Datum, Dienst, Termine, Aufgaben und Fristen von heute, '
           'wenn „Inhalte im Handy-Widget“ eingeschaltet ist, und aktualisiert sich nach Mitternacht. Antippen öffnet die App.'),
+    ('h2', f'{KAPITEL}.8 Sport: Leistungen und geplante Einheiten (ab 2.26.0)'),
+    ('p', 'Im Bereich <b>Sport</b> gibt es den neuen Reiter <b>Leistungen</b>. Er sammelt Profil (Geburtsdatum, Körpergröße, Geschlecht; das Alter rechnet sich selbst weiter), '
+          'Gewicht, Pulswerte, Pulszonen, VO2max und Bestzeiten.'),
+    ('b', '<b>Ablage und Verlauf:</b> Jeder Wert wird mit Datum, Quelle (Labor, Test, Uhr, Wettkampf, Eigene) und Notiz abgelegt. Eine Änderung legt einen neuen Wert an, der alte bleibt stehen. '
+          'Unter „Verlauf und Ablage“ sehen Sie alle Werte mit „vorher → nachher“. Der <b>Vergleich zweier Zeitpunkte</b> stellt den Stand an zwei Tagen nebeneinander, mit Änderung.'),
+    ('b', '<b>Pulszonen in vier Spalten:</b> Berechnet, Test, Labor und Frei. <b>Berechnet</b> nach Karvonen (Herzfrequenzreserve): Zielpuls = Ruhepuls + Anteil × (Maximalpuls − Ruhepuls), '
+          'Zonen ab 50, 60, 70, 80 und 90 % der Reserve. Ist kein Maximalpuls gemessen, gilt Tanaka: 208 − 0,7 × Alter. <b>Test</b> nach Friel aus dem Schwellenpuls LTHR '
+          '(Zone 1 unter 85 %, Zone 2 85–89 %, Zone 3 90–94 %, Zone 4 95–99 %, Zone 5 ab 100 % des LTHR). '
+          '<b>Labor</b>: entweder fertige Zonengrenzen aus dem Befund oder die Schwellenpulse LT1 und LT2; daraus leitet die App ab: Zone 1 bis 90 % LT1, Zone 2 bis LT1, '
+          'Zone 3 bis zur Mitte von LT1 und LT2, Zone 4 bis LT2, Zone 5 ab LT2. <b>Frei</b>: Ihre eigenen Grenzen.'),
+    ('b', '<b>Welche Spalte gilt:</b> automatisch Labor vor Test vor Frei vor Berechnet, oder die Spalte, die Sie bei „Gültig“ wählen (mit Haken markiert). '
+          'Weicht eine Spalte um 5 Schläge oder mehr von der Berechnung ab, steht ein Hinweis. Labor- und Testwerte älter als 12 Monate bekommen den Hinweis „neu messen?“. '
+          'Der Kasten „So wird gerechnet“ zeigt die Formeln in der App.'),
+    ('b', '<b>VO2max:</b> gültig ist ein gemessener Wert (Labor vor Test vor Uhr vor Eigene), sonst die Schätzung aus der besten Wettkampfzeit nach Daniels (VDOT), '
+          'sonst grob aus dem Puls (15,3 × Maximalpuls ÷ Ruhepuls).'),
+    ('b', '<b>Bestzeiten</b> über 5 km, 10 km, Halbmarathon und Marathon: „Wettkampf“ aus Ihren Einträgen, „Training“ aus dem schnellsten erledigten Lauf der Streckenlänge bis 3 % darüber '
+          '(anteilig umgerechnet). Dazu eine Prognose nach Riegel: T2 = T1 × (D2 ÷ D1)^1,06.'),
+    ('b', 'Der höchste Puls Ihrer Läufe der letzten 12 Monate wird als Hinweis angeboten und nur auf Knopfdruck als Maximalpuls übernommen.'),
+    ('p', '<b>Geplante Einheiten:</b> In Laufen, Kraft und Anderer Sport legt der Knopf <b>Planen</b> eine Einheit mit dem Zustand „Geplant“ an. '
+          'Sie ist gekennzeichnet (GEPLANT) und zählt in keiner Statistik, keiner Bestzeit und keiner Auswertung.'),
+    ('b', 'Nach der Einheit tippen Sie sie an, stellen auf <b>Erledigt</b> und tragen die tatsächlichen Werte ein oder passen sie an. Ab dann zählt sie.'),
+    ('b', '<b>Ausgefallen</b> bleibt zur Nachvollziehbarkeit sichtbar und zählt nie. Geplante Einheiten lassen sich auch löschen.'),
+    ('b', 'Im Krafttag gilt der Zustand für den ganzen Tag: „Als erledigt eintragen“ übernimmt die geplanten Sätze, danach passen Sie Gewichte und Wiederholungen an.'),
+    ('b', 'Der Filter „Zustand“ zeigt nur geplante, erledigte oder ausgefallene Einheiten. Im Excel-Export stehen die Leistungswerte und die geplanten Einheiten auf eigenen Blättern.'),
 ]
 
 

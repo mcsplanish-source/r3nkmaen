@@ -49,7 +49,7 @@ class ExercisePage extends StatelessWidget {
                 height: 150,
                 child: CustomPaint(
                   size: const Size(double.infinity, 150),
-                  painter: _LinePainter([for (final d in st.days) d.e1rm], AppColors.petrol, AppColors.textDim),
+                  painter: LinePainter([for (final d in st.days) d.e1rm], AppColors.petrol, AppColors.textDim),
                 ),
               ),
             ),
@@ -76,8 +76,8 @@ class ExercisePage extends StatelessWidget {
   }
 }
 
-class _LinePainter extends CustomPainter {
-  _LinePainter(this.values, this.color, this.dim);
+class LinePainter extends CustomPainter {
+  LinePainter(this.values, this.color, this.dim);
   final List<double> values;
   final Color color, dim;
 
@@ -114,5 +114,5 @@ class _LinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LinePainter old) => old.values != values || old.color != color;
+  bool shouldRepaint(covariant LinePainter old) => old.values != values || old.color != color;
 }

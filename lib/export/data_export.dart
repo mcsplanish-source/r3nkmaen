@@ -9,6 +9,7 @@ import '../data/reiten_repo.dart';
 import '../data/sport_repo.dart';
 import '../data/work_repo.dart';
 import '../logic/finance.dart';
+import '../logic/leistung.dart';
 import 'xlsx_sheets.dart';
 
 DateTime? _dt(String? date, [String? time]) {
@@ -72,6 +73,8 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
   final recurring = await repo.watchRecurring().first;
   final termine = await repo.termine();
   final calCats = await repo.watchCalCategories().first;
+  final metrics = await repo.watchMetrics().first;
+  final geplant = await _geplanteEinheiten(repo);
   final catName = {for (final c in calCats) c.id: c.name};
   final notes = [for (final e in await repo.watchEntries(notizType).first) (e, NoteData.parse(e.data))];
 
@@ -127,10 +130,35 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
       for (final t in tasks) [t.title, t.area, t.priority, t.status, _dt(t.dueOn), _dt(t.doneOn), t.note]
     ]),
     terminSheet(termine, catName, year: year),
+    SheetData('Leistungswerte', ['Datum', 'Art', 'Wert', 'Quelle', 'Zonen (JSON)', 'Notiz'], [
+      for (final m in metrics.reversed)
+        [_dt(m.date), arten[m.kind]?.label ?? (m.kind == kZonen ? 'Zonen' : m.kind), m.kind == kZonen ? null : m.value, m.source, m.extra, m.note]
+    ]),
+    SheetData('Geplante Einheiten', ['Datum', 'Bereich', 'Zustand', 'Einheit', 'km', 'Sekunden', 'Notiz'], geplant),
     SheetData('Terminkategorien', ['Name', 'Farbe', 'In Auswertung'], [
       for (final c in calCats) [c.name, '#${(c.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}', c.inStats ? 'ja' : 'nein']
     ]),
   ];
+}
+
+/// Geplante und ausgefallene Einheiten, getrennt von den zählenden Blättern.
+Future<List<List<Object?>>> _geplanteEinheiten(Repo repo) async {
+  final out = <List<Object?>>[];
+  for (final r in await repo.watchRunsAll().first) {
+    if (r.state != 'erledigt') out.add([_dt(r.date), 'Laufen', r.state, r.kind, r.km, r.seconds, r.note]);
+  }
+  for (final o in await repo.watchOtherSportAll().first) {
+    if (o.state != 'erledigt') out.add([_dt(o.date), 'Anderer Sport', o.state, o.sport, o.km, o.seconds, o.note]);
+  }
+  final tage = <String, List<SportSet>>{};
+  for (final s in await repo.watchSetsAll().first) {
+    if (s.state != 'erledigt') tage.putIfAbsent('${s.date}|${s.state}', () => []).add(s);
+  }
+  for (final e in tage.entries) {
+    final p = e.key.split('|');
+    out.add([_dt(p[0]), 'Kraft', p[1], e.value.map((s) => s.exercise).toSet().join(', '), null, null, '${e.value.length} Sätze']);
+  }
+  return out;
 }
 
 /// Wiederholung als Text, z. B. „alle 2 Wochen bis 31.12.2026“.

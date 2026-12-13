@@ -44,6 +44,7 @@ class SyncService {
     'sport_runs': 'Läufe',
     'sport_sets': 'Kraftsätze',
     'sport_other': 'Anderer Sport',
+    'sport_metrics': 'Leistungswerte',
     'appointments': 'Termine',
     'cal_categories': 'Terminkategorien',
   };

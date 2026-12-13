@@ -86,16 +86,16 @@ class DataChecks {
           'FROM work_days w WHERE w.deleted = 0 AND w.hours IS NOT NULL AND (w.hours < 0 OR w.hours > 1440)'),
       _Check('Lauf: Zeit oder Strecke fehlt', 1, 5, 'sport_runs',
           "SELECT 'Lauf am ' || ${_date('s.date')} || ': ' || CASE WHEN s.km IS NULL OR s.km <= 0 THEN 'Strecke fehlt' ELSE 'Zeit fehlt' END || '.' AS msg, s.id AS rid "
-          'FROM sport_runs s WHERE s.deleted = 0 AND (s.km IS NULL OR s.km <= 0 OR s.seconds IS NULL OR s.seconds <= 0)'),
+          'FROM sport_runs s WHERE s.deleted = 0 AND s.state = \'erledigt\' AND (s.km IS NULL OR s.km <= 0 OR s.seconds IS NULL OR s.seconds <= 0)'),
       _Check('Lauf: Tempo unplausibel', 1, 5, 'sport_runs',
           "SELECT 'Lauf am ' || ${_date('s.date')} || ': ' || printf('%.1f', s.km) || ' km in ' || (s.seconds/60) || ' min.' AS msg, s.id AS rid "
-          'FROM sport_runs s WHERE s.deleted = 0 AND s.km > 0 AND s.seconds > 0 AND (s.seconds / s.km < 150 OR s.seconds / s.km > 900 OR s.km > 100)'),
+          'FROM sport_runs s WHERE s.deleted = 0 AND s.state = \'erledigt\' AND s.km > 0 AND s.seconds > 0 AND (s.seconds / s.km < 150 OR s.seconds / s.km > 900 OR s.km > 100)'),
       _Check('Lauf: Pulsmaximum unter Durchschnitt', 1, 5, 'sport_runs',
           "SELECT 'Lauf am ' || ${_date('s.date')} || ': Maximalpuls ' || s.pulse_max || ' ist kleiner als Durchschnitt ' || s.pulse_avg || '.' AS msg, s.id AS rid "
-          'FROM sport_runs s WHERE s.deleted = 0 AND s.pulse_max IS NOT NULL AND s.pulse_avg IS NOT NULL AND s.pulse_max < s.pulse_avg'),
+          'FROM sport_runs s WHERE s.deleted = 0 AND s.state = \'erledigt\' AND s.pulse_max IS NOT NULL AND s.pulse_avg IS NOT NULL AND s.pulse_max < s.pulse_avg'),
       _Check('Doppelter Lauf', 1, 5, 'sport_runs',
           "SELECT 'Lauf am ' || ${_date('s.date')} || ' ist ' || COUNT(*) || '-mal gleich erfasst.' AS msg, MIN(s.id) AS rid "
-          'FROM sport_runs s WHERE s.deleted = 0 GROUP BY s.date, IFNULL(s.km,-1), IFNULL(s.seconds,-1) HAVING COUNT(*) > 1'),
+          'FROM sport_runs s WHERE s.deleted = 0 AND s.state = \'erledigt\' GROUP BY s.date, IFNULL(s.km,-1), IFNULL(s.seconds,-1) HAVING COUNT(*) > 1'),
       _Check('Kraftsatz unplausibel', 1, 5, 'sport_sets',
           "SELECT 'Kraft am ' || ${_date('s.date')} || ' (' || s.exercise || '): ' || IFNULL(s.kg,'–') || ' kg, ' || IFNULL(s.reps,'–') || ' Wdh.' AS msg, s.id AS rid "
           'FROM sport_sets s WHERE s.deleted = 0 AND ((s.kg IS NOT NULL AND (s.kg < 0 OR s.kg > 500)) OR (s.reps IS NOT NULL AND (s.reps <= 0 OR s.reps > 200)))'),

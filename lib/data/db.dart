@@ -268,6 +268,7 @@ class SportRuns extends Table with SyncColumns {
   TextColumn get weather => text().nullable()();
   TextColumn get shoes => text().nullable()();
   TextColumn get watch => text().nullable()();
+  TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
 }
 
 /// Ein Kraftsatz (Blatt „Krafttraining“, jede Zeile ein Satz).
@@ -284,6 +285,7 @@ class SportSets extends Table with SyncColumns {
   IntColumn get reps => integer().nullable()();
   TextColumn get art => text().nullable()(); // Dropsatz, Supersatz …
   TextColumn get note => text().nullable()();
+  TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
 }
 
 /// Anderer Sport (Radfahren, Schwimmen …).
@@ -298,6 +300,19 @@ class SportOther extends Table with SyncColumns {
   TextColumn get weather => text().nullable()();
   RealColumn get cost => real().nullable()();
   TextColumn get watch => text().nullable()();
+  TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
+}
+
+/// Leistungswerte (Etappe 2.26): jede Messung ist eine eigene Zeile, nichts wird überschrieben.
+/// [kind]: gewicht, ruhepuls, hfmax, lthr, lt1, lt2, vo2max, bestzeit_5/10/21/42 (Sekunden), zonen.
+/// [source]: Labor, Test, Uhr, Wettkampf, Eigene, Frei. [extra]: bei Zonen die Grenzen als JSON.
+class SportMetrics extends Table with SyncColumns {
+  TextColumn get date => text()();
+  TextColumn get kind => text()();
+  RealColumn get value => real().nullable()();
+  TextColumn get source => text().withDefault(const Constant('Eigene'))();
+  TextColumn get note => text().nullable()();
+  TextColumn get extra => text().nullable()();
 }
 
 // ===================================================================== Kalender
@@ -382,6 +397,7 @@ class ChangeLog extends Table {
     SportRuns,
     SportSets,
     SportOther,
+    SportMetrics,
     Appointments,
     CalCategories,
     Conflicts,
@@ -415,7 +431,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 11;
+  static const currentSchema = 12;
 
   @override
   int get schemaVersion => currentSchema;
@@ -450,6 +466,7 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportsets_date ON sport_sets (date)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportother_date ON sport_other (date)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments (start_at)');
+      await customStatement('CREATE INDEX IF NOT EXISTS idx_sportmetrics_kind ON sport_metrics (kind, date)');
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -528,6 +545,17 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(appointments);
         await m.createTable(calCategories);
         await customStatement('CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments (start_at)');
+      }
+      if (from < 12) {
+        // Etappe 2.26: Leistungswerte und Zustand (erledigt/geplant) an den Sporteinheiten.
+        for (final name in const ['sport_runs', 'sport_sets', 'sport_other']) {
+          final cols = await customSelect('PRAGMA table_info($name)').get();
+          if (!cols.any((r) => r.read<String>('name') == 'state')) {
+            await customStatement("ALTER TABLE $name ADD COLUMN state TEXT NOT NULL DEFAULT 'erledigt'");
+          }
+        }
+        await m.createTable(sportMetrics);
+        await customStatement('CREATE INDEX IF NOT EXISTS idx_sportmetrics_kind ON sport_metrics (kind, date)');
       }
       if (from < 6) {
         await m.createTable(workDays);

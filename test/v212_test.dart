@@ -18,10 +18,10 @@ Ride ride(String id, String date, {String? frame, String? remark, int? no, bool 
       frame: frame, remark: remark, lessonNo: no);
 
 SportRun run(String date, {String? kind, double? km}) => SportRun(
-    id: '$date${kind ?? ''}$km', updatedAt: 0, updatedBy: 'x', deleted: false, createdAt: 0, date: date, kind: kind, km: km);
+    id: '$date${kind ?? ''}$km', updatedAt: 0, updatedBy: 'x', deleted: false, createdAt: 0, state: 'erledigt', date: date, kind: kind, km: km);
 
 SportSet set(String date, String ex, int setNo, {double? kg, int? reps, int ord = 1}) => SportSet(
-    id: '$date$ex$setNo', updatedAt: 0, updatedBy: 'x', deleted: false, createdAt: 0, date: date, exercise: ex,
+    id: '$date$ex$setNo', updatedAt: 0, updatedBy: 'x', deleted: false, createdAt: 0, state: 'erledigt', date: date, exercise: ex,
     setNo: setNo, kg: kg, reps: reps, ord: ord);
 
 void main() {

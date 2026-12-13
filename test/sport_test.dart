@@ -15,9 +15,9 @@ void main() {
 
   test('Auswertung: Läufe, Kraft, Reiten, Sporttage', () {
     SportRun run(String d, double km, int sec, int hr) => SportRun(
-        id: d, updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, date: d, km: km, seconds: sec, pulseAvg: hr, kind: 'Dauerlauf', shoes: 'A');
+        id: d, updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, state: 'erledigt', date: d, km: km, seconds: sec, pulseAvg: hr, kind: 'Dauerlauf', shoes: 'A');
     SportSet set(String d, double kg, int reps) => SportSet(
-        id: '$d$kg', updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, date: d, exercise: 'Kreuzheben', kg: kg, reps: reps);
+        id: '$d$kg', updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, state: 'erledigt', date: d, exercise: 'Kreuzheben', kg: kg, reps: reps);
     final y = computeSport(2026,
         runs: [run('2026-01-02', 10, 3600, 140), run('2026-01-05', 5, 1500, 150)],
         sets: [set('2026-01-02', 50, 10), set('2026-01-02', 60, 5)],

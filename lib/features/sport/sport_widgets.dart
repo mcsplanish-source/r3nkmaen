@@ -116,3 +116,82 @@ List<String> topValues(Iterable<String?> values) {
   final k = n.keys.toList()..sort((a, b) => n[b]!.compareTo(n[a]!));
   return k;
 }
+
+/// Zustand einer Einheit: Geplante und ausgefallene Einheiten zählen in keiner Statistik.
+const zustandNamen = {'erledigt': 'Erledigt', 'geplant': 'Geplant', 'ausgefallen': 'Ausgefallen'};
+
+class ZustandWahl extends StatelessWidget {
+  const ZustandWahl({super.key, required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, children: [
+        for (final e in zustandNamen.entries)
+          ChoiceChip(label: Text(e.value), selected: value == e.key, onSelected: (_) => onChanged(e.key)),
+      ]),
+      if (value != 'erledigt')
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            value == 'geplant'
+                ? 'Geplant: zählt nicht in Statistik, Bestzeiten und Auswertung. Nach der Einheit auf „Erledigt“ stellen und die tatsächlichen Werte eintragen.'
+                : 'Ausgefallen: bleibt zur Nachvollziehbarkeit sichtbar, zählt aber nie.',
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Kleines Kennzeichen „GEPLANT“ oder „AUSGEFALLEN“ in den Listen.
+class ZustandMarke extends StatelessWidget {
+  const ZustandMarke(this.state, {super.key});
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state == 'erledigt') return const SizedBox.shrink();
+    final geplant = state == 'geplant';
+    final c = geplant ? AppColors.petrol : Colors.grey.shade700;
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(border: Border.all(color: c), borderRadius: BorderRadius.circular(4)),
+      child: Text(geplant ? 'GEPLANT' : 'AUSGEFALLEN', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: c)),
+    );
+  }
+}
+
+/// Zwei Knöpfe unten rechts: „Einheit planen“ (klein) und die normale Eingabe.
+class PlanFabs extends StatelessWidget {
+  const PlanFabs({super.key, required this.label, required this.onAdd, required this.onPlan});
+  final String label;
+  final VoidCallback onAdd;
+  final VoidCallback onPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      FloatingActionButton.extended(
+        heroTag: null,
+        onPressed: onPlan,
+        icon: const Icon(Icons.event_available),
+        label: const Text('Planen'),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.petrol,
+      ),
+      const SizedBox(height: 10),
+      FloatingActionButton.extended(
+        heroTag: null,
+        onPressed: onAdd,
+        icon: const Icon(Icons.add),
+        label: Text(label),
+        backgroundColor: AppColors.petrol,
+        foregroundColor: Colors.white,
+      ),
+    ]);
+  }
+}

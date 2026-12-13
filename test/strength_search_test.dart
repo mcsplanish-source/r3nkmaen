@@ -4,7 +4,7 @@ import 'package:eigene_app/logic/strength.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SportSet set(String d, String ex, double kg, int reps, {String? id}) => SportSet(
-    id: id ?? '$d$ex$kg$reps', updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, origin: '', date: d, exercise: ex, kg: kg, reps: reps);
+    id: id ?? '$d$ex$kg$reps', updatedAt: 1, updatedBy: 'x', deleted: false, createdAt: 1, origin: '', state: 'erledigt', date: d, exercise: ex, kg: kg, reps: reps);
 
 void main() {
   test('Geschätztes Maximum und Verlauf je Übung', () {

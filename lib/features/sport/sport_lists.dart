@@ -25,9 +25,10 @@ const _defaultKinds = ['lockerer Dauerlauf', 'Dauerlauf', 'Intervalllauf', 'Lang
 
 // ============================================================================ Laufen
 
-Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {String? date}) async {
+Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {String? date, bool plan = false}) async {
   final repo = Services.of(context).repo;
   String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  var st = r?.state ?? (plan ? 'geplant' : 'erledigt');
   final kind = TextEditingController(text: r?.kind ?? '');
   final km = TextEditingController(text: _txt(r?.km));
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
@@ -40,8 +41,10 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
   final kinds = {...topValues(all.map((e) => e.kind)), ..._defaultKinds}.toList();
   await showForm(
     context,
-    r == null ? 'Lauf eintragen' : 'Lauf bearbeiten',
+    r == null ? (plan ? 'Lauf planen' : 'Lauf eintragen') : (r.state == 'geplant' ? 'Geplanten Lauf bearbeiten' : 'Lauf bearbeiten'),
     (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ZustandWahl(value: st, onChanged: (v) => setS(() => st = v)),
+      const SizedBox(height: 10),
       DateField(label: 'Datum', value: dt, onChanged: (d) => setS(() => dt = d ?? dt)),
       const SizedBox(height: 10),
       SuggestField(controller: kind, label: 'Einheit', options: kinds),
@@ -73,7 +76,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       await repo.saveRun(
         id: r?.id,
         data: SportRunsCompanion(
-          date: Value(dt!), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
+          date: Value(dt!), state: Value(st), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
           pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), weather: Value(nullIfEmpty(weather.text)),
           shoes: Value(nullIfEmpty(shoes.text)), watch: Value(nullIfEmpty(watch.text)), note: Value(nullIfEmpty(note.text)),
         ),
@@ -112,36 +115,38 @@ class _RunsTabState extends State<RunsTab> {
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
     return StreamBuilder<List<SportRun>>(
-      stream: repo.watchRuns(),
+      stream: repo.watchRunsAll(),
       builder: (context, snap) {
-        final runs = snap.data ?? const <SportRun>[];
+        final every = snap.data ?? const <SportRun>[];
+        final runs = [for (final r in every) if (r.state == 'erledigt') r]; // nur diese zählen und dienen als Vorbelegung
         final kinds = {for (final r in runs) if ((r.kind ?? '').trim().isNotEmpty) r.kind!.trim()}.toList()..sort();
-        final list = runs.where(f.run).toList();
-        final km = list.fold<double>(0, (a, r) => a + (r.km ?? 0));
-        final secs = list.fold<int>(0, (a, r) => a + (r.seconds ?? 0));
+        final list = every.where(f.run).toList();
+        final zaehlend = list.where((r) => r.state == 'erledigt').toList();
+        final geplant = list.where((r) => r.state == 'geplant').length;
+        final km = zaehlend.fold<double>(0, (a, r) => a + (r.km ?? 0));
+        final secs = zaehlend.fold<int>(0, (a, r) => a + (r.seconds ?? 0));
         return Scaffold(
           backgroundColor: Colors.transparent,
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => editRun(context, null, runs),
-            icon: const Icon(Icons.add),
-            label: const Text('Lauf'),
-            backgroundColor: AppColors.petrol,
-            foregroundColor: Colors.white,
+          floatingActionButton: PlanFabs(
+            label: 'Lauf',
+            onAdd: () => editRun(context, null, runs),
+            onPlan: () => editRun(context, null, runs, plan: true),
           ),
-          body: runs.isEmpty
+          body: every.isEmpty
               ? const EmptyNote('Noch keine Läufe. Mit „Lauf“ den ersten eintragen oder unter Übernahme aus Excel einlesen.')
               : Column(children: [
                   SportFilterBar(
                     filter: f,
-                    dates: runs.map((r) => r.date),
+                    dates: every.map((r) => r.date),
                     onChanged: _set,
                     onReset: () {
                       kmFrom.clear();
                       kmTo.clear();
                       _set(const SportFilter());
                     },
-                    count: '${list.length} Läufe · ${fmtNum(km, digits: 1)} km${secs > 0 ? ' · ${durText(secs)}' : ''}',
+                    count: '${zaehlend.length} Läufe · ${fmtNum(km, digits: 1)} km${secs > 0 ? ' · ${durText(secs)}' : ''}${geplant > 0 ? ' · $geplant geplant' : ''}',
                     extra: [
+                      _ZustandFilter(f.state, (v) => _set(f.copyWith(state: () => v))),
                       FilterDrop<String>(label: 'Einheit', value: f.kind, items: kinds, show: (v) => v, width: 190,
                           onChanged: (v) => _set(f.copyWith(kind: () => v))),
                       SizedBox(
@@ -174,9 +179,13 @@ class _RunsTabState extends State<RunsTab> {
                               final r = list[i];
                               final pace = (r.km ?? 0) > 0 && (r.seconds ?? 0) > 0 ? paceText(r.seconds! / r.km!) : null;
                               return Card(
+                                color: r.state == 'erledigt' ? null : Colors.black.withValues(alpha: 0.04),
                                 child: ListTile(
                                   onTap: () => editRun(context, r, runs),
-                                  title: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.kind ?? 'Lauf'}'),
+                                  title: Row(children: [
+                                    ZustandMarke(r.state),
+                                    Expanded(child: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.kind ?? 'Lauf'}')),
+                                  ]),
                                   subtitle: Text([
                                     if (r.km != null) '${fmtNum(r.km, digits: 2)} km',
                                     if (r.seconds != null) durText(r.seconds!),
@@ -194,6 +203,17 @@ class _RunsTabState extends State<RunsTab> {
       },
     );
   }
+}
+
+/// Auswahl „Zustand“ (alle, erledigt, geplant, ausgefallen) in den Filterleisten.
+class _ZustandFilter extends StatelessWidget {
+  const _ZustandFilter(this.value, this.onChanged);
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => FilterDrop<String>(
+      label: 'Zustand', value: value, items: zustandNamen.keys.toList(), show: (v) => zustandNamen[v]!, width: 140, onChanged: onChanged);
 }
 
 /// Filterleiste der Sportlisten: Jahr, Monat, dazu je Bereich weitere Felder ([extra]).
@@ -239,9 +259,10 @@ class SportFilterBar extends StatelessWidget {
 
 // ============================================================================ Anderer Sport
 
-Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherData> all, {String? date}) async {
+Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherData> all, {String? date, bool plan = false}) async {
   final repo = Services.of(context).repo;
   String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  var st = r?.state ?? (plan ? 'geplant' : 'erledigt');
   final sport = TextEditingController(text: r?.sport ?? '');
   final km = TextEditingController(text: _txt(r?.km));
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
@@ -252,8 +273,10 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
   final note = TextEditingController(text: r?.note ?? '');
   await showForm(
     context,
-    r == null ? 'Sport eintragen' : 'Sport bearbeiten',
+    r == null ? (plan ? 'Sport planen' : 'Sport eintragen') : (r.state == 'geplant' ? 'Geplanten Sport bearbeiten' : 'Sport bearbeiten'),
     (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ZustandWahl(value: st, onChanged: (v) => setS(() => st = v)),
+      const SizedBox(height: 10),
       DateField(label: 'Datum', value: dt, onChanged: (d) => setS(() => dt = d ?? dt)),
       const SizedBox(height: 10),
       SuggestField(
@@ -288,7 +311,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       await repo.saveOtherSport(
         id: r?.id,
         data: SportOtherCompanion(
-          date: Value(dt!), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
+          date: Value(dt!), state: Value(st), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
           pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), cost: Value(_num(cost.text)),
           weather: Value(nullIfEmpty(weather.text)), note: Value(nullIfEmpty(note.text)),
         ),
@@ -318,29 +341,31 @@ class _OtherSportTabState extends State<OtherSportTab> {
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
     return StreamBuilder<List<SportOtherData>>(
-      stream: repo.watchOtherSport(),
+      stream: repo.watchOtherSportAll(),
       builder: (context, snap) {
-        final rows = snap.data ?? const <SportOtherData>[];
-        final list = rows.where(f.other).toList();
-        final km = list.fold<double>(0, (a, r) => a + (r.km ?? 0));
+        final every = snap.data ?? const <SportOtherData>[];
+        final rows = [for (final r in every) if (r.state == 'erledigt') r];
+        final list = every.where(f.other).toList();
+        final zaehlend = list.where((r) => r.state == 'erledigt').toList();
+        final geplant = list.where((r) => r.state == 'geplant').length;
+        final km = zaehlend.fold<double>(0, (a, r) => a + (r.km ?? 0));
         return Scaffold(
           backgroundColor: Colors.transparent,
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => editOther(context, null, rows),
-            icon: const Icon(Icons.add),
-            label: const Text('Sport'),
-            backgroundColor: AppColors.petrol,
-            foregroundColor: Colors.white,
+          floatingActionButton: PlanFabs(
+            label: 'Sport',
+            onAdd: () => editOther(context, null, rows),
+            onPlan: () => editOther(context, null, rows, plan: true),
           ),
-          body: rows.isEmpty
+          body: every.isEmpty
               ? const EmptyNote('Noch kein anderer Sport eingetragen (Radfahren, Schwimmen …).')
               : Column(children: [
                   SportFilterBar(
                     filter: f,
-                    dates: rows.map((r) => r.date),
+                    dates: every.map((r) => r.date),
                     onChanged: _set,
                     onReset: () => _set(const SportFilter()),
-                    count: '${list.length} Einheiten${km > 0 ? ' · ${fmtNum(km, digits: 1)} km' : ''}',
+                    count: '${zaehlend.length} Einheiten${km > 0 ? ' · ${fmtNum(km, digits: 1)} km' : ''}${geplant > 0 ? ' · $geplant geplant' : ''}',
+                    extra: [_ZustandFilter(f.state, (v) => _set(f.copyWith(state: () => v)))],
                   ),
                   Expanded(
                     child: list.isEmpty
@@ -351,9 +376,13 @@ class _OtherSportTabState extends State<OtherSportTab> {
                             itemBuilder: (context, i) {
                               final r = list[i];
                               return Card(
+                                color: r.state == 'erledigt' ? null : Colors.black.withValues(alpha: 0.04),
                                 child: ListTile(
                                   onTap: () => editOther(context, r, rows),
-                                  title: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.sport}'),
+                                  title: Row(children: [
+                                    ZustandMarke(r.state),
+                                    Expanded(child: Text('${dateFmt.format(DateTime.parse(r.date))} · ${r.sport}')),
+                                  ]),
                                   subtitle: Text([
                                     if (r.km != null) '${fmtNum(r.km, digits: 2)} km',
                                     if (r.seconds != null) durText(r.seconds!),
@@ -373,7 +402,8 @@ class _OtherSportTabState extends State<OtherSportTab> {
 
 // ============================================================================ Krafttraining
 
-Future<void> editSet(BuildContext context, SportSet? s, List<SportSet> all, String date, {List<SportSet> day = const [], SportSet? copyOf}) async {
+Future<void> editSet(BuildContext context, SportSet? s, List<SportSet> all, String date,
+    {List<SportSet> day = const [], SportSet? copyOf, String zustand = 'erledigt'}) async {
   final repo = Services.of(context).repo;
   final last = s ?? copyOf ?? (day.isEmpty ? null : day.last);
   final ex = TextEditingController(text: s?.exercise ?? last?.exercise ?? '');
@@ -451,7 +481,8 @@ Future<void> editSet(BuildContext context, SportSet? s, List<SportSet> all, Stri
       await repo.saveSet(
         id: s?.id,
         data: SportSetsCompanion(
-          date: Value(date), exercise: Value(ex.text.trim()), device: Value(nullIfEmpty(device.text)),
+          date: Value(date), state: s == null ? Value(zustand) : const Value.absent(),
+          exercise: Value(ex.text.trim()), device: Value(nullIfEmpty(device.text)),
           goal: Value(nullIfEmpty(goal.text)), variant: Value(nullIfEmpty(variant.text)), side: Value(nullIfEmpty(side.text)),
           setNo: Value(_int(setNo.text)), ord: Value(_int(ord.text)), kg: Value(_num(kg.text)), reps: Value(_int(reps.text)),
           art: Value(nullIfEmpty(art.text)), note: Value(nullIfEmpty(note.text)),
@@ -479,6 +510,12 @@ class _KraftTabState extends State<KraftTab> {
 
   void _set(SportFilter v) => setState(() => f = _kept = v);
 
+  Future<void> _pickDay(BuildContext context, {required bool plan}) async {
+    final d = await showDatePicker(
+        context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2060));
+    if (d != null && context.mounted) openKraftDay(context, isoDate(d), plan: plan);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -497,24 +534,19 @@ class _KraftTabState extends State<KraftTab> {
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
     return StreamBuilder<List<SportSet>>(
-      stream: repo.watchSets(),
+      stream: repo.watchSetsAll(),
       builder: (context, snap) {
         final sets = snap.data ?? const <SportSet>[];
         final days = strengthDays(sets, f);
+        final geplantTage = days.where((d) => d.all.any((x) => x.state == 'geplant')).length;
         final withEx = (f.exercise ?? '').trim().isNotEmpty;
         final hits = days.fold<int>(0, (a, d) => a + d.matching.length);
         return Scaffold(
           backgroundColor: Colors.transparent,
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () async {
-              final d = await showDatePicker(
-                  context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2060));
-              if (d != null && context.mounted) openKraftDay(context, isoDate(d));
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('Training'),
-            backgroundColor: AppColors.petrol,
-            foregroundColor: Colors.white,
+          floatingActionButton: PlanFabs(
+            label: 'Training',
+            onAdd: () => _pickDay(context, plan: false),
+            onPlan: () => _pickDay(context, plan: true),
           ),
           body: sets.isEmpty
               ? const EmptyNote('Noch kein Krafttraining. Mit „Training“ einen Tag anlegen oder aus Excel einlesen.')
@@ -527,10 +559,12 @@ class _KraftTabState extends State<KraftTab> {
                       ex.clear();
                       _set(const SportFilter());
                     },
-                    count: withEx
-                        ? 'Trainingstage mit „${f.exercise!.trim()}“: ${days.length} · Sätze dieser Übung: $hits'
-                        : 'Trainingstage: ${days.length}',
+                    count: (withEx
+                            ? 'Trainingstage mit „${f.exercise!.trim()}“: ${days.length - geplantTage} · Sätze dieser Übung: $hits'
+                            : 'Trainingstage: ${days.length - geplantTage}') +
+                        (geplantTage > 0 ? ' · $geplantTage geplant' : ''),
                     extra: [
+                      _ZustandFilter(f.state, (v) => _set(f.copyWith(state: () => v))),
                       SizedBox(width: 220, child: SuggestField(controller: ex, label: 'Übung', options: topValues(sets.map((e) => e.exercise)))),
                     ],
                   ),
@@ -552,11 +586,15 @@ class _KraftTabState extends State<KraftTab> {
                                             'Satz ${s.setNo ?? '–'}: ${fmtNum(s.kg, digits: 2)} kg × ${s.reps ?? '–'}'
                                     ].join('\n')
                                   : names;
+                              final tagZustand = list.any((x) => x.state == 'geplant')
+                                  ? 'geplant'
+                                  : (list.every((x) => x.state == 'ausgefallen') ? 'ausgefallen' : 'erledigt');
                               return Card(
+                                color: tagZustand == 'erledigt' ? null : Colors.black.withValues(alpha: 0.04),
                                 child: ListTile(
                                   onTap: () => openKraftDay(context, d.date),
-                                  title: Text(dateFmt.format(DateTime.parse(d.date))),
-                                  subtitle: Text('${list.length} Sätze · Volumen ${fmtNum(vol, digits: 0)} kg\n$detail'),
+                                  title: Row(children: [ZustandMarke(tagZustand), Expanded(child: Text(dateFmt.format(DateTime.parse(d.date))))]),
+                                  subtitle: Text('${list.length} Sätze · ${tagZustand == 'erledigt' ? 'Volumen' : 'Soll-Volumen'} ${fmtNum(vol, digits: 0)} kg\n$detail'),
                                   isThreeLine: true,
                                 ),
                               );
@@ -570,26 +608,33 @@ class _KraftTabState extends State<KraftTab> {
   }
 }
 
-void openKraftDay(BuildContext context, String date) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (c) => KraftDayPage(date: date)));
+void openKraftDay(BuildContext context, String date, {bool plan = false}) {
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (c) => KraftDayPage(date: date, plan: plan)));
 }
 
 class KraftDayPage extends StatelessWidget {
-  const KraftDayPage({super.key, required this.date});
+  const KraftDayPage({super.key, required this.date, this.plan = false});
   final String date;
+
+  /// Ein neuer, noch leerer Tag wird als Plan angelegt.
+  final bool plan;
 
   @override
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
     return StreamBuilder<List<SportSet>>(
-      stream: repo.watchSets(),
+      stream: repo.watchSetsAll(),
       builder: (context, snap) {
-        final all = snap.data ?? const <SportSet>[];
-        final day = all.where((s) => s.date == date).toList()
+        final every = snap.data ?? const <SportSet>[];
+        final all = [for (final s in every) if (s.state == 'erledigt') s]; // Vorbelegung und Bestwerte nur aus erledigten Sätzen
+        final day = every.where((s) => s.date == date).toList()
           ..sort((a, b) => ((a.ord ?? 0) * 1000 + (a.setNo ?? 0)).compareTo((b.ord ?? 0) * 1000 + (b.setNo ?? 0)));
+        final dayState = day.any((s) => s.state == 'geplant')
+            ? 'geplant'
+            : (day.isEmpty ? (plan ? 'geplant' : 'erledigt') : (day.every((s) => s.state == 'ausgefallen') ? 'ausgefallen' : 'erledigt'));
         final vol = day.fold<double>(0, (a, s) => a + (s.kg ?? 0) * (s.reps ?? 0));
         return Scaffold(
-          appBar: AppBar(title: Text('Krafttraining ${dateFmt.format(DateTime.parse(date))}'), actions: [
+          appBar: AppBar(title: Text('${dayState == 'geplant' ? 'Geplantes Krafttraining' : 'Krafttraining'} ${dateFmt.format(DateTime.parse(date))}'), actions: [
             if (day.isNotEmpty)
               IconButton(
                 tooltip: 'Als Vorlage speichern',
@@ -607,22 +652,47 @@ class KraftDayPage extends StatelessWidget {
               onPressed: () async {
                 final t = await pickTemplate(context, vorlageKraft);
                 if (t == null) return;
-                final n = await repo.applyKraftTemplate(date, t.data);
+                final n = await repo.applyKraftTemplate(date, t.data, state: dayState == 'ausgefallen' ? 'erledigt' : dayState);
                 if (context.mounted) toast(context, '$n Sätze aus „${t.title}“ angelegt, mit den zuletzt benutzten Gewichten.');
               },
             ),
           ]),
           floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => editSet(context, null, all, date, day: day),
+            onPressed: () => editSet(context, null, all, date, day: day, zustand: dayState == 'ausgefallen' ? 'erledigt' : dayState),
             icon: const Icon(Icons.add),
             label: const Text('Satz'),
             backgroundColor: AppColors.petrol,
             foregroundColor: Colors.white,
           ),
           body: ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 88), children: [
+            if (dayState != 'erledigt')
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [ZustandMarke(dayState), Expanded(child: Text(dayState == 'geplant' ? 'Dieser Tag ist nur geplant und zählt noch nicht.' : 'Dieser Tag ist ausgefallen und zählt nicht.', style: const TextStyle(fontWeight: FontWeight.w600)))]),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      if (day.isNotEmpty)
+                        FilledButton.icon(
+                          onPressed: () async {
+                            await repo.setSetsState(date, 'erledigt');
+                            if (context.mounted) toast(context, 'Als erledigt eingetragen. Gewichte und Wiederholungen bitte prüfen und anpassen.');
+                          },
+                          icon: const Icon(Icons.check),
+                          label: const Text('Als erledigt eintragen'),
+                        ),
+                      if (day.isNotEmpty && dayState == 'geplant')
+                        OutlinedButton(onPressed: () => repo.setSetsState(date, 'ausgefallen'), child: const Text('Ausgefallen')),
+                      if (dayState == 'ausgefallen')
+                        OutlinedButton(onPressed: () => repo.setSetsState(date, 'geplant'), child: const Text('Wieder planen')),
+                    ]),
+                  ]),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(8),
-              child: Text('${day.length} Sätze · Volumen ${fmtNum(vol, digits: 0)} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
+              child: Text('${day.length} Sätze · ${dayState == 'erledigt' ? 'Volumen' : 'Soll-Volumen'} ${fmtNum(vol, digits: 0)} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
             for (final s in day)
               Card(
