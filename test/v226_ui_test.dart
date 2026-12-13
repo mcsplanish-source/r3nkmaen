@@ -121,7 +121,7 @@ void main() {
     expect(find.text('Frei'), findsOneWidget);
     expect(find.textContaining('41 Jahre (geboren'), findsOneWidget);
     expect(find.textContaining('78,5 kg'), findsWidgets);
-    expect(find.textContaining('So wird gerechnet'), findsOneWidget);
+    expect(find.textContaining('So wird gerechnet'), findsWidgets); // Zonen und Belastung
     // Abweichung Labor gegen berechnet wird benannt
     expect(find.textContaining('laut Labor'), findsWidgets);
     await tester.scrollUntilVisible(find.textContaining('82,0 kg → 78,5 kg'), 400, scrollable: find.byType(Scrollable).first);

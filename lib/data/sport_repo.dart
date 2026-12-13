@@ -59,6 +59,16 @@ extension SportRepo on Repo {
     return id;
   }
 
+  /// Dauer, Durchschnittspuls und Anstrengung eines Krafttages: wird auf allen Sätzen des Tages gespeichert.
+  Future<void> setDayInfo(String date, {int? seconds, int? pulse, int? effort}) async {
+    final rows = await (db.select(db.sportSets)..where((t) => t.date.equals(date) & t.deleted.equals(false))).get();
+    final s = await stamp();
+    for (final r in rows) {
+      await (db.update(db.sportSets)..where((t) => t.id.equals(r.id))).write(SportSetsCompanion(
+          seconds: Value(seconds), pulseAvg: Value(pulse), effort: Value(effort), updatedAt: Value(s), updatedBy: Value(deviceId)));
+    }
+  }
+
   /// Zustand aller Sätze eines Tages setzen (Krafttraining planen, erledigt melden).
   Future<void> setSetsState(String date, String state) async {
     final rows = await (db.select(db.sportSets)..where((t) => t.date.equals(date) & t.deleted.equals(false))).get();

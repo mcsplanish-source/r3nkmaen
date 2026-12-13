@@ -269,6 +269,7 @@ class SportRuns extends Table with SyncColumns {
   TextColumn get shoes => text().nullable()();
   TextColumn get watch => text().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
+  IntColumn get effort => integer().nullable()(); // Anstrengung 1 bis 10 (ab 2.27)
 }
 
 /// Ein Kraftsatz (Blatt „Krafttraining“, jede Zeile ein Satz).
@@ -285,6 +286,10 @@ class SportSets extends Table with SyncColumns {
   IntColumn get reps => integer().nullable()();
   TextColumn get art => text().nullable()(); // Dropsatz, Supersatz …
   TextColumn get note => text().nullable()();
+  // Angaben zum ganzen Trainingstag (ab 2.27), auf allen Sätzen des Tages gleich gespeichert
+  IntColumn get seconds => integer().nullable()();
+  IntColumn get pulseAvg => integer().nullable()();
+  IntColumn get effort => integer().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
 }
 
@@ -301,6 +306,7 @@ class SportOther extends Table with SyncColumns {
   RealColumn get cost => real().nullable()();
   TextColumn get watch => text().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
+  IntColumn get effort => integer().nullable()(); // Anstrengung 1 bis 10 (ab 2.27)
 }
 
 /// Leistungswerte (Etappe 2.26): jede Messung ist eine eigene Zeile, nichts wird überschrieben.
@@ -431,7 +437,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 12;
+  static const currentSchema = 13;
 
   @override
   int get schemaVersion => currentSchema;
@@ -556,6 +562,22 @@ class AppDatabase extends _$AppDatabase {
         }
         await m.createTable(sportMetrics);
         await customStatement('CREATE INDEX IF NOT EXISTS idx_sportmetrics_kind ON sport_metrics (kind, date)');
+      }
+      if (from < 13) {
+        // Etappe 2.27: Anstrengung (1 bis 10) für die Belastungsrechnung bei Läufen und anderem Sport.
+        const neu = {
+          'sport_runs': ['effort'],
+          'sport_other': ['effort'],
+          'sport_sets': ['seconds', 'pulse_avg', 'effort'],
+        };
+        for (final e in neu.entries) {
+          final cols = await customSelect('PRAGMA table_info(${e.key})').get();
+          for (final c in e.value) {
+            if (!cols.any((r) => r.read<String>('name') == c)) {
+              await customStatement('ALTER TABLE ${e.key} ADD COLUMN $c INTEGER');
+            }
+          }
+        }
       }
       if (from < 6) {
         await m.createTable(workDays);

@@ -34,6 +34,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
   final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
   final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
   final weather = TextEditingController(text: r?.weather ?? '');
   final shoes = TextEditingController(text: r?.shoes ?? (all.isEmpty ? '' : all.first.shoes ?? ''));
   final watch = TextEditingController(text: r?.watch ?? (all.isEmpty ? '' : all.first.watch ?? ''));
@@ -61,6 +62,8 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
         Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
       ]),
       const SizedBox(height: 10),
+      TextBox(effort, 'Anstrengung 1–10 (ohne Puls für die Belastung)', number: true),
+      const SizedBox(height: 10),
       SuggestField(controller: shoes, label: 'Schuhe', options: topValues(all.map((e) => e.shoes))),
       const SizedBox(height: 10),
       TextBox(weather, 'Wetter'),
@@ -73,11 +76,13 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       final s = parseDur(dur.text);
       if (dt == null) return 'Bitte ein Datum wählen.';
       if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 0:54:45.';
+      final eff = _int(effort.text);
+      if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveRun(
         id: r?.id,
         data: SportRunsCompanion(
           date: Value(dt!), state: Value(st), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
-          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), weather: Value(nullIfEmpty(weather.text)),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), weather: Value(nullIfEmpty(weather.text)),
           shoes: Value(nullIfEmpty(shoes.text)), watch: Value(nullIfEmpty(watch.text)), note: Value(nullIfEmpty(note.text)),
         ),
       );
@@ -85,7 +90,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
     },
     delete: r == null ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
   );
-  for (final c in [kind, km, dur, hr, hrMax, weather, shoes, watch, note]) {
+  for (final c in [kind, km, dur, hr, hrMax, effort, weather, shoes, watch, note]) {
     c.dispose();
   }
 }
@@ -268,6 +273,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
   final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
   final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
   final weather = TextEditingController(text: r?.weather ?? '');
   final cost = TextEditingController(text: _txt(r?.cost));
   final note = TextEditingController(text: r?.note ?? '');
@@ -296,6 +302,8 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
         Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
       ]),
       const SizedBox(height: 10),
+      TextBox(effort, 'Anstrengung 1–10 (ohne Puls für die Belastung)', number: true),
+      const SizedBox(height: 10),
       Row(children: [
         Expanded(child: TextBox(cost, 'Kosten (€)', number: true)),
         const SizedBox(width: 10),
@@ -308,11 +316,13 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       final s = parseDur(dur.text);
       if (dt == null || sport.text.trim().isEmpty) return 'Bitte Datum und Sportart angeben.';
       if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 1:15:00.';
+      final eff = _int(effort.text);
+      if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveOtherSport(
         id: r?.id,
         data: SportOtherCompanion(
           date: Value(dt!), state: Value(st), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
-          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), cost: Value(_num(cost.text)),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), cost: Value(_num(cost.text)),
           weather: Value(nullIfEmpty(weather.text)), note: Value(nullIfEmpty(note.text)),
         ),
       );
@@ -320,7 +330,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
     },
     delete: r == null ? null : () => repo.softDelete(repo.db.sportOther, r.id),
   );
-  for (final c in [sport, km, dur, hr, hrMax, weather, cost, note]) {
+  for (final c in [sport, km, dur, hr, hrMax, effort, weather, cost, note]) {
     c.dispose();
   }
 }
@@ -690,6 +700,17 @@ class KraftDayPage extends StatelessWidget {
                   ]),
                 ),
               ),
+            if (day.isNotEmpty)
+              Card(
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(_tagesInfoText(day)),
+                  subtitle: const Text('Dauer, Anstrengung und Puls fließen in die Trainingsbelastung ein.'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => editKraftDayInfo(context, date, day),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text('${day.length} Sätze · ${dayState == 'erledigt' ? 'Volumen' : 'Soll-Volumen'} ${fmtNum(vol, digits: 0)} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -736,5 +757,59 @@ class KraftDayPage extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+
+int? _ersterWert(List<SportSet> day, int? Function(SportSet) f) {
+  for (final s in day) {
+    final v = f(s);
+    if (v != null) return v;
+  }
+  return null;
+}
+
+String _tagesInfoText(List<SportSet> day) {
+  final sec = _ersterWert(day, (s) => s.seconds);
+  final hr = _ersterWert(day, (s) => s.pulseAvg);
+  final eff = _ersterWert(day, (s) => s.effort);
+  if (sec == null && hr == null && eff == null) return 'Dauer des Trainings eintragen';
+  return [
+    'Dauer ${sec == null ? '–' : durText(sec)}',
+    if (eff != null) 'Anstrengung $eff',
+    if (hr != null) 'Ø HF $hr',
+  ].join(' · ');
+}
+
+/// Dauer, Anstrengung (1–10) und optional Durchschnittspuls für den ganzen Krafttag.
+Future<void> editKraftDayInfo(BuildContext context, String date, List<SportSet> day) async {
+  final repo = Services.of(context).repo;
+  final sec = _ersterWert(day, (s) => s.seconds);
+  final dur = TextEditingController(text: sec == null ? '' : durText(sec));
+  final eff = TextEditingController(text: _ersterWert(day, (s) => s.effort)?.toString() ?? '');
+  final hr = TextEditingController(text: _ersterWert(day, (s) => s.pulseAvg)?.toString() ?? '');
+  await showForm(
+    context,
+    'Dauer des Trainings',
+    (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextBox(dur, 'Dauer (h:mm:ss, z. B. 1:05:00)'),
+      const SizedBox(height: 10),
+      TextBox(eff, 'Anstrengung 1–10', number: true),
+      const SizedBox(height: 10),
+      TextBox(hr, 'Ø HF (optional)', number: true),
+    ]),
+    save: () async {
+      final s = parseDur(dur.text);
+      if (dur.text.trim().isNotEmpty && (s == null || s <= 0)) return 'Dauer bitte als h:mm:ss, z. B. 1:05:00.';
+      final e = _int(eff.text);
+      if (eff.text.trim().isNotEmpty && (e == null || e < 1 || e > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
+      final h = _int(hr.text);
+      if (hr.text.trim().isNotEmpty && (h == null || h < 30 || h > 230)) return 'Puls bitte als Zahl, z. B. 120.';
+      await repo.setDayInfo(date, seconds: s, pulse: h, effort: e);
+      return null;
+    },
+  );
+  for (final c in [dur, eff, hr]) {
+    c.dispose();
   }
 }
