@@ -11,6 +11,40 @@ const kUebersichtHeute = 'uebersicht_heute';
 const kUebersichtFinanzen = 'uebersicht_finanzen';
 const kUebersichtHinweise = 'uebersicht_hinweise';
 const kUebersichtSchnell = 'uebersicht_schnell';
+const kUebersichtReihenfolge = 'uebersicht_reihenfolge';
+
+/// Darstellung beider Widgets („Heute“ und „Übersicht“), ebenfalls nur auf diesem Gerät.
+const kWidgetSchrift = 'widget_schrift';
+const kWidgetFarbe = 'widget_farbe';
+
+/// Schriftgrößen der Widgets: Schlüssel und Anzeige.
+const widgetSchriften = {'klein': 'Klein', 'normal': 'Normal', 'gross': 'Groß', 'sehrgross': 'Sehr groß'};
+
+/// Hintergründe der Widgets: Schlüssel und Anzeige.
+const widgetFarben = {'petrol': 'Petrol (wie die App)', 'dunkel': 'Dunkel', 'hell': 'Hell', 'durchsichtig': 'Durchsichtig'};
+
+/// Teile der Übersicht, die sich verschieben lassen (die Schnellknöpfe bleiben immer unten).
+const uebersichtTeilNamen = {'heute': 'Heute', 'finanzen': 'Finanzen', 'hinweise': 'Hinweise'};
+const uebersichtStandardReihenfolge = ['heute', 'finanzen', 'hinweise'];
+
+/// Liest die gespeicherte Reihenfolge („hinweise,heute,finanzen“). Unbekanntes fällt weg, Fehlendes kommt hinten dazu.
+List<String> uebersichtReihenfolge(String? wert) {
+  final out = <String>[];
+  for (final t in (wert ?? '').split(',')) {
+    final k = t.trim();
+    if (uebersichtTeilNamen.containsKey(k) && !out.contains(k)) out.add(k);
+  }
+  for (final k in uebersichtStandardReihenfolge) {
+    if (!out.contains(k)) out.add(k);
+  }
+  return out;
+}
+
+/// Darstellung der Widgets, wie sie ans Handy geht. Unbekannte Werte gelten als Vorgabe.
+Map<String, String> widgetFormat({String? schrift, String? farbe}) => {
+      'schrift': widgetSchriften.containsKey(schrift) ? schrift! : 'normal',
+      'farbe': widgetFarben.containsKey(farbe) ? farbe! : 'petrol',
+    };
 
 /// Welche Teile das Übersichts-Widget zeigt.
 class UebersichtTeile {
@@ -26,14 +60,21 @@ class UebersichtTeile {
       );
 }
 
-/// Zeilen für „Finanzen“ im Widget: Einnahmen, Ausgaben und Überschuss des laufenden Monats.
+/// Betrag im Widget hervorheben: fett, grün (`p`), rot (`m`) oder nur fett (`n`).
+/// Das Handy wandelt «p:…» in fette, farbige Schrift um und entfernt die Zeichen.
+String widgetBetrag(String text, {required int vorzeichen}) => '«${vorzeichen > 0 ? 'p' : (vorzeichen < 0 ? 'm' : 'n')}:$text»';
+
+/// Zeilen für „Finanzen“ im Widget: Einnahmen (grün), Ausgaben (rot) und Überschuss (grün im Plus, rot im Minus).
 List<String> widgetFinanzen(Iterable<Booking> buchungen, DateTime heute) {
   final alle = buchungen.toList();
   if (alle.isEmpty) return const [];
   final s = summarize(alle, FinFilter(year: heute.year, month: heute.month), heute);
+  final ein = widgetBetrag(fmtEur(s.income), vorzeichen: s.income > 0 ? 1 : 0);
+  final aus = widgetBetrag(fmtEur(s.expenses), vorzeichen: s.expenses > 0 ? -1 : 0);
+  final ueber = widgetBetrag(fmtEur(s.surplus, sign: true), vorzeichen: (s.surplus * 100).round().sign);
   return [
-    '${monthNames[heute.month - 1]}: Einnahmen ${fmtEur(s.income)}',
-    'Ausgaben ${fmtEur(s.expenses)} · Überschuss ${fmtEur(s.surplus, sign: true)}',
+    '${monthNames[heute.month - 1]}: Einnahmen $ein',
+    'Ausgaben $aus · Überschuss $ueber',
   ];
 }
 
@@ -60,18 +101,25 @@ List<String> widgetHinweise(Iterable<Task> tasks, Iterable<Vehicle> fahrzeuge, D
   return out;
 }
 
-/// Was an das Widget geht: je Teil eine Liste Zeilen (nur eingeschaltete Teile) und ob Schnellknöpfe erscheinen.
+/// Was an das Widget geht: die eingeschalteten Teile in der gewählten Reihenfolge
+/// (als Liste, damit die Reihenfolge auf dem Weg zum Handy erhalten bleibt) und ob Schnellknöpfe erscheinen.
 Map<String, Object?> uebersichtPayload({
   required UebersichtTeile teile,
   required List<String> heute,
   required List<String> finanzen,
   required List<String> hinweise,
-}) =>
-    {
-      'abschnitte': {
-        if (teile.heute) 'Heute': heute,
-        if (teile.finanzen && finanzen.isNotEmpty) 'Finanzen': finanzen,
-        if (teile.hinweise && hinweise.isNotEmpty) 'Hinweise': hinweise,
-      },
-      'schnell': teile.schnell,
-    };
+  List<String> reihenfolge = uebersichtStandardReihenfolge,
+}) {
+  final inhalt = {
+    'heute': teile.heute ? heute : null,
+    'finanzen': teile.finanzen && finanzen.isNotEmpty ? finanzen : null,
+    'hinweise': teile.hinweise && hinweise.isNotEmpty ? hinweise : null,
+  };
+  return {
+    'teile': [
+      for (final k in uebersichtReihenfolge(reihenfolge.join(',')))
+        if (inhalt[k] != null) {'titel': uebersichtTeilNamen[k], 'zeilen': inhalt[k]},
+    ],
+    'schnell': teile.schnell,
+  };
+}

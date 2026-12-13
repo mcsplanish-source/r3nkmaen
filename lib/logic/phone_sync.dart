@@ -55,7 +55,8 @@ class PhoneSync {
     Map<String, Object?>? uebers;
     if (uebersicht) {
       final einst = <String, String?>{
-        for (final k in [kUebersichtHeute, kUebersichtFinanzen, kUebersichtHinweise, kUebersichtSchnell]) k: await repo.localValue(k),
+        for (final k in [kUebersichtHeute, kUebersichtFinanzen, kUebersichtHinweise, kUebersichtSchnell, kUebersichtReihenfolge])
+          k: await repo.localValue(k),
       };
       final tl = UebersichtTeile.aus((k) => einst[k]);
       final heute = DateTime(t.year, t.month, t.day);
@@ -65,8 +66,10 @@ class PhoneSync {
         heute: tage?[Day.fromDateTime(t).toIso()] ?? const [],
         finanzen: tl.finanzen ? widgetFinanzen(buchungen, heute) : const [],
         hinweise: tl.hinweise ? widgetHinweise(tasks, fahrzeuge, heute) : const [],
+        reihenfolge: uebersichtReihenfolge(einst[kUebersichtReihenfolge]),
       );
     }
-    await bridge.sync(reminders: reminders, widget: widget ? tage : null, overview: uebers);
+    final format = widgetFormat(schrift: await repo.localValue(kWidgetSchrift), farbe: await repo.localValue(kWidgetFarbe));
+    await bridge.sync(reminders: reminders, widget: widget ? tage : null, overview: uebers, format: format);
   }
 }

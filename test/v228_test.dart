@@ -17,12 +17,17 @@ class _Bridge extends PhoneBridge {
   @override
   bool get available => true;
   @override
-  Future<void> sync({List<dynamic>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) async {
+  Future<void> sync({List<dynamic>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format}) async {
     calls++;
     this.widget = widget;
     this.overview = overview;
   }
 }
+
+/// Teile der Nutzlast als Titel → Zeilen, in der Reihenfolge des Widgets.
+Map<String, List> _abschnitte(Map<String, Object?> p) => {
+      for (final t in p['teile'] as List) (t as Map)['titel'] as String: t['zeilen'] as List,
+    };
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -46,7 +51,7 @@ void main() {
       finanzen: const ['Juni: Einnahmen 1 €'],
       hinweise: const [],
     );
-    expect((p['abschnitte'] as Map).keys, ['Heute']);
+    expect(_abschnitte(p).keys, ['Heute']);
     expect(p['schnell'], false);
   });
 
@@ -65,7 +70,7 @@ void main() {
 
     await repo.setLocalValue(kUebersicht, '1');
     await sync.run(now: jetzt);
-    final a = bridge.overview!['abschnitte'] as Map;
+    final a = _abschnitte(bridge.overview!);
     expect(a.keys, containsAll(['Heute', 'Hinweise']));
     expect(a.containsKey('Finanzen'), isFalse);
     expect((a['Hinweise'] as List).single, 'Überfällig: Steuer');
@@ -73,14 +78,14 @@ void main() {
 
     await repo.setLocalValue(kUebersichtFinanzen, '1');
     await sync.run(now: jetzt);
-    final f = (bridge.overview!['abschnitte'] as Map)['Finanzen'] as List;
+    final f = (_abschnitte(bridge.overview!))['Finanzen'] as List;
     expect(f.first, startsWith('Juni: Einnahmen'));
     expect(f.join(' '), contains('2.000'));
 
     await repo.setLocalValue(kUebersichtHinweise, '0');
     await repo.setLocalValue(kUebersichtSchnell, '0');
     await sync.run(now: jetzt);
-    expect((bridge.overview!['abschnitte'] as Map).containsKey('Hinweise'), isFalse);
+    expect((_abschnitte(bridge.overview!)).containsKey('Hinweise'), isFalse);
     expect(bridge.overview!['schnell'], false);
     await db.close();
   });
