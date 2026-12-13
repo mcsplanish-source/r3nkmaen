@@ -253,7 +253,7 @@ void main() {
       await repo.saveWorkDay('2027-01-05', change: 'Urlaub');
       await repo.setSetting('test', 'x');
       await downgradeTo10(db);
-      final tables = SyncService.tableLabels.keys.where((t) => t != 'appointments' && t != 'cal_categories').toList();
+      final tables = SyncService.tableLabels.keys.where((t) => t != 'appointments' && t != 'cal_categories' && t != 'sport_metrics').toList();
       final before = await rowCounts(db, tables);
       await db.close();
 
@@ -273,7 +273,7 @@ void main() {
       await repo.saveTermin(Termin(id: '', title: 'Neu', start: DateTime(2027, 1, 8, 10), end: DateTime(2027, 1, 8, 11)));
       expect((await repo.termine()).single.title, 'Neu');
       await db.close();
-      expect(BackupService.schemaOf(file), 11);
+      expect(BackupService.schemaOf(file), AppDatabase.currentSchema);
 
       // Nach dem Update: keine weitere Sicherung
       expect(await BackupService.beforeSchemaUpgrade(file, target: AppDatabase.currentSchema), isNull);

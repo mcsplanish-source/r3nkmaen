@@ -2,7 +2,7 @@ import '../data/db.dart';
 
 /// Filter für die Sportlisten (seit 2.12.0): Jahr, Monat und je Bereich weitere Felder.
 class SportFilter {
-  const SportFilter({this.year, this.month, this.kind, this.kmFrom, this.kmTo, this.exercise});
+  const SportFilter({this.year, this.month, this.kind, this.kmFrom, this.kmTo, this.exercise, this.state});
 
   final int? year;
   final int? month; // 1–12
@@ -10,9 +10,10 @@ class SportFilter {
   final double? kmFrom; // Laufen: Strecke von (einschließlich)
   final double? kmTo; // Laufen: Strecke bis (einschließlich)
   final String? exercise; // Krafttraining: Übung (Teil des Namens genügt)
+  final String? state; // erledigt, geplant, ausgefallen (null = alle)
 
   bool get isEmpty =>
-      year == null && month == null && kind == null && kmFrom == null && kmTo == null && (exercise ?? '').trim().isEmpty;
+      year == null && month == null && kind == null && kmFrom == null && kmTo == null && state == null && (exercise ?? '').trim().isEmpty;
 
   SportFilter copyWith({
     int? Function()? year,
@@ -21,6 +22,7 @@ class SportFilter {
     double? Function()? kmFrom,
     double? Function()? kmTo,
     String? Function()? exercise,
+    String? Function()? state,
   }) =>
       SportFilter(
         year: year == null ? this.year : year(),
@@ -29,6 +31,7 @@ class SportFilter {
         kmFrom: kmFrom == null ? this.kmFrom : kmFrom(),
         kmTo: kmTo == null ? this.kmTo : kmTo(),
         exercise: exercise == null ? this.exercise : exercise(),
+        state: state == null ? this.state : state(),
       );
 
   /// Datum JJJJ-MM-TT im gewählten Jahr/Monat?
@@ -43,13 +46,14 @@ class SportFilter {
 
   bool run(SportRun r) {
     if (!dateOk(r.date)) return false;
+    if (state != null && r.state != state) return false;
     if (kind != null && (r.kind ?? '').trim().toLowerCase() != kind!.trim().toLowerCase()) return false;
     if (kmFrom != null && (r.km == null || r.km! < kmFrom! - 1e-9)) return false;
     if (kmTo != null && (r.km == null || r.km! > kmTo! + 1e-9)) return false;
     return true;
   }
 
-  bool other(SportOtherData r) => dateOk(r.date);
+  bool other(SportOtherData r) => dateOk(r.date) && (state == null || r.state == state);
 
   /// Passt der Satz zur eingegebenen Übung (Groß-/Kleinschreibung egal, Teil genügt)?
   bool exerciseOk(SportSet s) {
@@ -64,7 +68,7 @@ class SportFilter {
 List<StrengthDay> strengthDays(Iterable<SportSet> sets, SportFilter f) {
   final byDay = <String, List<SportSet>>{};
   for (final s in sets) {
-    if (s.deleted || !f.dateOk(s.date)) continue;
+    if (s.deleted || !f.dateOk(s.date) || (f.state != null && s.state != f.state)) continue;
     byDay.putIfAbsent(s.date, () => []).add(s);
   }
   final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));

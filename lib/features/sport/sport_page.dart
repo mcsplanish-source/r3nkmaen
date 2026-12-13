@@ -7,6 +7,7 @@ import '../../import/sport_import.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'leistungen_page.dart';
 import 'sport_lists.dart';
 import 'sport_overview.dart';
 
@@ -17,7 +18,7 @@ class SportPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Column(
         children: [
           Material(
@@ -27,6 +28,7 @@ class SportPage extends StatelessWidget {
               tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(text: 'Übersicht'),
+                Tab(text: 'Leistungen'),
                 Tab(text: 'Laufen'),
                 Tab(text: 'Kraft'),
                 Tab(text: 'Anderer Sport'),
@@ -37,7 +39,7 @@ class SportPage extends StatelessWidget {
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [SportOverviewTab(), RunsTab(), KraftTab(), OtherSportTab(), SportImportPage()],
+              children: [SportOverviewTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab(), SportImportPage()],
             ),
           ),
         ],

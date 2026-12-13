@@ -35,7 +35,7 @@ extension VorlagenRepo on Repo {
   /// Das zuletzt benutzte Gewicht einer Übung (an diesem Gerät, sonst ohne Geräteangabe).
   Future<double?> lastKgOf(String exercise, String? device) async {
     final rows = await (db.select(db.sportSets)
-          ..where((t) => t.deleted.equals(false) & t.exercise.equals(exercise) & t.kg.isNotNull())
+          ..where((t) => t.deleted.equals(false) & t.state.equals('erledigt') & t.exercise.equals(exercise) & t.kg.isNotNull())
           ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.ord), (t) => OrderingTerm.desc(t.setNo)]))
         .get();
     if (rows.isEmpty) return null;
@@ -45,7 +45,7 @@ extension VorlagenRepo on Repo {
 
   /// Legt aus der Vorlage die Sätze für [date] an, mit den zuletzt benutzten Gewichten.
   /// Gibt die Zahl der angelegten Sätze zurück.
-  Future<int> applyKraftTemplate(String date, String data) async {
+  Future<int> applyKraftTemplate(String date, String data, {String state = 'erledigt'}) async {
     final sets = ((jsonDecode(data) as Map)['sets'] as List?) ?? const [];
     final existing = await (db.select(db.sportSets)..where((t) => t.deleted.equals(false) & t.date.equals(date))).get();
     final offset = existing.fold<int>(0, (m, s) => (s.ord ?? 0) > m ? (s.ord ?? 0) : m);
@@ -59,6 +59,7 @@ extension VorlagenRepo on Repo {
       await saveSet(
           data: SportSetsCompanion(
         date: Value(date),
+        state: Value(state),
         ord: Value(((s['ord'] as int?) ?? 1) + offset),
         exercise: Value(ex),
         device: Value(dev),

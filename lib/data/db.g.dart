@@ -14236,6 +14236,16 @@ class $SportRunsTable extends SportRuns
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('erledigt'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -14254,6 +14264,7 @@ class $SportRunsTable extends SportRuns
     weather,
     shoes,
     watch,
+    state,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -14367,6 +14378,12 @@ class $SportRunsTable extends SportRuns
         watch.isAcceptableOrUnknown(data['watch']!, _watchMeta),
       );
     }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
     return context;
   }
 
@@ -14440,6 +14457,10 @@ class $SportRunsTable extends SportRuns
         DriftSqlType.string,
         data['${effectivePrefix}watch'],
       ),
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
     );
   }
 
@@ -14466,6 +14487,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
   final String? weather;
   final String? shoes;
   final String? watch;
+  final String state;
   const SportRun({
     required this.id,
     required this.updatedAt,
@@ -14483,6 +14505,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
     this.weather,
     this.shoes,
     this.watch,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14523,6 +14546,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
     if (!nullToAbsent || watch != null) {
       map['watch'] = Variable<String>(watch);
     }
+    map['state'] = Variable<String>(state);
     return map;
   }
 
@@ -14558,6 +14582,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
       watch: watch == null && nullToAbsent
           ? const Value.absent()
           : Value(watch),
+      state: Value(state),
     );
   }
 
@@ -14583,6 +14608,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
       weather: serializer.fromJson<String?>(json['weather']),
       shoes: serializer.fromJson<String?>(json['shoes']),
       watch: serializer.fromJson<String?>(json['watch']),
+      state: serializer.fromJson<String>(json['state']),
     );
   }
   @override
@@ -14605,6 +14631,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
       'weather': serializer.toJson<String?>(weather),
       'shoes': serializer.toJson<String?>(shoes),
       'watch': serializer.toJson<String?>(watch),
+      'state': serializer.toJson<String>(state),
     };
   }
 
@@ -14625,6 +14652,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
     Value<String?> weather = const Value.absent(),
     Value<String?> shoes = const Value.absent(),
     Value<String?> watch = const Value.absent(),
+    String? state,
   }) => SportRun(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -14642,6 +14670,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
     weather: weather.present ? weather.value : this.weather,
     shoes: shoes.present ? shoes.value : this.shoes,
     watch: watch.present ? watch.value : this.watch,
+    state: state ?? this.state,
   );
   SportRun copyWithCompanion(SportRunsCompanion data) {
     return SportRun(
@@ -14661,6 +14690,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
       weather: data.weather.present ? data.weather.value : this.weather,
       shoes: data.shoes.present ? data.shoes.value : this.shoes,
       watch: data.watch.present ? data.watch.value : this.watch,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -14682,7 +14712,8 @@ class SportRun extends DataClass implements Insertable<SportRun> {
           ..write('note: $note, ')
           ..write('weather: $weather, ')
           ..write('shoes: $shoes, ')
-          ..write('watch: $watch')
+          ..write('watch: $watch, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -14705,6 +14736,7 @@ class SportRun extends DataClass implements Insertable<SportRun> {
     weather,
     shoes,
     watch,
+    state,
   );
   @override
   bool operator ==(Object other) =>
@@ -14725,7 +14757,8 @@ class SportRun extends DataClass implements Insertable<SportRun> {
           other.note == this.note &&
           other.weather == this.weather &&
           other.shoes == this.shoes &&
-          other.watch == this.watch);
+          other.watch == this.watch &&
+          other.state == this.state);
 }
 
 class SportRunsCompanion extends UpdateCompanion<SportRun> {
@@ -14745,6 +14778,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
   final Value<String?> weather;
   final Value<String?> shoes;
   final Value<String?> watch;
+  final Value<String> state;
   final Value<int> rowid;
   const SportRunsCompanion({
     this.id = const Value.absent(),
@@ -14763,6 +14797,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
     this.weather = const Value.absent(),
     this.shoes = const Value.absent(),
     this.watch = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SportRunsCompanion.insert({
@@ -14782,6 +14817,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
     this.weather = const Value.absent(),
     this.shoes = const Value.absent(),
     this.watch = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -14805,6 +14841,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
     Expression<String>? weather,
     Expression<String>? shoes,
     Expression<String>? watch,
+    Expression<String>? state,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14824,6 +14861,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
       if (weather != null) 'weather': weather,
       if (shoes != null) 'shoes': shoes,
       if (watch != null) 'watch': watch,
+      if (state != null) 'state': state,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14845,6 +14883,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
     Value<String?>? weather,
     Value<String?>? shoes,
     Value<String?>? watch,
+    Value<String>? state,
     Value<int>? rowid,
   }) {
     return SportRunsCompanion(
@@ -14864,6 +14903,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
       weather: weather ?? this.weather,
       shoes: shoes ?? this.shoes,
       watch: watch ?? this.watch,
+      state: state ?? this.state,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14919,6 +14959,9 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
     if (watch.present) {
       map['watch'] = Variable<String>(watch.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14944,6 +14987,7 @@ class SportRunsCompanion extends UpdateCompanion<SportRun> {
           ..write('weather: $weather, ')
           ..write('shoes: $shoes, ')
           ..write('watch: $watch, ')
+          ..write('state: $state, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15134,6 +15178,16 @@ class $SportSetsTable extends SportSets
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('erledigt'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -15154,6 +15208,7 @@ class $SportSetsTable extends SportSets
     reps,
     art,
     note,
+    state,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15281,6 +15336,12 @@ class $SportSetsTable extends SportSets
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
     return context;
   }
 
@@ -15362,6 +15423,10 @@ class $SportSetsTable extends SportSets
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
     );
   }
 
@@ -15390,6 +15455,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
   final int? reps;
   final String? art;
   final String? note;
+  final String state;
   const SportSet({
     required this.id,
     required this.updatedAt,
@@ -15409,6 +15475,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     this.reps,
     this.art,
     this.note,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15453,6 +15520,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    map['state'] = Variable<String>(state);
     return map;
   }
 
@@ -15484,6 +15552,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: reps == null && nullToAbsent ? const Value.absent() : Value(reps),
       art: art == null && nullToAbsent ? const Value.absent() : Value(art),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      state: Value(state),
     );
   }
 
@@ -15511,6 +15580,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: serializer.fromJson<int?>(json['reps']),
       art: serializer.fromJson<String?>(json['art']),
       note: serializer.fromJson<String?>(json['note']),
+      state: serializer.fromJson<String>(json['state']),
     );
   }
   @override
@@ -15535,6 +15605,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       'reps': serializer.toJson<int?>(reps),
       'art': serializer.toJson<String?>(art),
       'note': serializer.toJson<String?>(note),
+      'state': serializer.toJson<String>(state),
     };
   }
 
@@ -15557,6 +15628,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     Value<int?> reps = const Value.absent(),
     Value<String?> art = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    String? state,
   }) => SportSet(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -15576,6 +15648,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     reps: reps.present ? reps.value : this.reps,
     art: art.present ? art.value : this.art,
     note: note.present ? note.value : this.note,
+    state: state ?? this.state,
   );
   SportSet copyWithCompanion(SportSetsCompanion data) {
     return SportSet(
@@ -15597,6 +15670,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: data.reps.present ? data.reps.value : this.reps,
       art: data.art.present ? data.art.value : this.art,
       note: data.note.present ? data.note.value : this.note,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -15620,7 +15694,8 @@ class SportSet extends DataClass implements Insertable<SportSet> {
           ..write('kg: $kg, ')
           ..write('reps: $reps, ')
           ..write('art: $art, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -15645,6 +15720,7 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     reps,
     art,
     note,
+    state,
   );
   @override
   bool operator ==(Object other) =>
@@ -15667,7 +15743,8 @@ class SportSet extends DataClass implements Insertable<SportSet> {
           other.kg == this.kg &&
           other.reps == this.reps &&
           other.art == this.art &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.state == this.state);
 }
 
 class SportSetsCompanion extends UpdateCompanion<SportSet> {
@@ -15689,6 +15766,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
   final Value<int?> reps;
   final Value<String?> art;
   final Value<String?> note;
+  final Value<String> state;
   final Value<int> rowid;
   const SportSetsCompanion({
     this.id = const Value.absent(),
@@ -15709,6 +15787,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     this.reps = const Value.absent(),
     this.art = const Value.absent(),
     this.note = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SportSetsCompanion.insert({
@@ -15730,6 +15809,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     this.reps = const Value.absent(),
     this.art = const Value.absent(),
     this.note = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -15756,6 +15836,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     Expression<int>? reps,
     Expression<String>? art,
     Expression<String>? note,
+    Expression<String>? state,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15777,6 +15858,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
       if (reps != null) 'reps': reps,
       if (art != null) 'art': art,
       if (note != null) 'note': note,
+      if (state != null) 'state': state,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15800,6 +15882,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     Value<int?>? reps,
     Value<String?>? art,
     Value<String?>? note,
+    Value<String>? state,
     Value<int>? rowid,
   }) {
     return SportSetsCompanion(
@@ -15821,6 +15904,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
       reps: reps ?? this.reps,
       art: art ?? this.art,
       note: note ?? this.note,
+      state: state ?? this.state,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15882,6 +15966,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15909,6 +15996,7 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
           ..write('reps: $reps, ')
           ..write('art: $art, ')
           ..write('note: $note, ')
+          ..write('state: $state, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -16085,6 +16173,16 @@ class $SportOtherTable extends SportOther
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('erledigt'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -16103,6 +16201,7 @@ class $SportOtherTable extends SportOther
     weather,
     cost,
     watch,
+    state,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -16218,6 +16317,12 @@ class $SportOtherTable extends SportOther
         watch.isAcceptableOrUnknown(data['watch']!, _watchMeta),
       );
     }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
     return context;
   }
 
@@ -16291,6 +16396,10 @@ class $SportOtherTable extends SportOther
         DriftSqlType.string,
         data['${effectivePrefix}watch'],
       ),
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
     );
   }
 
@@ -16317,6 +16426,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
   final String? weather;
   final double? cost;
   final String? watch;
+  final String state;
   const SportOtherData({
     required this.id,
     required this.updatedAt,
@@ -16334,6 +16444,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
     this.weather,
     this.cost,
     this.watch,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -16372,6 +16483,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
     if (!nullToAbsent || watch != null) {
       map['watch'] = Variable<String>(watch);
     }
+    map['state'] = Variable<String>(state);
     return map;
   }
 
@@ -16405,6 +16517,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
       watch: watch == null && nullToAbsent
           ? const Value.absent()
           : Value(watch),
+      state: Value(state),
     );
   }
 
@@ -16430,6 +16543,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
       weather: serializer.fromJson<String?>(json['weather']),
       cost: serializer.fromJson<double?>(json['cost']),
       watch: serializer.fromJson<String?>(json['watch']),
+      state: serializer.fromJson<String>(json['state']),
     );
   }
   @override
@@ -16452,6 +16566,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
       'weather': serializer.toJson<String?>(weather),
       'cost': serializer.toJson<double?>(cost),
       'watch': serializer.toJson<String?>(watch),
+      'state': serializer.toJson<String>(state),
     };
   }
 
@@ -16472,6 +16587,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
     Value<String?> weather = const Value.absent(),
     Value<double?> cost = const Value.absent(),
     Value<String?> watch = const Value.absent(),
+    String? state,
   }) => SportOtherData(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -16489,6 +16605,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
     weather: weather.present ? weather.value : this.weather,
     cost: cost.present ? cost.value : this.cost,
     watch: watch.present ? watch.value : this.watch,
+    state: state ?? this.state,
   );
   SportOtherData copyWithCompanion(SportOtherCompanion data) {
     return SportOtherData(
@@ -16508,6 +16625,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
       weather: data.weather.present ? data.weather.value : this.weather,
       cost: data.cost.present ? data.cost.value : this.cost,
       watch: data.watch.present ? data.watch.value : this.watch,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -16529,7 +16647,8 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
           ..write('note: $note, ')
           ..write('weather: $weather, ')
           ..write('cost: $cost, ')
-          ..write('watch: $watch')
+          ..write('watch: $watch, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -16552,6 +16671,7 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
     weather,
     cost,
     watch,
+    state,
   );
   @override
   bool operator ==(Object other) =>
@@ -16572,7 +16692,8 @@ class SportOtherData extends DataClass implements Insertable<SportOtherData> {
           other.note == this.note &&
           other.weather == this.weather &&
           other.cost == this.cost &&
-          other.watch == this.watch);
+          other.watch == this.watch &&
+          other.state == this.state);
 }
 
 class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
@@ -16592,6 +16713,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
   final Value<String?> weather;
   final Value<double?> cost;
   final Value<String?> watch;
+  final Value<String> state;
   final Value<int> rowid;
   const SportOtherCompanion({
     this.id = const Value.absent(),
@@ -16610,6 +16732,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
     this.weather = const Value.absent(),
     this.cost = const Value.absent(),
     this.watch = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SportOtherCompanion.insert({
@@ -16629,6 +16752,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
     this.weather = const Value.absent(),
     this.cost = const Value.absent(),
     this.watch = const Value.absent(),
+    this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -16653,6 +16777,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
     Expression<String>? weather,
     Expression<double>? cost,
     Expression<String>? watch,
+    Expression<String>? state,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -16672,6 +16797,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
       if (weather != null) 'weather': weather,
       if (cost != null) 'cost': cost,
       if (watch != null) 'watch': watch,
+      if (state != null) 'state': state,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -16693,6 +16819,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
     Value<String?>? weather,
     Value<double?>? cost,
     Value<String?>? watch,
+    Value<String>? state,
     Value<int>? rowid,
   }) {
     return SportOtherCompanion(
@@ -16712,6 +16839,7 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
       weather: weather ?? this.weather,
       cost: cost ?? this.cost,
       watch: watch ?? this.watch,
+      state: state ?? this.state,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -16767,6 +16895,9 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
     if (watch.present) {
       map['watch'] = Variable<String>(watch.value);
     }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -16792,6 +16923,698 @@ class SportOtherCompanion extends UpdateCompanion<SportOtherData> {
           ..write('weather: $weather, ')
           ..write('cost: $cost, ')
           ..write('watch: $watch, ')
+          ..write('state: $state, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SportMetricsTable extends SportMetrics
+    with TableInfo<$SportMetricsTable, SportMetric> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SportMetricsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<String> updatedBy = GeneratedColumn<String>(
+    'updated_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Eigene'),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _extraMeta = const VerificationMeta('extra');
+  @override
+  late final GeneratedColumn<String> extra = GeneratedColumn<String>(
+    'extra',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    updatedBy,
+    deleted,
+    createdAt,
+    origin,
+    date,
+    kind,
+    value,
+    source,
+    note,
+    extra,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sport_metrics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SportMetric> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('extra')) {
+      context.handle(
+        _extraMeta,
+        extra.isAcceptableOrUnknown(data['extra']!, _extraMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SportMetric map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SportMetric(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}value'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      extra: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extra'],
+      ),
+    );
+  }
+
+  @override
+  $SportMetricsTable createAlias(String alias) {
+    return $SportMetricsTable(attachedDatabase, alias);
+  }
+}
+
+class SportMetric extends DataClass implements Insertable<SportMetric> {
+  final String id;
+  final int updatedAt;
+  final String updatedBy;
+  final bool deleted;
+  final int createdAt;
+  final String? origin;
+  final String date;
+  final String kind;
+  final double? value;
+  final String source;
+  final String? note;
+  final String? extra;
+  const SportMetric({
+    required this.id,
+    required this.updatedAt,
+    required this.updatedBy,
+    required this.deleted,
+    required this.createdAt,
+    this.origin,
+    required this.date,
+    required this.kind,
+    this.value,
+    required this.source,
+    this.note,
+    this.extra,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['updated_by'] = Variable<String>(updatedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || origin != null) {
+      map['origin'] = Variable<String>(origin);
+    }
+    map['date'] = Variable<String>(date);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<double>(value);
+    }
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || extra != null) {
+      map['extra'] = Variable<String>(extra);
+    }
+    return map;
+  }
+
+  SportMetricsCompanion toCompanion(bool nullToAbsent) {
+    return SportMetricsCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      updatedBy: Value(updatedBy),
+      deleted: Value(deleted),
+      createdAt: Value(createdAt),
+      origin: origin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origin),
+      date: Value(date),
+      kind: Value(kind),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
+      source: Value(source),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      extra: extra == null && nullToAbsent
+          ? const Value.absent()
+          : Value(extra),
+    );
+  }
+
+  factory SportMetric.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SportMetric(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      updatedBy: serializer.fromJson<String>(json['updatedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      origin: serializer.fromJson<String?>(json['origin']),
+      date: serializer.fromJson<String>(json['date']),
+      kind: serializer.fromJson<String>(json['kind']),
+      value: serializer.fromJson<double?>(json['value']),
+      source: serializer.fromJson<String>(json['source']),
+      note: serializer.fromJson<String?>(json['note']),
+      extra: serializer.fromJson<String?>(json['extra']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'updatedBy': serializer.toJson<String>(updatedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'origin': serializer.toJson<String?>(origin),
+      'date': serializer.toJson<String>(date),
+      'kind': serializer.toJson<String>(kind),
+      'value': serializer.toJson<double?>(value),
+      'source': serializer.toJson<String>(source),
+      'note': serializer.toJson<String?>(note),
+      'extra': serializer.toJson<String?>(extra),
+    };
+  }
+
+  SportMetric copyWith({
+    String? id,
+    int? updatedAt,
+    String? updatedBy,
+    bool? deleted,
+    int? createdAt,
+    Value<String?> origin = const Value.absent(),
+    String? date,
+    String? kind,
+    Value<double?> value = const Value.absent(),
+    String? source,
+    Value<String?> note = const Value.absent(),
+    Value<String?> extra = const Value.absent(),
+  }) => SportMetric(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    updatedBy: updatedBy ?? this.updatedBy,
+    deleted: deleted ?? this.deleted,
+    createdAt: createdAt ?? this.createdAt,
+    origin: origin.present ? origin.value : this.origin,
+    date: date ?? this.date,
+    kind: kind ?? this.kind,
+    value: value.present ? value.value : this.value,
+    source: source ?? this.source,
+    note: note.present ? note.value : this.note,
+    extra: extra.present ? extra.value : this.extra,
+  );
+  SportMetric copyWithCompanion(SportMetricsCompanion data) {
+    return SportMetric(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      date: data.date.present ? data.date.value : this.date,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      value: data.value.present ? data.value.value : this.value,
+      source: data.source.present ? data.source.value : this.source,
+      note: data.note.present ? data.note.value : this.note,
+      extra: data.extra.present ? data.extra.value : this.extra,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SportMetric(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('origin: $origin, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('source: $source, ')
+          ..write('note: $note, ')
+          ..write('extra: $extra')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    updatedAt,
+    updatedBy,
+    deleted,
+    createdAt,
+    origin,
+    date,
+    kind,
+    value,
+    source,
+    note,
+    extra,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SportMetric &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.updatedBy == this.updatedBy &&
+          other.deleted == this.deleted &&
+          other.createdAt == this.createdAt &&
+          other.origin == this.origin &&
+          other.date == this.date &&
+          other.kind == this.kind &&
+          other.value == this.value &&
+          other.source == this.source &&
+          other.note == this.note &&
+          other.extra == this.extra);
+}
+
+class SportMetricsCompanion extends UpdateCompanion<SportMetric> {
+  final Value<String> id;
+  final Value<int> updatedAt;
+  final Value<String> updatedBy;
+  final Value<bool> deleted;
+  final Value<int> createdAt;
+  final Value<String?> origin;
+  final Value<String> date;
+  final Value<String> kind;
+  final Value<double?> value;
+  final Value<String> source;
+  final Value<String?> note;
+  final Value<String?> extra;
+  final Value<int> rowid;
+  const SportMetricsCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.date = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.value = const Value.absent(),
+    this.source = const Value.absent(),
+    this.note = const Value.absent(),
+    this.extra = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SportMetricsCompanion.insert({
+    required String id,
+    required int updatedAt,
+    required String updatedBy,
+    this.deleted = const Value.absent(),
+    required int createdAt,
+    this.origin = const Value.absent(),
+    required String date,
+    required String kind,
+    this.value = const Value.absent(),
+    this.source = const Value.absent(),
+    this.note = const Value.absent(),
+    this.extra = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       updatedBy = Value(updatedBy),
+       createdAt = Value(createdAt),
+       date = Value(date),
+       kind = Value(kind);
+  static Insertable<SportMetric> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<String>? updatedBy,
+    Expression<bool>? deleted,
+    Expression<int>? createdAt,
+    Expression<String>? origin,
+    Expression<String>? date,
+    Expression<String>? kind,
+    Expression<double>? value,
+    Expression<String>? source,
+    Expression<String>? note,
+    Expression<String>? extra,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (createdAt != null) 'created_at': createdAt,
+      if (origin != null) 'origin': origin,
+      if (date != null) 'date': date,
+      if (kind != null) 'kind': kind,
+      if (value != null) 'value': value,
+      if (source != null) 'source': source,
+      if (note != null) 'note': note,
+      if (extra != null) 'extra': extra,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SportMetricsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? updatedAt,
+    Value<String>? updatedBy,
+    Value<bool>? deleted,
+    Value<int>? createdAt,
+    Value<String?>? origin,
+    Value<String>? date,
+    Value<String>? kind,
+    Value<double?>? value,
+    Value<String>? source,
+    Value<String?>? note,
+    Value<String?>? extra,
+    Value<int>? rowid,
+  }) {
+    return SportMetricsCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedBy: updatedBy ?? this.updatedBy,
+      deleted: deleted ?? this.deleted,
+      createdAt: createdAt ?? this.createdAt,
+      origin: origin ?? this.origin,
+      date: date ?? this.date,
+      kind: kind ?? this.kind,
+      value: value ?? this.value,
+      source: source ?? this.source,
+      note: note ?? this.note,
+      extra: extra ?? this.extra,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<String>(updatedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (extra.present) {
+      map['extra'] = Variable<String>(extra.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SportMetricsCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('origin: $origin, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('value: $value, ')
+          ..write('source: $source, ')
+          ..write('note: $note, ')
+          ..write('extra: $extra, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19252,6 +20075,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SportRunsTable sportRuns = $SportRunsTable(this);
   late final $SportSetsTable sportSets = $SportSetsTable(this);
   late final $SportOtherTable sportOther = $SportOtherTable(this);
+  late final $SportMetricsTable sportMetrics = $SportMetricsTable(this);
   late final $AppointmentsTable appointments = $AppointmentsTable(this);
   late final $CalCategoriesTable calCategories = $CalCategoriesTable(this);
   late final $ConflictsTable conflicts = $ConflictsTable(this);
@@ -19281,6 +20105,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     sportRuns,
     sportSets,
     sportOther,
+    sportMetrics,
     appointments,
     calCategories,
     conflicts,
@@ -25906,6 +26731,7 @@ typedef $$SportRunsTableCreateCompanionBuilder = SportRunsCompanion Function({
   Value<String?> weather,
   Value<String?> shoes,
   Value<String?> watch,
+  Value<String> state,
   Value<int> rowid,
 });
 typedef $$SportRunsTableUpdateCompanionBuilder = SportRunsCompanion Function({
@@ -25925,6 +26751,7 @@ typedef $$SportRunsTableUpdateCompanionBuilder = SportRunsCompanion Function({
   Value<String?> weather,
   Value<String?> shoes,
   Value<String?> watch,
+  Value<String> state,
   Value<int> rowid,
 });
 
@@ -26014,6 +26841,11 @@ class $$SportRunsTableFilterComposer
 
   ColumnFilters<String> get watch => $composableBuilder(
     column: $table.watch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26106,6 +26938,11 @@ class $$SportRunsTableOrderingComposer
     column: $table.watch,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SportRunsTableAnnotationComposer
@@ -26164,6 +27001,9 @@ class $$SportRunsTableAnnotationComposer
 
   GeneratedColumn<String> get watch =>
       $composableBuilder(column: $table.watch, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 }
 
 class $$SportRunsTableTableManager
@@ -26210,6 +27050,7 @@ class $$SportRunsTableTableManager
                 Value<String?> weather = const Value.absent(),
                 Value<String?> shoes = const Value.absent(),
                 Value<String?> watch = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportRunsCompanion(
                 id: id,
@@ -26228,6 +27069,7 @@ class $$SportRunsTableTableManager
                 weather: weather,
                 shoes: shoes,
                 watch: watch,
+                state: state,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -26248,6 +27090,7 @@ class $$SportRunsTableTableManager
                 Value<String?> weather = const Value.absent(),
                 Value<String?> shoes = const Value.absent(),
                 Value<String?> watch = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportRunsCompanion.insert(
                 id: id,
@@ -26266,6 +27109,7 @@ class $$SportRunsTableTableManager
                 weather: weather,
                 shoes: shoes,
                 watch: watch,
+                state: state,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -26318,6 +27162,7 @@ typedef $$SportSetsTableCreateCompanionBuilder = SportSetsCompanion Function({
   Value<int?> reps,
   Value<String?> art,
   Value<String?> note,
+  Value<String> state,
   Value<int> rowid,
 });
 typedef $$SportSetsTableUpdateCompanionBuilder = SportSetsCompanion Function({
@@ -26339,6 +27184,7 @@ typedef $$SportSetsTableUpdateCompanionBuilder = SportSetsCompanion Function({
   Value<int?> reps,
   Value<String?> art,
   Value<String?> note,
+  Value<String> state,
   Value<int> rowid,
 });
 
@@ -26438,6 +27284,11 @@ class $$SportSetsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26540,6 +27391,11 @@ class $$SportSetsTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SportSetsTableAnnotationComposer
@@ -26604,6 +27460,9 @@ class $$SportSetsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 }
 
 class $$SportSetsTableTableManager
@@ -26652,6 +27511,7 @@ class $$SportSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<String?> art = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportSetsCompanion(
                 id: id,
@@ -26672,6 +27532,7 @@ class $$SportSetsTableTableManager
                 reps: reps,
                 art: art,
                 note: note,
+                state: state,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -26694,6 +27555,7 @@ class $$SportSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<String?> art = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportSetsCompanion.insert(
                 id: id,
@@ -26714,6 +27576,7 @@ class $$SportSetsTableTableManager
                 reps: reps,
                 art: art,
                 note: note,
+                state: state,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -26764,6 +27627,7 @@ typedef $$SportOtherTableCreateCompanionBuilder = SportOtherCompanion Function({
   Value<String?> weather,
   Value<double?> cost,
   Value<String?> watch,
+  Value<String> state,
   Value<int> rowid,
 });
 typedef $$SportOtherTableUpdateCompanionBuilder = SportOtherCompanion Function({
@@ -26783,6 +27647,7 @@ typedef $$SportOtherTableUpdateCompanionBuilder = SportOtherCompanion Function({
   Value<String?> weather,
   Value<double?> cost,
   Value<String?> watch,
+  Value<String> state,
   Value<int> rowid,
 });
 
@@ -26872,6 +27737,11 @@ class $$SportOtherTableFilterComposer
 
   ColumnFilters<String> get watch => $composableBuilder(
     column: $table.watch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26964,6 +27834,11 @@ class $$SportOtherTableOrderingComposer
     column: $table.watch,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SportOtherTableAnnotationComposer
@@ -27022,6 +27897,9 @@ class $$SportOtherTableAnnotationComposer
 
   GeneratedColumn<String> get watch =>
       $composableBuilder(column: $table.watch, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 }
 
 class $$SportOtherTableTableManager
@@ -27071,6 +27949,7 @@ class $$SportOtherTableTableManager
                 Value<String?> weather = const Value.absent(),
                 Value<double?> cost = const Value.absent(),
                 Value<String?> watch = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportOtherCompanion(
                 id: id,
@@ -27089,6 +27968,7 @@ class $$SportOtherTableTableManager
                 weather: weather,
                 cost: cost,
                 watch: watch,
+                state: state,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -27109,6 +27989,7 @@ class $$SportOtherTableTableManager
                 Value<String?> weather = const Value.absent(),
                 Value<double?> cost = const Value.absent(),
                 Value<String?> watch = const Value.absent(),
+                Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportOtherCompanion.insert(
                 id: id,
@@ -27127,6 +28008,7 @@ class $$SportOtherTableTableManager
                 weather: weather,
                 cost: cost,
                 watch: watch,
+                state: state,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -27161,6 +28043,348 @@ typedef $$SportOtherTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $SportOtherTable, SportOtherData>,
       ),
       SportOtherData,
+      PrefetchHooks Function()
+    >;
+typedef $$SportMetricsTableCreateCompanionBuilder =
+    SportMetricsCompanion Function({
+      required String id,
+      required int updatedAt,
+      required String updatedBy,
+      Value<bool> deleted,
+      required int createdAt,
+      Value<String?> origin,
+      required String date,
+      required String kind,
+      Value<double?> value,
+      Value<String> source,
+      Value<String?> note,
+      Value<String?> extra,
+      Value<int> rowid,
+    });
+typedef $$SportMetricsTableUpdateCompanionBuilder =
+    SportMetricsCompanion Function({
+      Value<String> id,
+      Value<int> updatedAt,
+      Value<String> updatedBy,
+      Value<bool> deleted,
+      Value<int> createdAt,
+      Value<String?> origin,
+      Value<String> date,
+      Value<String> kind,
+      Value<double?> value,
+      Value<String> source,
+      Value<String?> note,
+      Value<String?> extra,
+      Value<int> rowid,
+    });
+
+class $$SportMetricsTableFilterComposer
+    extends Composer<_$AppDatabase, $SportMetricsTable> {
+  $$SportMetricsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extra => $composableBuilder(
+    column: $table.extra,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SportMetricsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SportMetricsTable> {
+  $$SportMetricsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extra => $composableBuilder(
+    column: $table.extra,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SportMetricsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SportMetricsTable> {
+  $$SportMetricsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get extra =>
+      $composableBuilder(column: $table.extra, builder: (column) => column);
+}
+
+class $$SportMetricsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SportMetricsTable,
+          SportMetric,
+          $$SportMetricsTableFilterComposer,
+          $$SportMetricsTableOrderingComposer,
+          $$SportMetricsTableAnnotationComposer,
+          $$SportMetricsTableCreateCompanionBuilder,
+          $$SportMetricsTableUpdateCompanionBuilder,
+          (
+            SportMetric,
+            BaseReferences<_$AppDatabase, $SportMetricsTable, SportMetric>,
+          ),
+          SportMetric,
+          PrefetchHooks Function()
+        > {
+  $$SportMetricsTableTableManager(_$AppDatabase db, $SportMetricsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SportMetricsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SportMetricsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SportMetricsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<String> updatedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<double?> value = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> extra = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SportMetricsCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deleted: deleted,
+                createdAt: createdAt,
+                origin: origin,
+                date: date,
+                kind: kind,
+                value: value,
+                source: source,
+                note: note,
+                extra: extra,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int updatedAt,
+                required String updatedBy,
+                Value<bool> deleted = const Value.absent(),
+                required int createdAt,
+                Value<String?> origin = const Value.absent(),
+                required String date,
+                required String kind,
+                Value<double?> value = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> extra = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SportMetricsCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deleted: deleted,
+                createdAt: createdAt,
+                origin: origin,
+                date: date,
+                kind: kind,
+                value: value,
+                source: source,
+                note: note,
+                extra: extra,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SportMetricsTable, SportMetric>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SportMetricsTable,
+                    SportMetric
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SportMetricsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SportMetricsTable,
+      SportMetric,
+      $$SportMetricsTableFilterComposer,
+      $$SportMetricsTableOrderingComposer,
+      $$SportMetricsTableAnnotationComposer,
+      $$SportMetricsTableCreateCompanionBuilder,
+      $$SportMetricsTableUpdateCompanionBuilder,
+      (
+        SportMetric,
+        BaseReferences<_$AppDatabase, $SportMetricsTable, SportMetric>,
+      ),
+      SportMetric,
       PrefetchHooks Function()
     >;
 typedef $$AppointmentsTableCreateCompanionBuilder =
@@ -28426,6 +29650,8 @@ class $AppDatabaseManager {
       $$SportSetsTableTableManager(_db, _db.sportSets);
   $$SportOtherTableTableManager get sportOther =>
       $$SportOtherTableTableManager(_db, _db.sportOther);
+  $$SportMetricsTableTableManager get sportMetrics =>
+      $$SportMetricsTableTableManager(_db, _db.sportMetrics);
   $$AppointmentsTableTableManager get appointments =>
       $$AppointmentsTableTableManager(_db, _db.appointments);
   $$CalCategoriesTableTableManager get calCategories =>
