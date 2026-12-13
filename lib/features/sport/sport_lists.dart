@@ -34,6 +34,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
   final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
   final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
   final weather = TextEditingController(text: r?.weather ?? '');
   final shoes = TextEditingController(text: r?.shoes ?? (all.isEmpty ? '' : all.first.shoes ?? ''));
   final watch = TextEditingController(text: r?.watch ?? (all.isEmpty ? '' : all.first.watch ?? ''));
@@ -61,6 +62,8 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
         Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
       ]),
       const SizedBox(height: 10),
+      TextBox(effort, 'Anstrengung 1–10 (ohne Puls für die Belastung)', number: true),
+      const SizedBox(height: 10),
       SuggestField(controller: shoes, label: 'Schuhe', options: topValues(all.map((e) => e.shoes))),
       const SizedBox(height: 10),
       TextBox(weather, 'Wetter'),
@@ -73,11 +76,13 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       final s = parseDur(dur.text);
       if (dt == null) return 'Bitte ein Datum wählen.';
       if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 0:54:45.';
+      final eff = _int(effort.text);
+      if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveRun(
         id: r?.id,
         data: SportRunsCompanion(
           date: Value(dt!), state: Value(st), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
-          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), weather: Value(nullIfEmpty(weather.text)),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), weather: Value(nullIfEmpty(weather.text)),
           shoes: Value(nullIfEmpty(shoes.text)), watch: Value(nullIfEmpty(watch.text)), note: Value(nullIfEmpty(note.text)),
         ),
       );
@@ -85,7 +90,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
     },
     delete: r == null ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
   );
-  for (final c in [kind, km, dur, hr, hrMax, weather, shoes, watch, note]) {
+  for (final c in [kind, km, dur, hr, hrMax, effort, weather, shoes, watch, note]) {
     c.dispose();
   }
 }
@@ -268,6 +273,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
   final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
   final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
   final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
   final weather = TextEditingController(text: r?.weather ?? '');
   final cost = TextEditingController(text: _txt(r?.cost));
   final note = TextEditingController(text: r?.note ?? '');
@@ -296,6 +302,8 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
         Expanded(child: TextBox(hrMax, 'HF max.', number: true)),
       ]),
       const SizedBox(height: 10),
+      TextBox(effort, 'Anstrengung 1–10 (ohne Puls für die Belastung)', number: true),
+      const SizedBox(height: 10),
       Row(children: [
         Expanded(child: TextBox(cost, 'Kosten (€)', number: true)),
         const SizedBox(width: 10),
@@ -308,11 +316,13 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       final s = parseDur(dur.text);
       if (dt == null || sport.text.trim().isEmpty) return 'Bitte Datum und Sportart angeben.';
       if (dur.text.trim().isNotEmpty && s == null) return 'Dauer bitte als h:mm:ss, z. B. 1:15:00.';
+      final eff = _int(effort.text);
+      if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveOtherSport(
         id: r?.id,
         data: SportOtherCompanion(
           date: Value(dt!), state: Value(st), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
-          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), cost: Value(_num(cost.text)),
+          pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), cost: Value(_num(cost.text)),
           weather: Value(nullIfEmpty(weather.text)), note: Value(nullIfEmpty(note.text)),
         ),
       );
@@ -320,7 +330,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
     },
     delete: r == null ? null : () => repo.softDelete(repo.db.sportOther, r.id),
   );
-  for (final c in [sport, km, dur, hr, hrMax, weather, cost, note]) {
+  for (final c in [sport, km, dur, hr, hrMax, effort, weather, cost, note]) {
     c.dispose();
   }
 }

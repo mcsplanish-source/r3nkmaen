@@ -269,6 +269,7 @@ class SportRuns extends Table with SyncColumns {
   TextColumn get shoes => text().nullable()();
   TextColumn get watch => text().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
+  IntColumn get effort => integer().nullable()(); // Anstrengung 1 bis 10 (ab 2.27)
 }
 
 /// Ein Kraftsatz (Blatt „Krafttraining“, jede Zeile ein Satz).
@@ -301,6 +302,7 @@ class SportOther extends Table with SyncColumns {
   RealColumn get cost => real().nullable()();
   TextColumn get watch => text().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
+  IntColumn get effort => integer().nullable()(); // Anstrengung 1 bis 10 (ab 2.27)
 }
 
 /// Leistungswerte (Etappe 2.26): jede Messung ist eine eigene Zeile, nichts wird überschrieben.
@@ -431,7 +433,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 12;
+  static const currentSchema = 13;
 
   @override
   int get schemaVersion => currentSchema;
@@ -556,6 +558,15 @@ class AppDatabase extends _$AppDatabase {
         }
         await m.createTable(sportMetrics);
         await customStatement('CREATE INDEX IF NOT EXISTS idx_sportmetrics_kind ON sport_metrics (kind, date)');
+      }
+      if (from < 13) {
+        // Etappe 2.27: Anstrengung (1 bis 10) für die Belastungsrechnung bei Läufen und anderem Sport.
+        for (final name in const ['sport_runs', 'sport_other']) {
+          final cols = await customSelect('PRAGMA table_info($name)').get();
+          if (!cols.any((r) => r.read<String>('name') == 'effort')) {
+            await customStatement('ALTER TABLE $name ADD COLUMN effort INTEGER');
+          }
+        }
       }
       if (from < 6) {
         await m.createTable(workDays);

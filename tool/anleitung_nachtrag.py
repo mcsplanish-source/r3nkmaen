@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.26.0'
+VERSION = '2.27.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -127,6 +127,18 @@ INHALT = [
     ('b', '<b>Ausgefallen</b> bleibt zur Nachvollziehbarkeit sichtbar und zählt nie. Geplante Einheiten lassen sich auch löschen.'),
     ('b', 'Im Krafttag gilt der Zustand für den ganzen Tag: „Als erledigt eintragen“ übernimmt die geplanten Sätze, danach passen Sie Gewichte und Wiederholungen an.'),
     ('b', 'Der Filter „Zustand“ zeigt nur geplante, erledigte oder ausgefallene Einheiten. Im Excel-Export stehen die Leistungswerte und die geplanten Einheiten auf eigenen Blättern.'),
+    ('h2', f'{KAPITEL}.9 Sport: Trainingsbelastung (ab 2.27.0)'),
+    ('p', 'Auf der Seite <b>Leistungen</b> zeigt die Karte <b>Trainingsbelastung</b>, wie viel Sie trainiert haben und wie sich das entwickelt.'),
+    ('b', '<b>Belastung je Einheit</b> (TRIMP nach Banister): Dauer in Minuten × x × a · e<super>b·x</super>, dabei ist x = (Durchschnittspuls − Ruhepuls) ÷ (Maximalpuls − Ruhepuls). '
+          'Männer a = 0,64 und b = 1,92, Frauen a = 0,86 und b = 1,67 (Angabe im Profil; ohne Angabe gelten die Werte für Männer). '
+          'Ruhe- und Maximalpuls gelten so, wie sie am Tag der Einheit eingetragen waren.'),
+    ('b', '<b>Ohne Puls:</b> Dauer in Minuten × Anstrengung (1–10) × 0,3. Die Anstrengung tragen Sie bei Läufen und anderem Sport ein. Fehlt beides, zählt die Einheit nur in der Anzahl. '
+          'Krafttraining hat keine Dauer und fließt noch nicht ein.'),
+    ('b', '<b>Wochenbelastung</b> der letzten 12 Wochen als Balken (Laufen, Anderer Sport). Geplante Einheiten erscheinen nur als heller Aufsatz und zählen nie.'),
+    ('b', '<b>Akut : Chronisch</b> = Belastung der letzten 7 Tage ÷ Wochenschnitt der letzten 28 Tage. 0,8 bis 1,3 grün, bis 1,5 gelb, darüber rot (erhöhtes Verletzungsrisiko), '
+          'darunter Trainingsrückstand. Das ist ein Richtwert, keine Diagnose.'),
+    ('b', '<b>Fitness, Ermüdung, Form:</b> gleitende Mittel der Tagesbelastung über 42 und 7 Tage; Form = Fitness − Ermüdung. Vor einem Wettkampf sollte die Form eher positiv sein.'),
+    ('b', '<b>Zeit je Zone:</b> Von jeder Einheit ist nur der Durchschnittspuls bekannt, sie wird deshalb ganz der Zone dieses Pulses zugeordnet. Das ist eine Näherung.'),
 ]
 
 
