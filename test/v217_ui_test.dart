@@ -136,6 +136,9 @@ void main() {
       await tester.tap(find.text('Speichern'));
       await settle();
       await settleUntilGone('Neuer Termin');
+      // Die Zelle von heute kann nach dem Scrollen unter der Titelleiste liegen (z. B. an einem Sonntag): in die Mitte holen
+      await tester.ensureVisible(find.text('${today.day}').first);
+      await tester.pump();
       await tester.tap(find.text('${today.day}').first);
       await settle();
       expect(find.text('Neu angelegt'), findsWidgets);
