@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/phone_sync.dart';
+import '../logic/uebersicht.dart';
 import '../platform/phone_bridge.dart';
 import '../ui/services.dart';
 import '../ui/widgets.dart';
@@ -19,6 +20,8 @@ class _PhoneCardState extends State<PhoneCard> {
   bool? erinnerungen;
   bool? widgetAn;
   int vorlauf = 30;
+  bool uebersichtAn = false;
+  final teileAn = <String, bool>{kUebersichtHeute: true, kUebersichtFinanzen: false, kUebersichtHinweise: true, kUebersichtSchnell: true};
   String? hinweis;
   late PhoneSync sync;
 
@@ -30,14 +33,25 @@ class _PhoneCardState extends State<PhoneCard> {
   }
 
   Future<void> _laden() async {
-    final e = await sync.erinnerungenAn;
-    final w = await sync.widgetAn;
-    final v = await sync.vorlauf;
+    final repo = Services.of(context).repo;
+    final r = await Future.wait<Object?>([
+      sync.erinnerungenAn,
+      sync.widgetAn,
+      sync.vorlauf,
+      sync.uebersichtAn,
+      for (final k in teileAn.keys) repo.localValue(k),
+    ]);
     if (mounted) {
       setState(() {
-        erinnerungen = e;
-        widgetAn = w;
-        vorlauf = v;
+        erinnerungen = r[0] as bool;
+        widgetAn = r[1] as bool;
+        vorlauf = r[2] as int;
+        uebersichtAn = r[3] as bool;
+        final keys = teileAn.keys.toList();
+        for (var i = 0; i < keys.length; i++) {
+          final v = r[4 + i] as String?;
+          teileAn[keys[i]] = keys[i] == kUebersichtFinanzen ? v == '1' : v != '0';
+        }
       });
     }
   }
@@ -63,6 +77,18 @@ class _PhoneCardState extends State<PhoneCard> {
   Future<void> _setWidget(bool an) async {
     await Services.of(context).repo.setLocalValue(kWidgetInhalt, an ? '1' : '0');
     if (mounted) setState(() => widgetAn = an);
+    await sync.run();
+  }
+
+  Future<void> _setUebersicht(bool an) async {
+    await Services.of(context).repo.setLocalValue(kUebersicht, an ? '1' : '0');
+    if (mounted) setState(() => uebersichtAn = an);
+    await sync.run();
+  }
+
+  Future<void> _setTeil(String key, bool an) async {
+    await Services.of(context).repo.setLocalValue(key, an ? '1' : '0');
+    if (mounted) setState(() => teileAn[key] = an);
     await sync.run();
   }
 
@@ -110,6 +136,30 @@ class _PhoneCardState extends State<PhoneCard> {
           value: widgetAn ?? false,
           onChanged: widgetAn == null ? null : _setWidget,
         ),
+        const Divider(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Widget „Übersicht“'),
+          subtitle: const Text('Zweites Widget mit Heute, Finanzen, Hinweisen und Schnellknöpfen. Hinzufügen: Startbildschirm → Widgets → R3nkMän – Übersicht.'),
+          value: uebersichtAn,
+          onChanged: _setUebersicht,
+        ),
+        if (uebersichtAn) ...[
+          for (final (key, text) in [
+            (kUebersichtHeute, 'Heute (Dienst und Termine)'),
+            (kUebersichtFinanzen, 'Finanzen des Monats (Beträge sichtbar auf dem Startbildschirm)'),
+            (kUebersichtHinweise, 'Hinweise (Aufgaben, TÜV/HU)'),
+            (kUebersichtSchnell, 'Schnellknöpfe (＋ Termin, ＋ Aufgabe, ＋ Buchung)'),
+          ])
+            CheckboxListTile(
+              contentPadding: const EdgeInsets.only(left: 12),
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(text),
+              value: teileAn[key] ?? false,
+              onChanged: (v) => _setTeil(key, v ?? false),
+            ),
+        ],
         const SizedBox(height: 6),
         const Text(
           'Hinweis: Damit das Handy die Texte anzeigen kann, liegen sie (nur diese Tage) unverschlüsselt in der App. '

@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.27.0'
+VERSION = '2.28.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -134,11 +134,18 @@ INHALT = [
           'Ruhe- und Maximalpuls gelten so, wie sie am Tag der Einheit eingetragen waren.'),
     ('b', '<b>Ohne Puls:</b> Dauer in Minuten × Anstrengung (1–10) × 0,3. Die Anstrengung tragen Sie bei Läufen und anderem Sport ein. Fehlt beides, zählt die Einheit nur in der Anzahl. '
           'Krafttraining fließt ein, wenn am Krafttag Dauer und Anstrengung oder Puls eingetragen sind (Karte oben am Krafttag).'),
-    ('b', '<b>Wochenbelastung</b> der letzten 12 Wochen als Balken (Laufen, Anderer Sport). Geplante Einheiten erscheinen nur als heller Aufsatz und zählen nie.'),
+    ('b', '<b>Wochenbelastung</b> der letzten 12 Wochen als Balken (Laufen, Anderer Sport, Kraft). Geplante Einheiten erscheinen nur als heller Aufsatz und zählen nie.'),
     ('b', '<b>Akut : Chronisch</b> = Belastung der letzten 7 Tage ÷ Wochenschnitt der letzten 28 Tage. 0,8 bis 1,3 grün, bis 1,5 gelb, darüber rot (erhöhtes Verletzungsrisiko), '
           'darunter Trainingsrückstand. Das ist ein Richtwert, keine Diagnose.'),
     ('b', '<b>Fitness, Ermüdung, Form:</b> gleitende Mittel der Tagesbelastung über 42 und 7 Tage; Form = Fitness − Ermüdung. Vor einem Wettkampf sollte die Form eher positiv sein.'),
     ('b', '<b>Zeit je Zone:</b> Von jeder Einheit ist nur der Durchschnittspuls bekannt, sie wird deshalb ganz der Zone dieses Pulses zugeordnet. Das ist eine Näherung.'),
+    ('h2', f'{KAPITEL}.10 Widget „Übersicht“ (ab 2.28.0, nur Android)'),
+    ('p', 'Neben dem Widget „Heute“ gibt es ein zweites, größeres: Startbildschirm lange drücken → Widgets → <b>R3nkMän – Übersicht</b>.'),
+    ('b', 'Einschalten unter <b>Einstellungen → Erinnerungen und Widget → Widget „Übersicht“</b>. Darunter wählen Sie die Teile einzeln: <b>Heute</b> (Dienst und Termine), <b>Finanzen des Monats</b> '
+          '(Einnahmen, Ausgaben, Überschuss), <b>Hinweise</b> (überfällige und bald fällige Aufgaben, TÜV/HU in den nächsten 30 Tagen) und <b>Schnellknöpfe</b>.'),
+    ('b', '<b>Finanzen sind zunächst aus:</b> Die Beträge stehen sonst für jeden sichtbar auf dem Startbildschirm. Wie beim Widget „Heute“ liegen die gezeigten Texte unverschlüsselt in der App; Ausschalten löscht sie.'),
+    ('b', 'Die <b>Schnellknöpfe</b> ＋ Termin, ＋ Aufgabe und ＋ Buchung öffnen die App direkt mit dem leeren Formular. Ein Tipp auf den Rest des Widgets öffnet die App.'),
+    ('b', 'Das Widget aktualisiert sich bei jeder Änderung in der App, beim Öffnen und nach Mitternacht.'),
 ]
 
 

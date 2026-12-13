@@ -32,10 +32,17 @@ class PhoneBridge {
   Future<bool> requestNotifications() async => await _call<bool>('request') ?? false;
 
   /// Übergibt die Erinnerungen und die Widget-Zeilen (je Tag); `null` löscht die jeweilige Seite.
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget}) => _call<void>('sync', {
+  /// `overview` ist das zweite Widget („Übersicht“); `null` löscht seine Texte.
+  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) =>
+      _call<void>('sync', {
         'reminders': [for (final r in reminders ?? const <Erinnerung>[]) r.toMap()],
         'widget': widget,
+        'overview': overview,
       });
+
+  /// Welcher Schnellknopf des Übersichts-Widgets hat die App geöffnet? (`termin`, `aufgabe`, `buchung`)
+  /// Der Wert wird dabei gelöscht, ein zweiter Abruf liefert `null`.
+  Future<String?> takeTarget() => _call<String>('takeTarget');
 
   /// Zeigt in wenigen Sekunden eine Test-Erinnerung.
   Future<void> test() => _call<void>('test');

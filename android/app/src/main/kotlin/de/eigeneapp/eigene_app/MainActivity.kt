@@ -14,6 +14,16 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        intent?.getStringExtra("ziel")?.let { PhoneStore.target = it }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra("ziel")?.let { PhoneStore.target = it }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "de.eigeneapp.eigene_app/phone")
@@ -24,8 +34,14 @@ class MainActivity : FlutterFragmentActivity() {
                     "sync" -> {
                         val reminders = call.argument<List<Map<String, Any?>>>("reminders") ?: emptyList()
                         val widget = call.argument<Map<String, List<String>>>("widget")
-                        PhoneStore.sync(applicationContext, reminders, widget)
+                        val overview = call.argument<Map<String, Any?>>("overview")
+                        PhoneStore.sync(applicationContext, reminders, widget, overview)
                         result.success(null)
+                    }
+                    "takeTarget" -> {
+                        val z = PhoneStore.target
+                        PhoneStore.target = null
+                        result.success(z)
                     }
                     "test" -> {
                         PhoneStore.test(applicationContext)
