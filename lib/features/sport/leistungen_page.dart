@@ -165,8 +165,9 @@ class _LeistungenTabState extends State<LeistungenTab> {
       ),
       save: () async {
         final g = parseNum(gr.text);
-        if (gr.text.trim().isNotEmpty && (g == null || g < 100 || g > 250))
+        if (gr.text.trim().isNotEmpty && (g == null || g < 100 || g > 250)) {
           return 'Körpergröße bitte in cm, z. B. 180.';
+        }
         await repo.setSetting(Profil.keyGeburt, geburt ?? '');
         await repo.setSetting(Profil.keyGeschlecht, sex ?? '');
         await repo.setSetting(Profil.keyGroesse, g == null ? '' : g.toString());
@@ -347,8 +348,9 @@ class _LeistungenTabState extends State<LeistungenTab> {
   }
 
   String _hfmaxBasis(Leistungsstand st) {
-    if (st.hfmaxBasis == 'Tanaka')
+    if (st.hfmaxBasis == 'Tanaka') {
       return 'Tanaka: 208 − 0,7 × ${st.alter} Jahre (Schätzung, ein Messwert ist genauer)';
+    }
     return '${st.hfmaxBasis}, ${_datum(st.hfmaxGemessen!.datum)}';
   }
 
@@ -780,8 +782,9 @@ class _LeistungenTabState extends State<LeistungenTab> {
       ),
       save: () async {
         final s = parseDur(zeit.text);
-        if (s == null || s <= 0 || dt == null)
+        if (s == null || s <= 0 || dt == null) {
           return 'Bitte Datum und Zeit angeben, z. B. 0:24:30.';
+        }
         await repo.saveMetric(
           data: SportMetricsCompanion(
             date: Value(dt!),
@@ -1151,8 +1154,9 @@ Future<void> editMetric(
         kVo2max => (10.0, 100.0),
         _ => (1.0, 1e9),
       };
-      if (v < grenze.$1 || v > grenze.$2)
+      if (v < grenze.$1 || v > grenze.$2) {
         return 'Der Wert liegt außerhalb des Üblichen (${_zahl(grenze.$1)} bis ${_zahl(grenze.$2)}). Bitte prüfen.';
+      }
       await repo.saveMetric(
         id: m?.id,
         data: SportMetricsCompanion(
@@ -1205,10 +1209,12 @@ Future<void> editLaborSchwellen(BuildContext context) async {
     ),
     save: () async {
       final a = parseNum(l1.text), b = parseNum(l2.text), c = parseNum(mx.text);
-      if (dt == null || a == null || b == null)
+      if (dt == null || a == null || b == null) {
         return 'Bitte Datum, LT1 und LT2 angeben.';
-      if (a < 80 || b > 240 || b <= a)
+      }
+      if (a < 80 || b > 240 || b <= a) {
         return 'LT2 muss über LT1 liegen (Werte zwischen 80 und 240).';
+      }
       final n = nullIfEmpty(note.text);
       await repo.saveMetric(
         data: SportMetricsCompanion(
@@ -1315,10 +1321,12 @@ Future<void> editZonen(
             ? null
             : int.tryParse(hi[i].text.trim());
         if ((lo[i].text.trim().isNotEmpty && a == null) ||
-            (hi[i].text.trim().isNotEmpty && b == null))
+            (hi[i].text.trim().isNotEmpty && b == null)) {
           return 'Zone ${i + 1}: bitte ganze Zahlen eingeben.';
-        if (a != null && b != null && b < a)
+        }
+        if (a != null && b != null && b < a) {
           return 'Zone ${i + 1}: „bis“ liegt unter „von“.';
+        }
         if (i > 0 && a == null) return 'Zone ${i + 1}: „von“ fehlt.';
         if (i < 4 && b == null) return 'Zone ${i + 1}: „bis“ fehlt.';
         zonen.add(Zone(a, b));
