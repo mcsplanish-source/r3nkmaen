@@ -52,7 +52,15 @@ object PhoneStore {
         }
     }
 
-    fun sync(c: Context, reminders: List<Map<String, Any?>>, widget: Map<String, List<String>>?) {
+    /** Schnellknopf des Übersichts-Widgets, bis die App ihn abgeholt hat. */
+    @Volatile var target: String? = null
+
+    fun sync(
+        c: Context,
+        reminders: List<Map<String, Any?>>,
+        widget: Map<String, List<String>>?,
+        overview: Map<String, Any?>? = null
+    ) {
         cancelAll(c)
         val arr = JSONArray()
         for (r in reminders) {
@@ -73,15 +81,39 @@ object PhoneStore {
             for ((k, v) in widget) w.put(k, JSONArray(v))
             e.putString("widget", w.toString())
         }
+        if (overview == null) {
+            e.remove("overview")
+        } else {
+            val o = JSONObject()
+            val parts = JSONObject()
+            val src = overview["abschnitte"] as? Map<*, *>
+            if (src != null) {
+                for ((k, v) in src) {
+                    val lines = JSONArray()
+                    for (x in (v as? List<*>) ?: emptyList<Any?>()) lines.put(x.toString())
+                    parts.put(k.toString(), lines)
+                }
+            }
+            o.put("abschnitte", parts)
+            o.put("schnell", overview["schnell"] == true)
+            e.putString("overview", o.toString())
+        }
         e.apply()
         schedule(c, arr)
         DayWidgetProvider.refreshAll(c)
+        OverviewWidgetProvider.refreshAll(c)
+    }
+
+    fun overview(c: Context): JSONObject? {
+        val s = prefs(c).getString("overview", null) ?: return null
+        return JSONObject(s)
     }
 
     /** Nach einem Neustart: die gemerkten Erinnerungen wieder einstellen. */
     fun restore(c: Context) {
         schedule(c, JSONArray(prefs(c).getString("reminders", "[]")))
         DayWidgetProvider.refreshAll(c)
+        OverviewWidgetProvider.refreshAll(c)
     }
 
     fun widgetLines(c: Context, iso: String): List<String>? {

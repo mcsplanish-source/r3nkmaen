@@ -30,6 +30,7 @@ import 'finanzen/bookings_page.dart';
 import 'reiten/horses_page.dart';
 import 'reiten/rides_page.dart';
 import 'tasks_page.dart';
+import '../platform/phone_bridge.dart';
 
 /// Startseite: Heute, Hinweise, Zuletzt, Schnellknöpfe. Passt auf eine Seite.
 class HomePage extends StatefulWidget {
@@ -42,9 +43,47 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void Function(int index) get goTo => widget.goTo;
   bool loaded = false;
+  static const _bridge = PhoneBridge();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _zielOeffnen());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _zielOeffnen();
+  }
+
+  /// Schnellknopf des Übersichts-Widgets: öffnet das passende Formular.
+  Future<void> _zielOeffnen() async {
+    if (!_bridge.available) {
+      return;
+    }
+    final ziel = await _bridge.takeTarget();
+    if (!mounted || ziel == null) {
+      return;
+    }
+    switch (ziel) {
+      case 'termin':
+        await editTermin(context);
+      case 'aufgabe':
+        await editTask(context);
+      case 'buchung':
+        await openBooking(context);
+    }
+  }
 
   @override
   void didChangeDependencies() {

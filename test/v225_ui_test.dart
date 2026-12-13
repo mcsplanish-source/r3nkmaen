@@ -25,7 +25,7 @@ class _Bridge extends PhoneBridge {
   @override
   Future<bool> requestNotifications() async => erlaubt;
   @override
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget}) async {
+  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) async {
     syncs++;
     letzte = reminders;
   }

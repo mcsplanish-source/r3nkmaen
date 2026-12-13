@@ -20,7 +20,7 @@ class FakeBridge extends PhoneBridge {
   @override
   bool get available => true;
   @override
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget}) async {
+  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview}) async {
     calls++;
     this.reminders = reminders;
     this.widget = widget;
