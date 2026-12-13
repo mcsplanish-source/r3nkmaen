@@ -49,10 +49,10 @@ const arten = <String, ArtInfo>{
   kLt1: ArtInfo('Puls an der aeroben Schwelle (LT1)', '/min', ['Labor']),
   kLt2: ArtInfo('Puls an der anaeroben Schwelle (LT2)', '/min', ['Labor']),
   kVo2max: ArtInfo('VO2max', 'ml/kg/min', ['Labor', 'Uhr', 'Test', 'Eigene']),
-  'bestzeit_5': ArtInfo('Bestzeit 5 km', 's', ['Wettkampf']),
-  'bestzeit_10': ArtInfo('Bestzeit 10 km', 's', ['Wettkampf']),
-  'bestzeit_21': ArtInfo('Bestzeit Halbmarathon', 's', ['Wettkampf']),
-  'bestzeit_42': ArtInfo('Bestzeit Marathon', 's', ['Wettkampf']),
+  'bestzeit_5': ArtInfo('Bestzeit 5 km', 's', ['Wettkampf', 'Training']),
+  'bestzeit_10': ArtInfo('Bestzeit 10 km', 's', ['Wettkampf', 'Training']),
+  'bestzeit_21': ArtInfo('Bestzeit Halbmarathon', 's', ['Wettkampf', 'Training']),
+  'bestzeit_42': ArtInfo('Bestzeit Marathon', 's', ['Wettkampf', 'Training']),
 };
 
 /// Rangfolge der Quellen, wenn mehrere Werte gelten könnten (kleiner = zuerst).
@@ -69,20 +69,24 @@ const zonenNamen = ['Regeneration', 'Grundlage', 'Tempo', 'Schwelle', 'Maximal']
 // ------------------------------------------------------------------ Profil
 
 class Profil {
-  const Profil({this.geburt, this.geschlecht, this.groesse});
+  const Profil({this.geburt, this.geschlecht, this.groesse, this.trainingAuto = true});
   final String? geburt; // JJJJ-MM-TT
   final String? geschlecht; // 'm' oder 'w'
   final double? groesse; // cm
+  /// Trainingsläufe automatisch als Trainings-Bestzeit auswerten (Ein- und Auslaufen verfälschen sie).
+  final bool trainingAuto;
 
   static const keyGeburt = 'sport_geburt';
   static const keyGeschlecht = 'sport_geschlecht';
   static const keyGroesse = 'sport_groesse';
   static const keyZonenQuelle = 'sport_zonen_quelle';
+  static const keyTrainingAuto = 'sport_bz_auto';
 
   factory Profil.fromSettings(Map<String, String> s) => Profil(
         geburt: (s[keyGeburt] ?? '').isEmpty ? null : s[keyGeburt],
         geschlecht: (s[keyGeschlecht] ?? '').isEmpty ? null : s[keyGeschlecht],
         groesse: double.tryParse((s[keyGroesse] ?? '').replaceAll(',', '.')),
+        trainingAuto: s[keyTrainingAuto] != '0',
       );
 
   /// Alter in vollen Jahren am [tag] (JJJJ-MM-TT).
@@ -451,15 +455,22 @@ Leistungsstand leistungsstand({
     }
   }
 
-  // Bestzeiten
+  // Bestzeiten: Wettkampf (eingetragen) und Training. Eine von Hand eingetragene Trainingszeit ersetzt die
+  // automatische aus den Läufen (die enthält Ein- und Auslaufen); die automatische lässt sich ganz abschalten.
   for (final e in bestzeitStrecken.entries) {
-    SportMetric? w;
+    SportMetric? w, hand;
     for (final m in werte) {
       if (!_zaehlt(m, e.key, tag)) continue;
-      if (w == null || m.value! < w.value!) w = m;
+      if (m.source == 'Training') {
+        if (hand == null || m.value! < hand.value!) hand = m;
+      } else if (w == null || m.value! < w.value!) {
+        w = m;
+      }
     }
     final wk = w == null ? null : Bestzeit(w.value!, w.date, false);
-    final tr = trainingsBestzeit(laeufe, e.value, tag);
+    final tr = hand != null
+        ? Bestzeit(hand.value!, hand.date, true)
+        : (profil.trainingAuto ? trainingsBestzeit(laeufe, e.value, tag) : null);
     if (wk != null) s.bestzeitWettkampf[e.key] = wk;
     if (tr != null) s.bestzeitTraining[e.key] = tr;
     final beste = wk == null ? tr : (tr == null || wk.sekunden <= tr.sekunden ? wk : tr);
