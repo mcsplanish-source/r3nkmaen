@@ -63,7 +63,12 @@ void main() {
     expect(find.widgetWithText(TextField, '58'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Speichern'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Speichern'));
-    await settle(tester);
+    // Das Speichern läuft in echter Zeit: warten, bis das Formular zu ist, und erst dann die Datenbank lesen
+    // (sonst fehlt die Reitstunde auf langsamen Rechnern noch, oder das Lesen hängt mitten im Speichern).
+    for (var i = 0; i < 40 && find.text('Speichern').evaluate().isNotEmpty; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Speichern'), findsNothing);
     final rides = await tester.runAsync(() => repo.watchRides().first);
     final neu = rides!.firstWhere((r) => r.lessonNo == 58);
     expect(neu.remark, 'Reitstunde 58');

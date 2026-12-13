@@ -23,7 +23,11 @@ class TagesDaten {
     required this.horses,
     required this.termine,
     required this.cats,
+    this.planSichtbar = false,
   }) {
+    for (final x in sport.plan) {
+      plan.putIfAbsent(x.date, () => []).add(x.text);
+    }
     for (final r in sport.rides) {
       rides.putIfAbsent(r.date, () => []).add(r);
     }
@@ -50,6 +54,9 @@ class TagesDaten {
     }
   }
 
+  /// Geplante Sporteinheiten zeigen (Standard aus, einstellbar unter „Ebenen“).
+  final bool planSichtbar;
+  final plan = <String, List<String>>{};
   final Map<String, String> horses;
   final Map<String, List<Termin>> termine;
   final Map<String, CalCategory> cats;
@@ -78,6 +85,7 @@ class TagesDaten {
   List<Color> dots(String iso, Ebenen e, {bool dienstsport = false}) => [
         if (e.on(Ebene.reiten) && hasReiten(iso)) Ebene.reiten.color,
         if (e.on(Ebene.sport) && hasSport(iso, dienstsport: dienstsport)) Ebene.sport.color,
+        if (planSichtbar && plan.containsKey(iso)) Ebene.sport.color.withValues(alpha: 0.35),
         if (e.on(Ebene.aufgaben) && tasksAm(iso).isNotEmpty) Ebene.aufgaben.color,
         if (e.on(Ebene.fristen) && fristenAm(iso).isNotEmpty) Ebene.fristen.color,
       ];
@@ -95,6 +103,8 @@ class TagesDaten {
         if (e.on(Ebene.sport) && setsAm(iso).isNotEmpty) TagesChip('Krafttraining', Ebene.sport.color),
         if (e.on(Ebene.sport))
           for (final o in othersAm(iso)) TagesChip(o.sport, Ebene.sport.color),
+        if (planSichtbar)
+          for (final t in plan[iso] ?? const <String>[]) TagesChip('Geplant: $t', Ebene.sport.color.withValues(alpha: 0.45)),
         if (e.on(Ebene.aufgaben))
           for (final t in tasksAm(iso)) TagesChip('Aufgabe: ${t.title}', Ebene.aufgaben.color),
         if (e.on(Ebene.fristen))

@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.28.0'
+VERSION = '2.29.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -146,6 +146,12 @@ INHALT = [
     ('b', '<b>Finanzen sind zunächst aus:</b> Die Beträge stehen sonst für jeden sichtbar auf dem Startbildschirm. Wie beim Widget „Heute“ liegen die gezeigten Texte unverschlüsselt in der App; Ausschalten löscht sie.'),
     ('b', 'Die <b>Schnellknöpfe</b> ＋ Termin, ＋ Aufgabe und ＋ Buchung öffnen die App direkt mit dem leeren Formular. Ein Tipp auf den Rest des Widgets öffnet die App.'),
     ('b', 'Das Widget aktualisiert sich bei jeder Änderung in der App, beim Öffnen und nach Mitternacht.'),
+    ('h2', f'{KAPITEL}.11 Geplante Sporteinheiten anzeigen (ab 2.29.0)'),
+    ('p', 'Geplante Einheiten erscheinen nur dort, wo Sie es einschalten. Zunächst ist überall alles aus, damit nichts überladen wirkt.'),
+    ('b', '<b>Kalender:</b> Ebenen → <b>Geplante Sporteinheiten</b>. Sie stehen dezent und mit „Geplant:“ davor in Monat (heller Punkt), Woche, Tag und Jahr.'),
+    ('b', '<b>Startseite:</b> Einstellungen → Startseite → <b>In „Heute“ und den nächsten Tagen</b> zeigt geplante Einheiten der nächsten 7 Tage in „Heute“ und „Die nächsten 7 Tage“.'),
+    ('b', '<b>Hinweise:</b> Einstellungen → Startseite → <b>In den Hinweisen</b> meldet in einer Zeile, wie viele vergangene Einheiten noch auf „geplant“ stehen und nicht nachgetragen sind.'),
+    ('b', 'Die Schalter gelten nur für das jeweilige Gerät. Erledigte und ausgefallene Einheiten gelten nie als geplant.'),
 ]
 
 

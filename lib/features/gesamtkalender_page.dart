@@ -74,6 +74,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
   KalenderAnsicht ansicht = KalenderAnsicht.monat;
   Ebenen ebenen = Ebenen.alle;
   bool loaded = false;
+  bool planAn = false;
+  static const planKey = 'kalenderSportPlan';
 
   int get year => focus.year;
   int get month => focus.month;
@@ -93,7 +95,15 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       Services.of(context).repo.localValue(Ebenen.key).then((v) {
         if (mounted) setState(() => ebenen = Ebenen.parse(v));
       }).catchError((_) {});
+      Services.of(context).repo.localValue(planKey).then((v) {
+        if (mounted) setState(() => planAn = v == '1');
+      }).catchError((_) {});
     }
+  }
+
+  void _setPlan(bool an) {
+    setState(() => planAn = an);
+    Services.of(context).repo.setLocalValue(planKey, an ? '1' : '0').catchError((_) {});
   }
 
   void _setEbenen(Ebenen e) {
@@ -165,6 +175,7 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                         horses: {for (final h in hs.data ?? const <Horse>[]) h.id: h.name},
                         termine: termineByDay(tm.data ?? const [], Day.fromDateTime(rf), Day.fromDateTime(rt)),
                         cats: cats,
+                        planSichtbar: planAn,
                       );
                       return _body(context, work, sport, daten);
                     },
@@ -327,6 +338,17 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                     setS(() {});
                   },
                 ),
+              const Divider(),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Geplante Sporteinheiten'),
+                subtitle: const Text('Dezent, mit „Geplant:“ davor. Standard: aus.'),
+                value: planAn,
+                onChanged: (v) {
+                  _setPlan(v);
+                  setS(() {});
+                },
+              ),
               ]),
             ),
             actions: [
