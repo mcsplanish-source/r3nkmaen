@@ -77,8 +77,12 @@ class ChoiceField extends StatelessWidget {
 
 /// Datumsfeld mit Auswahldialog.
 class DateField extends StatelessWidget {
-  const DateField({super.key, required this.label, required this.value, required this.onChanged});
+  const DateField({super.key, required this.label, required this.value, required this.onChanged, this.firstYear = 2000, this.startDate});
   final String label;
+  /// Frühestes wählbares Jahr (Geburtsdaten brauchen weiter zurück).
+  final int firstYear;
+  /// Vorgabe, wenn noch kein Datum gesetzt ist (sonst heute).
+  final DateTime? startDate;
   final String? value; // JJJJ-MM-TT
   final ValueChanged<String?> onChanged;
 
@@ -97,8 +101,8 @@ class DateField extends StatelessWidget {
             onPressed: () async {
               final p = await showDatePicker(
                 context: context,
-                initialDate: d ?? DateTime.now(),
-                firstDate: DateTime(2000),
+                initialDate: d ?? startDate ?? DateTime.now(),
+                firstDate: DateTime(firstYear),
                 lastDate: DateTime(2060),
               );
               if (p != null) onChanged(isoDate(p));
