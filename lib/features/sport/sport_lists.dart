@@ -700,6 +700,17 @@ class KraftDayPage extends StatelessWidget {
                   ]),
                 ),
               ),
+            if (day.isNotEmpty)
+              Card(
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(_tagesInfoText(day)),
+                  subtitle: const Text('Dauer, Anstrengung und Puls fließen in die Trainingsbelastung ein.'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => editKraftDayInfo(context, date, day),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text('${day.length} Sätze · ${dayState == 'erledigt' ? 'Volumen' : 'Soll-Volumen'} ${fmtNum(vol, digits: 0)} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -746,5 +757,59 @@ class KraftDayPage extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+
+int? _ersterWert(List<SportSet> day, int? Function(SportSet) f) {
+  for (final s in day) {
+    final v = f(s);
+    if (v != null) return v;
+  }
+  return null;
+}
+
+String _tagesInfoText(List<SportSet> day) {
+  final sec = _ersterWert(day, (s) => s.seconds);
+  final hr = _ersterWert(day, (s) => s.pulseAvg);
+  final eff = _ersterWert(day, (s) => s.effort);
+  if (sec == null && hr == null && eff == null) return 'Dauer des Trainings eintragen';
+  return [
+    'Dauer ${sec == null ? '–' : durText(sec)}',
+    if (eff != null) 'Anstrengung $eff',
+    if (hr != null) 'Ø HF $hr',
+  ].join(' · ');
+}
+
+/// Dauer, Anstrengung (1–10) und optional Durchschnittspuls für den ganzen Krafttag.
+Future<void> editKraftDayInfo(BuildContext context, String date, List<SportSet> day) async {
+  final repo = Services.of(context).repo;
+  final sec = _ersterWert(day, (s) => s.seconds);
+  final dur = TextEditingController(text: sec == null ? '' : durText(sec));
+  final eff = TextEditingController(text: _ersterWert(day, (s) => s.effort)?.toString() ?? '');
+  final hr = TextEditingController(text: _ersterWert(day, (s) => s.pulseAvg)?.toString() ?? '');
+  await showForm(
+    context,
+    'Dauer des Trainings',
+    (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextBox(dur, 'Dauer (h:mm:ss, z. B. 1:05:00)'),
+      const SizedBox(height: 10),
+      TextBox(eff, 'Anstrengung 1–10', number: true),
+      const SizedBox(height: 10),
+      TextBox(hr, 'Ø HF (optional)', number: true),
+    ]),
+    save: () async {
+      final s = parseDur(dur.text);
+      if (dur.text.trim().isNotEmpty && (s == null || s <= 0)) return 'Dauer bitte als h:mm:ss, z. B. 1:05:00.';
+      final e = _int(eff.text);
+      if (eff.text.trim().isNotEmpty && (e == null || e < 1 || e > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
+      final h = _int(hr.text);
+      if (hr.text.trim().isNotEmpty && (h == null || h < 30 || h > 230)) return 'Puls bitte als Zahl, z. B. 120.';
+      await repo.setDayInfo(date, seconds: s, pulse: h, effort: e);
+      return null;
+    },
+  );
+  for (final c in [dur, eff, hr]) {
+    c.dispose();
   }
 }

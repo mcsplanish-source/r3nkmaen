@@ -136,6 +136,22 @@ void main() {
   });
 
   group('Datenbank', () {
+    test('Krafttag: Dauer und Anstrengung gelten für den ganzen Tag und zählen als Einheit', () async {
+      final db = AppDatabase.memory();
+      final repo = await Repo.open(db);
+      await repo.saveSet(data: const SportSetsCompanion(date: Value('2026-12-10'), exercise: Value('Kniebeuge'), kg: Value(80), reps: Value(5)));
+      await repo.saveSet(data: const SportSetsCompanion(date: Value('2026-12-10'), exercise: Value('Bankdrücken'), kg: Value(60), reps: Value(8)));
+      await repo.setDayInfo('2026-12-10', seconds: 3600, effort: 7);
+      final saetze = await repo.watchSetsAll().first;
+      expect(saetze.every((x) => x.seconds == 3600 && x.effort == 7), isTrue);
+      final es = einheitenAus(laeufe: const [], andere: const [], saetze: saetze);
+      expect(es, hasLength(1));
+      expect(es.single.bereich, 'Kraft');
+      expect(es.single.sekunden, 3600);
+      expect(es.single.anstrengung, 7);
+      await db.close();
+    });
+
     test('Anstrengung wird gespeichert und fließt in die Einheiten ein', () async {
       final db = AppDatabase.memory();
       final repo = await Repo.open(db);
@@ -161,6 +177,9 @@ void main() {
       }
       for (final t in ['sport_runs', 'sport_other']) {
         await db.customStatement('ALTER TABLE $t DROP COLUMN effort');
+      }
+      for (final c in ['seconds', 'pulse_avg', 'effort']) {
+        await db.customStatement('ALTER TABLE sport_sets DROP COLUMN $c');
       }
       await db.customStatement('PRAGMA user_version = 12');
       await db.close();

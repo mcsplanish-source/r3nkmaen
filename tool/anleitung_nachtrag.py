@@ -133,7 +133,7 @@ INHALT = [
           'Männer a = 0,64 und b = 1,92, Frauen a = 0,86 und b = 1,67 (Angabe im Profil; ohne Angabe gelten die Werte für Männer). '
           'Ruhe- und Maximalpuls gelten so, wie sie am Tag der Einheit eingetragen waren.'),
     ('b', '<b>Ohne Puls:</b> Dauer in Minuten × Anstrengung (1–10) × 0,3. Die Anstrengung tragen Sie bei Läufen und anderem Sport ein. Fehlt beides, zählt die Einheit nur in der Anzahl. '
-          'Krafttraining hat keine Dauer und fließt noch nicht ein.'),
+          'Krafttraining fließt ein, wenn am Krafttag Dauer und Anstrengung oder Puls eingetragen sind (Karte oben am Krafttag).'),
     ('b', '<b>Wochenbelastung</b> der letzten 12 Wochen als Balken (Laufen, Anderer Sport). Geplante Einheiten erscheinen nur als heller Aufsatz und zählen nie.'),
     ('b', '<b>Akut : Chronisch</b> = Belastung der letzten 7 Tage ÷ Wochenschnitt der letzten 28 Tage. 0,8 bis 1,3 grün, bis 1,5 gelb, darüber rot (erhöhtes Verletzungsrisiko), '
           'darunter Trainingsrückstand. Das ist ein Richtwert, keine Diagnose.'),

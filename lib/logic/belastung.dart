@@ -10,21 +10,52 @@ import 'leistung.dart';
 class Einheit {
   const Einheit({required this.datum, required this.bereich, this.sekunden, this.puls, this.anstrengung, this.geplant = false});
   final String datum; // JJJJ-MM-TT
-  final String bereich; // Laufen, Anderer Sport
+  final String bereich; // Laufen, Anderer Sport, Kraft
   final int? sekunden;
   final int? puls; // Durchschnittspuls
   final int? anstrengung; // 1 bis 10
   final bool geplant;
 }
 
-List<Einheit> einheitenAus({required Iterable<SportRun> laeufe, required Iterable<SportOtherData> andere}) => [
-      for (final r in laeufe)
-        if (!r.deleted && r.state != 'ausgefallen')
-          Einheit(datum: r.date, bereich: 'Laufen', sekunden: r.seconds, puls: r.pulseAvg, anstrengung: r.effort, geplant: r.state == 'geplant'),
-      for (final o in andere)
-        if (!o.deleted && o.state != 'ausgefallen')
-          Einheit(datum: o.date, bereich: 'Anderer Sport', sekunden: o.seconds, puls: o.pulseAvg, anstrengung: o.effort, geplant: o.state == 'geplant'),
-    ];
+List<Einheit> einheitenAus({
+  required Iterable<SportRun> laeufe,
+  required Iterable<SportOtherData> andere,
+  Iterable<SportSet> saetze = const [],
+}) {
+  final out = <Einheit>[
+    for (final r in laeufe)
+      if (!r.deleted && r.state != 'ausgefallen')
+        Einheit(datum: r.date, bereich: 'Laufen', sekunden: r.seconds, puls: r.pulseAvg, anstrengung: r.effort, geplant: r.state == 'geplant'),
+    for (final o in andere)
+      if (!o.deleted && o.state != 'ausgefallen')
+        Einheit(datum: o.date, bereich: 'Anderer Sport', sekunden: o.seconds, puls: o.pulseAvg, anstrengung: o.effort, geplant: o.state == 'geplant'),
+  ];
+  // Krafttraining: ein Trainingstag je Datum und Zustand; Dauer, Puls und Anstrengung stehen auf den Sätzen des Tages
+  final tage = <String, List<SportSet>>{};
+  for (final s in saetze) {
+    if (s.deleted || s.state == 'ausgefallen') continue;
+    tage.putIfAbsent('${s.date}|${s.state}', () => []).add(s);
+  }
+  for (final e in tage.entries) {
+    final l = e.value;
+    int? erster(int? Function(SportSet) f) {
+      for (final s in l) {
+        final v = f(s);
+        if (v != null) return v;
+      }
+      return null;
+    }
+
+    out.add(Einheit(
+        datum: l.first.date,
+        bereich: 'Kraft',
+        sekunden: erster((s) => s.seconds),
+        puls: erster((s) => s.pulseAvg),
+        anstrengung: erster((s) => s.effort),
+        geplant: l.first.state == 'geplant'));
+  }
+  return out;
+}
 
 /// Faktor, der die Anstrengungsmethode (Minuten × Anstrengung) auf die Skala der Pulsmethode bringt. Eine Näherung.
 const anstrengungsFaktor = 0.3;

@@ -15225,6 +15225,37 @@ class $SportSetsTable extends SportSets
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pulseAvgMeta = const VerificationMeta(
+    'pulseAvg',
+  );
+  @override
+  late final GeneratedColumn<int> pulseAvg = GeneratedColumn<int>(
+    'pulse_avg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effortMeta = const VerificationMeta('effort');
+  @override
+  late final GeneratedColumn<int> effort = GeneratedColumn<int>(
+    'effort',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _stateMeta = const VerificationMeta('state');
   @override
   late final GeneratedColumn<String> state = GeneratedColumn<String>(
@@ -15255,6 +15286,9 @@ class $SportSetsTable extends SportSets
     reps,
     art,
     note,
+    seconds,
+    pulseAvg,
+    effort,
     state,
   ];
   @override
@@ -15383,6 +15417,24 @@ class $SportSetsTable extends SportSets
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    if (data.containsKey('pulse_avg')) {
+      context.handle(
+        _pulseAvgMeta,
+        pulseAvg.isAcceptableOrUnknown(data['pulse_avg']!, _pulseAvgMeta),
+      );
+    }
+    if (data.containsKey('effort')) {
+      context.handle(
+        _effortMeta,
+        effort.isAcceptableOrUnknown(data['effort']!, _effortMeta),
+      );
+    }
     if (data.containsKey('state')) {
       context.handle(
         _stateMeta,
@@ -15470,6 +15522,18 @@ class $SportSetsTable extends SportSets
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      ),
+      pulseAvg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pulse_avg'],
+      ),
+      effort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}effort'],
+      ),
       state: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}state'],
@@ -15502,6 +15566,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
   final int? reps;
   final String? art;
   final String? note;
+  final int? seconds;
+  final int? pulseAvg;
+  final int? effort;
   final String state;
   const SportSet({
     required this.id,
@@ -15522,6 +15589,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     this.reps,
     this.art,
     this.note,
+    this.seconds,
+    this.pulseAvg,
+    this.effort,
     required this.state,
   });
   @override
@@ -15567,6 +15637,15 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || seconds != null) {
+      map['seconds'] = Variable<int>(seconds);
+    }
+    if (!nullToAbsent || pulseAvg != null) {
+      map['pulse_avg'] = Variable<int>(pulseAvg);
+    }
+    if (!nullToAbsent || effort != null) {
+      map['effort'] = Variable<int>(effort);
+    }
     map['state'] = Variable<String>(state);
     return map;
   }
@@ -15599,6 +15678,15 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: reps == null && nullToAbsent ? const Value.absent() : Value(reps),
       art: art == null && nullToAbsent ? const Value.absent() : Value(art),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      seconds: seconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seconds),
+      pulseAvg: pulseAvg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pulseAvg),
+      effort: effort == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effort),
       state: Value(state),
     );
   }
@@ -15627,6 +15715,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: serializer.fromJson<int?>(json['reps']),
       art: serializer.fromJson<String?>(json['art']),
       note: serializer.fromJson<String?>(json['note']),
+      seconds: serializer.fromJson<int?>(json['seconds']),
+      pulseAvg: serializer.fromJson<int?>(json['pulseAvg']),
+      effort: serializer.fromJson<int?>(json['effort']),
       state: serializer.fromJson<String>(json['state']),
     );
   }
@@ -15652,6 +15743,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       'reps': serializer.toJson<int?>(reps),
       'art': serializer.toJson<String?>(art),
       'note': serializer.toJson<String?>(note),
+      'seconds': serializer.toJson<int?>(seconds),
+      'pulseAvg': serializer.toJson<int?>(pulseAvg),
+      'effort': serializer.toJson<int?>(effort),
       'state': serializer.toJson<String>(state),
     };
   }
@@ -15675,6 +15769,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     Value<int?> reps = const Value.absent(),
     Value<String?> art = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<int?> seconds = const Value.absent(),
+    Value<int?> pulseAvg = const Value.absent(),
+    Value<int?> effort = const Value.absent(),
     String? state,
   }) => SportSet(
     id: id ?? this.id,
@@ -15695,6 +15792,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     reps: reps.present ? reps.value : this.reps,
     art: art.present ? art.value : this.art,
     note: note.present ? note.value : this.note,
+    seconds: seconds.present ? seconds.value : this.seconds,
+    pulseAvg: pulseAvg.present ? pulseAvg.value : this.pulseAvg,
+    effort: effort.present ? effort.value : this.effort,
     state: state ?? this.state,
   );
   SportSet copyWithCompanion(SportSetsCompanion data) {
@@ -15717,6 +15817,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
       reps: data.reps.present ? data.reps.value : this.reps,
       art: data.art.present ? data.art.value : this.art,
       note: data.note.present ? data.note.value : this.note,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+      pulseAvg: data.pulseAvg.present ? data.pulseAvg.value : this.pulseAvg,
+      effort: data.effort.present ? data.effort.value : this.effort,
       state: data.state.present ? data.state.value : this.state,
     );
   }
@@ -15742,13 +15845,16 @@ class SportSet extends DataClass implements Insertable<SportSet> {
           ..write('reps: $reps, ')
           ..write('art: $art, ')
           ..write('note: $note, ')
+          ..write('seconds: $seconds, ')
+          ..write('pulseAvg: $pulseAvg, ')
+          ..write('effort: $effort, ')
           ..write('state: $state')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     updatedAt,
     updatedBy,
@@ -15767,8 +15873,11 @@ class SportSet extends DataClass implements Insertable<SportSet> {
     reps,
     art,
     note,
+    seconds,
+    pulseAvg,
+    effort,
     state,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -15791,6 +15900,9 @@ class SportSet extends DataClass implements Insertable<SportSet> {
           other.reps == this.reps &&
           other.art == this.art &&
           other.note == this.note &&
+          other.seconds == this.seconds &&
+          other.pulseAvg == this.pulseAvg &&
+          other.effort == this.effort &&
           other.state == this.state);
 }
 
@@ -15813,6 +15925,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
   final Value<int?> reps;
   final Value<String?> art;
   final Value<String?> note;
+  final Value<int?> seconds;
+  final Value<int?> pulseAvg;
+  final Value<int?> effort;
   final Value<String> state;
   final Value<int> rowid;
   const SportSetsCompanion({
@@ -15834,6 +15949,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     this.reps = const Value.absent(),
     this.art = const Value.absent(),
     this.note = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.pulseAvg = const Value.absent(),
+    this.effort = const Value.absent(),
     this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -15856,6 +15974,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     this.reps = const Value.absent(),
     this.art = const Value.absent(),
     this.note = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.pulseAvg = const Value.absent(),
+    this.effort = const Value.absent(),
     this.state = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -15883,6 +16004,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     Expression<int>? reps,
     Expression<String>? art,
     Expression<String>? note,
+    Expression<int>? seconds,
+    Expression<int>? pulseAvg,
+    Expression<int>? effort,
     Expression<String>? state,
     Expression<int>? rowid,
   }) {
@@ -15905,6 +16029,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
       if (reps != null) 'reps': reps,
       if (art != null) 'art': art,
       if (note != null) 'note': note,
+      if (seconds != null) 'seconds': seconds,
+      if (pulseAvg != null) 'pulse_avg': pulseAvg,
+      if (effort != null) 'effort': effort,
       if (state != null) 'state': state,
       if (rowid != null) 'rowid': rowid,
     });
@@ -15929,6 +16056,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     Value<int?>? reps,
     Value<String?>? art,
     Value<String?>? note,
+    Value<int?>? seconds,
+    Value<int?>? pulseAvg,
+    Value<int?>? effort,
     Value<String>? state,
     Value<int>? rowid,
   }) {
@@ -15951,6 +16081,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
       reps: reps ?? this.reps,
       art: art ?? this.art,
       note: note ?? this.note,
+      seconds: seconds ?? this.seconds,
+      pulseAvg: pulseAvg ?? this.pulseAvg,
+      effort: effort ?? this.effort,
       state: state ?? this.state,
       rowid: rowid ?? this.rowid,
     );
@@ -16013,6 +16146,15 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (pulseAvg.present) {
+      map['pulse_avg'] = Variable<int>(pulseAvg.value);
+    }
+    if (effort.present) {
+      map['effort'] = Variable<int>(effort.value);
+    }
     if (state.present) {
       map['state'] = Variable<String>(state.value);
     }
@@ -16043,6 +16185,9 @@ class SportSetsCompanion extends UpdateCompanion<SportSet> {
           ..write('reps: $reps, ')
           ..write('art: $art, ')
           ..write('note: $note, ')
+          ..write('seconds: $seconds, ')
+          ..write('pulseAvg: $pulseAvg, ')
+          ..write('effort: $effort, ')
           ..write('state: $state, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -27275,6 +27420,9 @@ typedef $$SportSetsTableCreateCompanionBuilder = SportSetsCompanion Function({
   Value<int?> reps,
   Value<String?> art,
   Value<String?> note,
+  Value<int?> seconds,
+  Value<int?> pulseAvg,
+  Value<int?> effort,
   Value<String> state,
   Value<int> rowid,
 });
@@ -27297,6 +27445,9 @@ typedef $$SportSetsTableUpdateCompanionBuilder = SportSetsCompanion Function({
   Value<int?> reps,
   Value<String?> art,
   Value<String?> note,
+  Value<int?> seconds,
+  Value<int?> pulseAvg,
+  Value<int?> effort,
   Value<String> state,
   Value<int> rowid,
 });
@@ -27397,6 +27548,21 @@ class $$SportSetsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pulseAvg => $composableBuilder(
+    column: $table.pulseAvg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get effort => $composableBuilder(
+    column: $table.effort,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -27505,6 +27671,21 @@ class $$SportSetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pulseAvg => $composableBuilder(
+    column: $table.pulseAvg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get effort => $composableBuilder(
+    column: $table.effort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get state => $composableBuilder(
     column: $table.state,
     builder: (column) => ColumnOrderings(column),
@@ -27574,6 +27755,15 @@ class $$SportSetsTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<int> get seconds =>
+      $composableBuilder(column: $table.seconds, builder: (column) => column);
+
+  GeneratedColumn<int> get pulseAvg =>
+      $composableBuilder(column: $table.pulseAvg, builder: (column) => column);
+
+  GeneratedColumn<int> get effort =>
+      $composableBuilder(column: $table.effort, builder: (column) => column);
+
   GeneratedColumn<String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
 }
@@ -27624,6 +27814,9 @@ class $$SportSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<String?> art = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<int?> pulseAvg = const Value.absent(),
+                Value<int?> effort = const Value.absent(),
                 Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportSetsCompanion(
@@ -27645,6 +27838,9 @@ class $$SportSetsTableTableManager
                 reps: reps,
                 art: art,
                 note: note,
+                seconds: seconds,
+                pulseAvg: pulseAvg,
+                effort: effort,
                 state: state,
                 rowid: rowid,
               ),
@@ -27668,6 +27864,9 @@ class $$SportSetsTableTableManager
                 Value<int?> reps = const Value.absent(),
                 Value<String?> art = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> seconds = const Value.absent(),
+                Value<int?> pulseAvg = const Value.absent(),
+                Value<int?> effort = const Value.absent(),
                 Value<String> state = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SportSetsCompanion.insert(
@@ -27689,6 +27888,9 @@ class $$SportSetsTableTableManager
                 reps: reps,
                 art: art,
                 note: note,
+                seconds: seconds,
+                pulseAvg: pulseAvg,
+                effort: effort,
                 state: state,
                 rowid: rowid,
               ),

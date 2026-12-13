@@ -48,12 +48,15 @@ class _LeistungenTabState extends State<LeistungenTab> {
           stream: repo.watchRunsAll(),
           builder: (context, rAllSnap) => StreamBuilder<List<SportOtherData>>(
           stream: repo.watchOtherSportAll(),
-          builder: (context, oSnap) {
+          builder: (context, oSnap) => StreamBuilder<List<SportSet>>(
+          stream: repo.watchSetsAll(),
+          builder: (context, kSnap) {
             final settings = sSnap.data ?? const <String, String>{};
             final werte = mSnap.data ?? const <SportMetric>[];
             final alleLaeufe = rAllSnap.data ?? const <SportRun>[];
             final laeufe = [for (final r in alleLaeufe) if (r.state == 'erledigt') r]; // nur zählende Läufe
             final alleAndere = oSnap.data ?? const <SportOtherData>[];
+            final alleSaetze = kSnap.data ?? const <SportSet>[];
             final profil = Profil.fromSettings(settings);
             final wahl = settings[Profil.keyZonenQuelle] ?? 'auto';
             final heute = isoDate(DateTime.now());
@@ -77,7 +80,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
                     _zonenKarte(context, st, wahl, werte),
                     _vo2Karte(context, st, werte),
                     _bestzeitenKarte(context, st),
-                    _belastungKarte(context, profil, werte, laeufe, alleLaeufe, alleAndere, wahl),
+                    _belastungKarte(context, profil, werte, laeufe, alleLaeufe, alleAndere, alleSaetze, wahl),
                     _verlaufKarte(context, werte),
                     _vergleichKarte(context, profil, werte, laeufe, wahl),
                   ],
@@ -85,6 +88,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
               ),
             );
           },
+        ),
         ),
         ),
       ),
@@ -814,10 +818,10 @@ class _LeistungenTabState extends State<LeistungenTab> {
   // ------------------------------------------------------------------ Belastung
 
   Widget _belastungKarte(BuildContext context, Profil profil, List<SportMetric> werte, List<SportRun> laeufe,
-      List<SportRun> alleLaeufe, List<SportOtherData> andere, String wahl) {
+      List<SportRun> alleLaeufe, List<SportOtherData> andere, List<SportSet> saetze, String wahl) {
     final jetzt = DateTime.now();
     final b = rechneBelastung(
-      einheiten: einheitenAus(laeufe: alleLaeufe, andere: andere),
+      einheiten: einheitenAus(laeufe: alleLaeufe, andere: andere, saetze: saetze),
       heute: jetzt,
       geschlecht: profil.geschlecht,
       standAm: (tag) => leistungsstand(tag: tag, profil: profil, werte: werte, laeufe: laeufe, zonenWahl: wahl),
@@ -829,6 +833,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
     final wochen = [for (var i = 11; i >= 0; i--) isoDate(DateTime(montag.year, montag.month, montag.day - 7 * i))];
     final laufen = [for (final w in wochen) b.wochen[w]?['Laufen'] ?? 0.0];
     final sonst = [for (final w in wochen) b.wochen[w]?['Anderer Sport'] ?? 0.0];
+    final kraft = [for (final w in wochen) b.wochen[w]?['Kraft'] ?? 0.0];
     final plan = [for (final w in wochen) b.wochenPlan[w] ?? 0.0];
     final zSum = b.zonenMinuten.fold<double>(0, (a, x) => a + x);
     final hatDaten = b.tage.values.any((t) => t.ist > 0 || t.plan > 0);
@@ -859,7 +864,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
             height: 130,
             child: CustomPaint(
               size: const Size(double.infinity, 130),
-              painter: WochenBalken(laufen, sonst, plan, AppColors.petrol, AppColors.petrol.withValues(alpha: 0.45), AppColors.textDim),
+              painter: WochenBalken(laufen, sonst, kraft, plan, AppColors.petrol, AppColors.petrol.withValues(alpha: 0.45), AppColors.textDim),
             ),
           ),
           Row(children: [
@@ -867,7 +872,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
             const Spacer(),
             Text('Diese Woche ${_datum(wochen.last)}', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
           ]),
-          Text('Dunkel: Laufen, hell: Anderer Sport, heller Aufsatz: geplant.', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+          Text('Dunkel: Laufen, hell: Anderer Sport, mittel: Kraft, heller Aufsatz: geplant.', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
           if (zSum > 0) ...[
             const SizedBox(height: 10),
             const Text('Zeit je Zone (nach Durchschnittspuls der Einheit)', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -904,7 +909,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
                 'Männer a = 0,64 und b = 1,92, Frauen a = 0,86 und b = 1,67. Ruhe- und Maximalpuls gelten so, wie sie am Tag der Einheit eingetragen waren, '
                 'ältere Einheiten ändern sich also nicht, wenn Sie später einen neuen Wert eintragen.\n\n'
                 'Ohne Puls gilt die Anstrengungsmethode: Dauer in Minuten × Anstrengung (1–10) × 0,3. Der Faktor bringt sie auf dieselbe Skala; es ist eine Näherung. '
-                'Fehlt beides, zählt die Einheit nur in der Anzahl. Krafttraining hat keine Dauer und fließt deshalb noch nicht ein. '
+                'Fehlt beides, zählt die Einheit nur in der Anzahl. Krafttraining zählt, wenn am Krafttag Dauer (und Anstrengung oder Puls) eingetragen ist. '
                 'Geplante Einheiten erscheinen nur als heller Aufsatz in der Wochenbelastung.\n\n'
                 'Akut : Chronisch = Belastung der letzten 7 Tage ÷ Wochenschnitt der letzten 28 Tage. 0,8 bis 1,3 grün, bis 1,5 gelb, darüber rot, unter 0,8 Trainingsrückstand. '
                 'Das ist ein Richtwert aus der Sportwissenschaft, keine Diagnose.\n\n'
@@ -1475,8 +1480,8 @@ Future<void> editZonen(
 
 /// Gestapelte Wochenbalken: Laufen, anderer Sport und darüber heller die geplante Belastung.
 class WochenBalken extends CustomPainter {
-  WochenBalken(this.laufen, this.sonst, this.plan, this.farbe, this.hell, this.dim);
-  final List<double> laufen, sonst, plan;
+  WochenBalken(this.laufen, this.sonst, this.kraft, this.plan, this.farbe, this.hell, this.dim);
+  final List<double> laufen, sonst, kraft, plan;
   final Color farbe, hell, dim;
 
   @override
@@ -1487,7 +1492,7 @@ class WochenBalken extends CustomPainter {
     }
     var hoch = 1.0;
     for (var i = 0; i < n; i++) {
-      hoch = math.max(hoch, laufen[i] + sonst[i] + plan[i]);
+      hoch = math.max(hoch, laufen[i] + sonst[i] + kraft[i] + plan[i]);
     }
     final w = size.width / n;
     final unten = size.height - 2;
@@ -1497,7 +1502,7 @@ class WochenBalken extends CustomPainter {
       final x = i * w + w * 0.15;
       final bw = w * 0.7;
       var y = unten;
-      for (final (v, c) in [(laufen[i], farbe), (sonst[i], hell)]) {
+      for (final (v, c) in [(laufen[i], farbe), (sonst[i], hell), (kraft[i], farbe.withValues(alpha: 0.7))]) {
         final bh = h(v);
         if (bh > 0) {
           canvas.drawRect(Rect.fromLTWH(x, y - bh, bw, bh), Paint()..color = c);
@@ -1518,5 +1523,5 @@ class WochenBalken extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant WochenBalken old) => old.laufen != laufen || old.sonst != sonst || old.plan != plan;
+  bool shouldRepaint(covariant WochenBalken old) => old.laufen != laufen || old.sonst != sonst || old.kraft != kraft || old.plan != plan;
 }

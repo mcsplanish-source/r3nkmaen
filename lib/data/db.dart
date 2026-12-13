@@ -286,6 +286,10 @@ class SportSets extends Table with SyncColumns {
   IntColumn get reps => integer().nullable()();
   TextColumn get art => text().nullable()(); // Dropsatz, Supersatz …
   TextColumn get note => text().nullable()();
+  // Angaben zum ganzen Trainingstag (ab 2.27), auf allen Sätzen des Tages gleich gespeichert
+  IntColumn get seconds => integer().nullable()();
+  IntColumn get pulseAvg => integer().nullable()();
+  IntColumn get effort => integer().nullable()();
   TextColumn get state => text().withDefault(const Constant('erledigt'))(); // erledigt, geplant, ausgefallen
 }
 
@@ -561,10 +565,17 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) {
         // Etappe 2.27: Anstrengung (1 bis 10) für die Belastungsrechnung bei Läufen und anderem Sport.
-        for (final name in const ['sport_runs', 'sport_other']) {
-          final cols = await customSelect('PRAGMA table_info($name)').get();
-          if (!cols.any((r) => r.read<String>('name') == 'effort')) {
-            await customStatement('ALTER TABLE $name ADD COLUMN effort INTEGER');
+        const neu = {
+          'sport_runs': ['effort'],
+          'sport_other': ['effort'],
+          'sport_sets': ['seconds', 'pulse_avg', 'effort'],
+        };
+        for (final e in neu.entries) {
+          final cols = await customSelect('PRAGMA table_info(${e.key})').get();
+          for (final c in e.value) {
+            if (!cols.any((r) => r.read<String>('name') == c)) {
+              await customStatement('ALTER TABLE ${e.key} ADD COLUMN $c INTEGER');
+            }
           }
         }
       }
