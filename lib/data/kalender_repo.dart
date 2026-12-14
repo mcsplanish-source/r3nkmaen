@@ -120,6 +120,7 @@ extension KalenderRepo on Repo {
         note: r.note ?? '',
         recurrence: Termin.recurrenceFrom(r.recurrence),
         exdates: Termin.exdatesFrom(r.exdates),
+        reminder: r.reminder,
       );
 
   /// Alle Termine und Serien (nicht aufgelöst).
@@ -158,6 +159,7 @@ extension KalenderRepo on Repo {
           note: Value(t.note.trim().isEmpty ? null : t.note.trim()),
           recurrence: Value(Termin.recurrenceJson(t.recurrence)),
           exdates: Value(Termin.exdatesJson(t)),
+          reminder: Value(t.reminder == null || t.reminder!.isEmpty ? null : t.reminder),
           deleted: const Value(false),
           updatedAt: Value(s),
           updatedBy: Value(deviceId),
@@ -210,7 +212,7 @@ extension KalenderRepo on Repo {
             unchanged++;
             continue;
           }
-          await saveTermin(a.copyWith(categoryId: () => old.categoryId));
+          await saveTermin(a.copyWith(categoryId: () => old.categoryId, reminder: () => old.reminder));
           updated++;
         }
         // Serien aus einem älteren Import (als Einzeltermine aufgelöst) durch die Serie ersetzen.

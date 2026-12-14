@@ -1237,6 +1237,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderMeta = const VerificationMeta(
+    'reminder',
+  );
+  @override
+  late final GeneratedColumn<String> reminder = GeneratedColumn<String>(
+    'reminder',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1256,6 +1267,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     repeat,
     dueDay,
     startMonth,
+    reminder,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1378,6 +1390,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         startMonth.isAcceptableOrUnknown(data['start_month']!, _startMonthMeta),
       );
     }
+    if (data.containsKey('reminder')) {
+      context.handle(
+        _reminderMeta,
+        reminder.isAcceptableOrUnknown(data['reminder']!, _reminderMeta),
+      );
+    }
     return context;
   }
 
@@ -1455,6 +1473,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.int,
         data['${effectivePrefix}start_month'],
       ),
+      reminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder'],
+      ),
     );
   }
 
@@ -1482,6 +1504,7 @@ class Task extends DataClass implements Insertable<Task> {
   final String? repeat;
   final int? dueDay;
   final int? startMonth;
+  final String? reminder;
   const Task({
     required this.id,
     required this.updatedAt,
@@ -1500,6 +1523,7 @@ class Task extends DataClass implements Insertable<Task> {
     this.repeat,
     this.dueDay,
     this.startMonth,
+    this.reminder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1537,6 +1561,9 @@ class Task extends DataClass implements Insertable<Task> {
     if (!nullToAbsent || startMonth != null) {
       map['start_month'] = Variable<int>(startMonth);
     }
+    if (!nullToAbsent || reminder != null) {
+      map['reminder'] = Variable<String>(reminder);
+    }
     return map;
   }
 
@@ -1573,6 +1600,9 @@ class Task extends DataClass implements Insertable<Task> {
       startMonth: startMonth == null && nullToAbsent
           ? const Value.absent()
           : Value(startMonth),
+      reminder: reminder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminder),
     );
   }
 
@@ -1599,6 +1629,7 @@ class Task extends DataClass implements Insertable<Task> {
       repeat: serializer.fromJson<String?>(json['repeat']),
       dueDay: serializer.fromJson<int?>(json['dueDay']),
       startMonth: serializer.fromJson<int?>(json['startMonth']),
+      reminder: serializer.fromJson<String?>(json['reminder']),
     );
   }
   @override
@@ -1622,6 +1653,7 @@ class Task extends DataClass implements Insertable<Task> {
       'repeat': serializer.toJson<String?>(repeat),
       'dueDay': serializer.toJson<int?>(dueDay),
       'startMonth': serializer.toJson<int?>(startMonth),
+      'reminder': serializer.toJson<String?>(reminder),
     };
   }
 
@@ -1643,6 +1675,7 @@ class Task extends DataClass implements Insertable<Task> {
     Value<String?> repeat = const Value.absent(),
     Value<int?> dueDay = const Value.absent(),
     Value<int?> startMonth = const Value.absent(),
+    Value<String?> reminder = const Value.absent(),
   }) => Task(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1661,6 +1694,7 @@ class Task extends DataClass implements Insertable<Task> {
     repeat: repeat.present ? repeat.value : this.repeat,
     dueDay: dueDay.present ? dueDay.value : this.dueDay,
     startMonth: startMonth.present ? startMonth.value : this.startMonth,
+    reminder: reminder.present ? reminder.value : this.reminder,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -1683,6 +1717,7 @@ class Task extends DataClass implements Insertable<Task> {
       startMonth: data.startMonth.present
           ? data.startMonth.value
           : this.startMonth,
+      reminder: data.reminder.present ? data.reminder.value : this.reminder,
     );
   }
 
@@ -1705,7 +1740,8 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('note: $note, ')
           ..write('repeat: $repeat, ')
           ..write('dueDay: $dueDay, ')
-          ..write('startMonth: $startMonth')
+          ..write('startMonth: $startMonth, ')
+          ..write('reminder: $reminder')
           ..write(')'))
         .toString();
   }
@@ -1729,6 +1765,7 @@ class Task extends DataClass implements Insertable<Task> {
     repeat,
     dueDay,
     startMonth,
+    reminder,
   );
   @override
   bool operator ==(Object other) =>
@@ -1750,7 +1787,8 @@ class Task extends DataClass implements Insertable<Task> {
           other.note == this.note &&
           other.repeat == this.repeat &&
           other.dueDay == this.dueDay &&
-          other.startMonth == this.startMonth);
+          other.startMonth == this.startMonth &&
+          other.reminder == this.reminder);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -1771,6 +1809,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<String?> repeat;
   final Value<int?> dueDay;
   final Value<int?> startMonth;
+  final Value<String?> reminder;
   final Value<int> rowid;
   const TasksCompanion({
     this.id = const Value.absent(),
@@ -1790,6 +1829,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.repeat = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.startMonth = const Value.absent(),
+    this.reminder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -1810,6 +1850,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.repeat = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.startMonth = const Value.absent(),
+    this.reminder = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -1834,6 +1875,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<String>? repeat,
     Expression<int>? dueDay,
     Expression<int>? startMonth,
+    Expression<String>? reminder,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1854,6 +1896,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (repeat != null) 'repeat': repeat,
       if (dueDay != null) 'due_day': dueDay,
       if (startMonth != null) 'start_month': startMonth,
+      if (reminder != null) 'reminder': reminder,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1876,6 +1919,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<String?>? repeat,
     Value<int?>? dueDay,
     Value<int?>? startMonth,
+    Value<String?>? reminder,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -1896,6 +1940,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       repeat: repeat ?? this.repeat,
       dueDay: dueDay ?? this.dueDay,
       startMonth: startMonth ?? this.startMonth,
+      reminder: reminder ?? this.reminder,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1954,6 +1999,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (startMonth.present) {
       map['start_month'] = Variable<int>(startMonth.value);
     }
+    if (reminder.present) {
+      map['reminder'] = Variable<String>(reminder.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1980,6 +2028,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('repeat: $repeat, ')
           ..write('dueDay: $dueDay, ')
           ..write('startMonth: $startMonth, ')
+          ..write('reminder: $reminder, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18027,6 +18076,17 @@ class $AppointmentsTable extends Appointments
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderMeta = const VerificationMeta(
+    'reminder',
+  );
+  @override
+  late final GeneratedColumn<String> reminder = GeneratedColumn<String>(
+    'reminder',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -18044,6 +18104,7 @@ class $AppointmentsTable extends Appointments
     note,
     recurrence,
     exdates,
+    reminder,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -18158,6 +18219,12 @@ class $AppointmentsTable extends Appointments
         exdates.isAcceptableOrUnknown(data['exdates']!, _exdatesMeta),
       );
     }
+    if (data.containsKey('reminder')) {
+      context.handle(
+        _reminderMeta,
+        reminder.isAcceptableOrUnknown(data['reminder']!, _reminderMeta),
+      );
+    }
     return context;
   }
 
@@ -18227,6 +18294,10 @@ class $AppointmentsTable extends Appointments
         DriftSqlType.string,
         data['${effectivePrefix}exdates'],
       ),
+      reminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder'],
+      ),
     );
   }
 
@@ -18252,6 +18323,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
   final String? note;
   final String? recurrence;
   final String? exdates;
+  final String? reminder;
   const Appointment({
     required this.id,
     required this.updatedAt,
@@ -18268,6 +18340,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     this.note,
     this.recurrence,
     this.exdates,
+    this.reminder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -18299,6 +18372,9 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     if (!nullToAbsent || exdates != null) {
       map['exdates'] = Variable<String>(exdates);
     }
+    if (!nullToAbsent || reminder != null) {
+      map['reminder'] = Variable<String>(reminder);
+    }
     return map;
   }
 
@@ -18329,6 +18405,9 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       exdates: exdates == null && nullToAbsent
           ? const Value.absent()
           : Value(exdates),
+      reminder: reminder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminder),
     );
   }
 
@@ -18353,6 +18432,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       note: serializer.fromJson<String?>(json['note']),
       recurrence: serializer.fromJson<String?>(json['recurrence']),
       exdates: serializer.fromJson<String?>(json['exdates']),
+      reminder: serializer.fromJson<String?>(json['reminder']),
     );
   }
   @override
@@ -18374,6 +18454,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
       'note': serializer.toJson<String?>(note),
       'recurrence': serializer.toJson<String?>(recurrence),
       'exdates': serializer.toJson<String?>(exdates),
+      'reminder': serializer.toJson<String?>(reminder),
     };
   }
 
@@ -18393,6 +18474,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     Value<String?> note = const Value.absent(),
     Value<String?> recurrence = const Value.absent(),
     Value<String?> exdates = const Value.absent(),
+    Value<String?> reminder = const Value.absent(),
   }) => Appointment(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -18409,6 +18491,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     note: note.present ? note.value : this.note,
     recurrence: recurrence.present ? recurrence.value : this.recurrence,
     exdates: exdates.present ? exdates.value : this.exdates,
+    reminder: reminder.present ? reminder.value : this.reminder,
   );
   Appointment copyWithCompanion(AppointmentsCompanion data) {
     return Appointment(
@@ -18431,6 +18514,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
           ? data.recurrence.value
           : this.recurrence,
       exdates: data.exdates.present ? data.exdates.value : this.exdates,
+      reminder: data.reminder.present ? data.reminder.value : this.reminder,
     );
   }
 
@@ -18451,7 +18535,8 @@ class Appointment extends DataClass implements Insertable<Appointment> {
           ..write('location: $location, ')
           ..write('note: $note, ')
           ..write('recurrence: $recurrence, ')
-          ..write('exdates: $exdates')
+          ..write('exdates: $exdates, ')
+          ..write('reminder: $reminder')
           ..write(')'))
         .toString();
   }
@@ -18473,6 +18558,7 @@ class Appointment extends DataClass implements Insertable<Appointment> {
     note,
     recurrence,
     exdates,
+    reminder,
   );
   @override
   bool operator ==(Object other) =>
@@ -18492,7 +18578,8 @@ class Appointment extends DataClass implements Insertable<Appointment> {
           other.location == this.location &&
           other.note == this.note &&
           other.recurrence == this.recurrence &&
-          other.exdates == this.exdates);
+          other.exdates == this.exdates &&
+          other.reminder == this.reminder);
 }
 
 class AppointmentsCompanion extends UpdateCompanion<Appointment> {
@@ -18511,6 +18598,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
   final Value<String?> note;
   final Value<String?> recurrence;
   final Value<String?> exdates;
+  final Value<String?> reminder;
   final Value<int> rowid;
   const AppointmentsCompanion({
     this.id = const Value.absent(),
@@ -18528,6 +18616,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     this.note = const Value.absent(),
     this.recurrence = const Value.absent(),
     this.exdates = const Value.absent(),
+    this.reminder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppointmentsCompanion.insert({
@@ -18546,6 +18635,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     this.note = const Value.absent(),
     this.recurrence = const Value.absent(),
     this.exdates = const Value.absent(),
+    this.reminder = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -18570,6 +18660,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     Expression<String>? note,
     Expression<String>? recurrence,
     Expression<String>? exdates,
+    Expression<String>? reminder,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -18588,6 +18679,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
       if (note != null) 'note': note,
       if (recurrence != null) 'recurrence': recurrence,
       if (exdates != null) 'exdates': exdates,
+      if (reminder != null) 'reminder': reminder,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -18608,6 +18700,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     Value<String?>? note,
     Value<String?>? recurrence,
     Value<String?>? exdates,
+    Value<String?>? reminder,
     Value<int>? rowid,
   }) {
     return AppointmentsCompanion(
@@ -18626,6 +18719,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
       note: note ?? this.note,
       recurrence: recurrence ?? this.recurrence,
       exdates: exdates ?? this.exdates,
+      reminder: reminder ?? this.reminder,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -18678,6 +18772,9 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
     if (exdates.present) {
       map['exdates'] = Variable<String>(exdates.value);
     }
+    if (reminder.present) {
+      map['reminder'] = Variable<String>(reminder.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -18702,6 +18799,7 @@ class AppointmentsCompanion extends UpdateCompanion<Appointment> {
           ..write('note: $note, ')
           ..write('recurrence: $recurrence, ')
           ..write('exdates: $exdates, ')
+          ..write('reminder: $reminder, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20913,6 +21011,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<String?> repeat,
   Value<int?> dueDay,
   Value<int?> startMonth,
+  Value<String?> reminder,
   Value<int> rowid,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
@@ -20933,6 +21032,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<String?> repeat,
   Value<int?> dueDay,
   Value<int?> startMonth,
+  Value<String?> reminder,
   Value<int> rowid,
 });
 
@@ -21026,6 +21126,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get startMonth => $composableBuilder(
     column: $table.startMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminder => $composableBuilder(
+    column: $table.reminder,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -21123,6 +21228,11 @@ class $$TasksTableOrderingComposer
     column: $table.startMonth,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get reminder => $composableBuilder(
+    column: $table.reminder,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TasksTableAnnotationComposer
@@ -21186,6 +21296,9 @@ class $$TasksTableAnnotationComposer
     column: $table.startMonth,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get reminder =>
+      $composableBuilder(column: $table.reminder, builder: (column) => column);
 }
 
 class $$TasksTableTableManager
@@ -21233,6 +21346,7 @@ class $$TasksTableTableManager
                 Value<String?> repeat = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
                 Value<int?> startMonth = const Value.absent(),
+                Value<String?> reminder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 id: id,
@@ -21252,6 +21366,7 @@ class $$TasksTableTableManager
                 repeat: repeat,
                 dueDay: dueDay,
                 startMonth: startMonth,
+                reminder: reminder,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -21273,6 +21388,7 @@ class $$TasksTableTableManager
                 Value<String?> repeat = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
                 Value<int?> startMonth = const Value.absent(),
+                Value<String?> reminder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 id: id,
@@ -21292,6 +21408,7 @@ class $$TasksTableTableManager
                 repeat: repeat,
                 dueDay: dueDay,
                 startMonth: startMonth,
+                reminder: reminder,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -28738,6 +28855,7 @@ typedef $$AppointmentsTableCreateCompanionBuilder =
       Value<String?> note,
       Value<String?> recurrence,
       Value<String?> exdates,
+      Value<String?> reminder,
       Value<int> rowid,
     });
 typedef $$AppointmentsTableUpdateCompanionBuilder =
@@ -28757,6 +28875,7 @@ typedef $$AppointmentsTableUpdateCompanionBuilder =
       Value<String?> note,
       Value<String?> recurrence,
       Value<String?> exdates,
+      Value<String?> reminder,
       Value<int> rowid,
     });
 
@@ -28841,6 +28960,11 @@ class $$AppointmentsTableFilterComposer
 
   ColumnFilters<String> get exdates => $composableBuilder(
     column: $table.exdates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminder => $composableBuilder(
+    column: $table.reminder,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -28928,6 +29052,11 @@ class $$AppointmentsTableOrderingComposer
     column: $table.exdates,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get reminder => $composableBuilder(
+    column: $table.reminder,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppointmentsTableAnnotationComposer
@@ -28987,6 +29116,9 @@ class $$AppointmentsTableAnnotationComposer
 
   GeneratedColumn<String> get exdates =>
       $composableBuilder(column: $table.exdates, builder: (column) => column);
+
+  GeneratedColumn<String> get reminder =>
+      $composableBuilder(column: $table.reminder, builder: (column) => column);
 }
 
 class $$AppointmentsTableTableManager
@@ -29035,6 +29167,7 @@ class $$AppointmentsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<String?> recurrence = const Value.absent(),
                 Value<String?> exdates = const Value.absent(),
+                Value<String?> reminder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppointmentsCompanion(
                 id: id,
@@ -29052,6 +29185,7 @@ class $$AppointmentsTableTableManager
                 note: note,
                 recurrence: recurrence,
                 exdates: exdates,
+                reminder: reminder,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -29071,6 +29205,7 @@ class $$AppointmentsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<String?> recurrence = const Value.absent(),
                 Value<String?> exdates = const Value.absent(),
+                Value<String?> reminder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppointmentsCompanion.insert(
                 id: id,
@@ -29088,6 +29223,7 @@ class $$AppointmentsTableTableManager
                 note: note,
                 recurrence: recurrence,
                 exdates: exdates,
+                reminder: reminder,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

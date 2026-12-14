@@ -54,6 +54,7 @@ class Tasks extends Table with SyncColumns {
   TextColumn get repeat => text().nullable()(); // monatlich, alle 2 Monate, …
   IntColumn get dueDay => integer().nullable()(); // Tag im Monat der Frist
   IntColumn get startMonth => integer().nullable()(); // 1–12, ab wann der Turnus zählt
+  TextColumn get reminder => text().nullable()(); // eigene Erinnerung, siehe ErinnerungWahl; leer = Standard
 }
 
 // ===================================================================== Reiten
@@ -335,6 +336,7 @@ class Appointments extends Table with SyncColumns {
   TextColumn get note => text().nullable()();
   TextColumn get recurrence => text().nullable()(); // Serienregel als JSON, leer = Einzeltermin
   TextColumn get exdates => text().nullable()(); // ausgenommene Serientage als JSON-Liste
+  TextColumn get reminder => text().nullable()(); // eigene Erinnerung, siehe ErinnerungWahl; leer = Standard
 }
 
 /// Terminkategorie mit Farbe (ARGB).
@@ -437,7 +439,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 13;
+  static const currentSchema = 14;
 
   @override
   int get schemaVersion => currentSchema;
@@ -576,6 +578,15 @@ class AppDatabase extends _$AppDatabase {
             if (!cols.any((r) => r.read<String>('name') == c)) {
               await customStatement('ALTER TABLE ${e.key} ADD COLUMN $c INTEGER');
             }
+          }
+        }
+      }
+      if (from < 14) {
+        // Etappe 2.38: eigene Erinnerung je Termin und Aufgabe.
+        for (final t in const ['tasks', 'appointments']) {
+          final cols = await customSelect('PRAGMA table_info($t)').get();
+          if (!cols.any((r) => r.read<String>('name') == 'reminder')) {
+            await customStatement('ALTER TABLE $t ADD COLUMN reminder TEXT');
           }
         }
       }

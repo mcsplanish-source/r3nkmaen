@@ -17,6 +17,7 @@ class Termin {
     this.note = '',
     this.recurrence,
     this.exdates = const {},
+    this.reminder,
   });
 
   final String id;
@@ -35,6 +36,9 @@ class Termin {
 
   /// Ausgenommene Termine einer Serie (Starttage).
   final Set<Day> exdates;
+
+  /// Eigene Erinnerung (gespeicherter Text, siehe ErinnerungWahl); `null` = Standard laut Einstellungen.
+  final String? reminder;
 
   bool get isSeries => recurrence != null;
 
@@ -83,6 +87,7 @@ class Termin {
     String? note,
     Recurrence? Function()? recurrence,
     Set<Day>? exdates,
+    String? Function()? reminder,
   }) =>
       Termin(
         id: id ?? this.id,
@@ -95,6 +100,7 @@ class Termin {
         note: note ?? this.note,
         recurrence: recurrence != null ? recurrence() : this.recurrence,
         exdates: exdates ?? this.exdates,
+        reminder: reminder != null ? reminder() : this.reminder,
       );
 
   // ------------------------------------------------------------ Speicherformat

@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.37.0'
+VERSION = '2.38.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -227,6 +227,13 @@ INHALT = [
     ('b', '<b>In jeder Tageszeile:</b> Ist je Tag und Soll je Tag rechts in der Zeile.'),
     ('b', 'Sind Werte ausgeblendet, zeigt der Knopf ihre Zahl, zum Beispiel „Zeiten (2 aus)“. „Alle zeigen“ stellt alles wieder her. '
           'Die Auswahl gilt nur für das Gerät, an dem sie eingestellt wird. An der Rechnung ändert sich nichts.'),
+    ('h2', f'{KAPITEL}.22 Erinnerung je Termin und Aufgabe (ab 2.38.0)'),
+    ('p', 'Im Formular eines Termins und einer Aufgabe gibt es das Feld <b>Erinnerung</b>. Damit legen Sie fest, wann gerade dieser Eintrag erinnert, unabhängig von der Voreinstellung unter Einstellungen → Erinnerungen. Die Erinnerungen selbst müssen dort eingeschaltet sein.'),
+    ('b', '<b>Standard laut Einstellungen:</b> alles wie bisher. <b>Keine Erinnerung:</b> dieser Eintrag erinnert nie.'),
+    ('b', '<b>Eine Zeit vor dem Beginn</b> (nur Termine mit Uhrzeit): zum Beginn oder 5, 10, 15, 30 Minuten, 1, 2, 3 Stunden, 1 oder 2 Tage vorher.'),
+    ('b', '<b>Am Tag oder Tage vorher, um …:</b> am Tag selbst oder 1, 2, 3 oder 7 Tage vorher zu einer Uhrzeit Ihrer Wahl. Das gilt für ganztägige Termine und für Aufgaben (bezogen auf die Frist; ohne Frist wirkt es nicht).'),
+    ('b', 'Bei einer Terminserie gilt die Wahl für jeden Termin der Serie. Die Ruhezeit gilt weiter: Was hineinfällt, kommt am Ende der Ruhezeit. '
+          'Die Wahl wird mit dem Eintrag gespeichert und beim Abgleich auf die anderen Geräte übernommen; ältere Versionen auf anderen Geräten sollten vorher ebenfalls aktualisiert werden.'),
 ]
 
 

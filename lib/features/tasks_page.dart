@@ -1,3 +1,5 @@
+import '../logic/erinnerung_wahl.dart';
+import 'erinnerung_feld.dart';
 import '../logic/dates.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -186,6 +188,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
   var status = task?.status ?? 'offen';
   DateTime? due = parseIso(task?.dueOn);
   String repeat = task?.repeat ?? 'einmalig';
+  var erinnerung = ErinnerungWahl.parse(task?.reminder);
 
   await showDialog<void>(
     context: context,
@@ -269,6 +272,13 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
                     child: Text('Bitte oben die erste Frist setzen.', style: TextStyle(fontSize: 12, color: AppColors.textDim)),
                   ),
                 const SizedBox(height: 12),
+                ErinnerungFeld(
+                  wert: erinnerung,
+                  vorBeginn: false,
+                  hinweis: due == null && erinnerung is! ErinnerungStandard ? 'Die Erinnerung gilt erst, wenn eine Frist gesetzt ist.' : null,
+                  onChanged: (v) => setS(() => erinnerung = v),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: note,
                   maxLines: 3,
@@ -306,6 +316,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
                 repeat: repeat == 'einmalig' ? null : repeat,
                 dueDay: repeat == 'einmalig' ? null : due?.day,
                 startMonth: task?.startMonth,
+                reminder: erinnerung.encoded,
                 doneOnKeep: task?.doneOn,
               );
               if (c.mounted) Navigator.pop(c);

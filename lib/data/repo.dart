@@ -285,6 +285,7 @@ class Repo {
     String? repeat,
     int? dueDay,
     int? startMonth,
+    String? reminder,
     String? doneOnKeep,
   }) async {
     final s = await _stamp();
@@ -309,6 +310,7 @@ class Repo {
               repeat: Value(repeat),
               dueDay: Value(dueDay),
               startMonth: Value(startMonth),
+              reminder: Value(reminder == null || reminder.isEmpty ? null : reminder),
             ),
           );
     } else {
@@ -325,6 +327,7 @@ class Repo {
           repeat: Value(repeat),
           dueDay: Value(dueDay),
           startMonth: Value(startMonth),
+          reminder: Value(reminder == null || reminder.isEmpty ? null : reminder),
           updatedAt: Value(s),
           updatedBy: Value(deviceId),
         ),
@@ -352,6 +355,7 @@ class Repo {
         repeat: rep,
         dueDay: task.dueDay,
         startMonth: task.startMonth,
+        reminder: task.reminder,
         doneOnKeep: _today(),
       );
     }
@@ -367,6 +371,7 @@ class Repo {
       repeat: task.repeat,
       dueDay: task.dueDay,
       startMonth: task.startMonth,
+      reminder: task.reminder,
     );
   }
 

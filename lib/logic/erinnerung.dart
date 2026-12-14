@@ -1,4 +1,5 @@
 import '../data/db.dart';
+import 'erinnerung_wahl.dart';
 import 'kalender/day.dart';
 import 'kalender/termin.dart';
 import 'work.dart';
@@ -65,8 +66,20 @@ String _datum(Day d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString(
 
 const _wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
+/// „Heute“, „Morgen“ oder „Am Mi, 03.06.“, je nachdem, wie weit der Termin nach der Erinnerung liegt.
+String _wann(Day erinnerung, Day termin) {
+  final n = erinnerung.daysUntil(termin);
+  if (n <= 0) return 'Heute';
+  if (n == 1) return 'Morgen';
+  return 'Am ${_wochentage[termin.weekday - 1]}, ${_datum(termin)}';
+}
+
+String _faellig(Day d, int tageVorher) =>
+    tageVorher == 1 ? 'morgen' : 'am ${_wochentage[d.weekday - 1]}, ${_datum(d)}';
+
 /// Berechnet die Erinnerungen für die nächsten Tage:
 /// - Termine mit Uhrzeit: [vorlaufMin] Minuten vorher,
+///   es sei denn, der Termin bzw. die Aufgabe hat eine eigene Erinnerung (siehe [ErinnerungWahl]) oder „keine“,
 /// - ganztägige Termine und fällige Aufgaben: am Tag um 8:00 Uhr,
 /// - TÜV/HU: sieben Tage vorher und am Fälligkeitstag um 8:00 Uhr.
 /// - Abend vorher (wenn [abendMin] gesetzt ist): am Vorabend um diese Uhrzeit eine Übersicht
@@ -99,24 +112,32 @@ List<Erinnerung> planErinnerungen({
     if (at.isAfter(grenze)) out.add(Erinnerung(key: key, at: at, title: title, text: text));
   }
 
-  for (final t in termineBetween(termine, heute, bis)) {
+  // Eigene Erinnerungen („2 Tage vorher“ usw.) können für Termine nach [bis] schon in den Zeitraum fallen.
+  for (final t in termineBetween(termine, heute, bis.addDays(60))) {
     final tag = t.firstDay;
     if (tag.isBefore(heute)) continue;
+    final wahl = ErinnerungWahl.parse(t.reminder);
+    if (wahl is ErinnerungAus) continue;
+    final eigen = wahl.zeit(t.start, ganztaegig: t.allDay);
+    final DateTime at = eigen ?? (t.allDay ? tag.atMinute(erinnerungMorgenMinute) : t.start.subtract(Duration(minutes: vorlaufMin)));
+    if (Day.fromDateTime(at).isAfter(bis)) continue;
     final ort = t.location.trim().isEmpty ? '' : ' · ${t.location.trim()}';
-    if (t.allDay) {
-      add('termin:${t.id}:${tag.toIso()}', tag.atMinute(erinnerungMorgenMinute), t.title, 'Heute, ganztägig$ort');
-    } else {
-      add('termin:${t.id}:${tag.toIso()}', t.start.subtract(Duration(minutes: vorlaufMin)), t.title,
-          'Heute um ${_hhmm(t.start)} Uhr$ort',
-          spaetestens: t.start);
-    }
+    final wann = _wann(Day.fromDateTime(at), tag);
+    add('termin:${t.id}:${tag.toIso()}', at, t.title, t.allDay ? '$wann, ganztägig$ort' : '$wann um ${_hhmm(t.start)} Uhr$ort',
+        spaetestens: t.allDay ? null : t.start);
   }
   for (final a in tasks) {
     final due = a.dueOn;
     if (a.deleted || a.status == 'erledigt' || due == null || due.isEmpty) continue;
     final d = _tryParse(due);
-    if (d == null || d.isBefore(heute) || d.isAfter(bis)) continue;
-    add('aufgabe:${a.id}', d.atMinute(erinnerungMorgenMinute), 'Aufgabe fällig', a.title);
+    if (d == null || d.isBefore(heute)) continue;
+    final wahl = ErinnerungWahl.parse(a.reminder);
+    if (wahl is ErinnerungAus) continue;
+    final eigen = wahl.zeit(DateTime(d.year, d.month, d.day), ganztaegig: true);
+    final at = eigen ?? d.atMinute(erinnerungMorgenMinute);
+    if (Day.fromDateTime(at).isAfter(bis)) continue;
+    final vorher = Day.fromDateTime(at).daysUntil(d);
+    add('aufgabe:${a.id}', at, vorher > 0 ? 'Aufgabe fällig ${_faellig(d, vorher)}' : 'Aufgabe fällig', a.title);
   }
   for (final v in vehicles) {
     final due = v.tuvDue;
