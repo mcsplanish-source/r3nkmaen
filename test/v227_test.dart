@@ -63,6 +63,16 @@ void main() {
             Einheit(datum: iso(heute.subtract(Duration(days: i))), bereich: 'Laufen', sekunden: sek, anstrengung: effort)
         ];
 
+    test('Sommerzeit: die letzten 7 Tage bleiben 7 Kalendertage', () {
+      // Läuft mit TZ=Europe/Berlin (siehe CI): Der 28.03.2027 hat nur 23 Stunden.
+      final nachUmstellung = DateTime(2027, 3, 29, 0, 30);
+      final tage = [
+        for (var d = 23; d <= 29; d++) Einheit(datum: '2027-03-${d.toString().padLeft(2, '0')}', bereich: 'Laufen', sekunden: 3600, anstrengung: 5)
+      ];
+      final b = rechneBelastung(einheiten: tage, heute: nachUmstellung, standAm: standMit(const []));
+      expect(b.akut, closeTo(630, 1e-6)); // 7 · 90, der 28.03. fehlt nicht
+    });
+
     test('Wochenstart ist der Montag', () {
       expect(wochenStart(heute), '2026-12-07');
       expect(wochenStart(DateTime(2026, 12, 7)), '2026-12-07');

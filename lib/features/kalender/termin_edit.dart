@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/db.dart';
 import '../../data/kalender_repo.dart';
+import '../../logic/dates.dart';
 import '../../logic/kalender/day.dart';
 import '../../logic/kalender/recurrence.dart';
 import '../../logic/kalender/series.dart';
@@ -252,7 +253,7 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
               ),
               Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 dayButton('Beginn', startDay, (d) {
-                  final shift = DateTime(d.year, d.month, d.day).difference(startDay).inDays;
+                  final shift = daysBetween(startDay, d);
                   startDay = DateTime(d.year, d.month, d.day);
                   endDay = DateTime(endDay.year, endDay.month, endDay.day + shift);
                 }),
