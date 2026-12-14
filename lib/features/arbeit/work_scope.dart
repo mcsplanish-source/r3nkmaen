@@ -20,21 +20,8 @@ class WorkData {
   YearResult year(int y) => calc.year(y);
   DayCalc day(DateTime d) => calcDay(config, d, entries[isoOfDay(d)]);
 
-  /// Stundenkonto bis einschließlich heute (Anfang + Ist − Soll − Zuführungen).
-  int kontoToday() {
-    final y = year(today.year);
-    var k = y.values.startMin;
-    for (final d in y.days) {
-      if (d.date.isAfter(today)) break;
-      k += d.ist - d.soll;
-    }
-    for (final t in config.transfers) {
-      if (t.date.year == today.year && !t.date.isAfter(today)) k -= t.minutes;
-    }
-    final kd = y.kappungDate;
-    if (kd != null && y.kappung > 0 && !today.isBefore(kd)) k -= y.kappung;
-    return k;
-  }
+  /// Stundenkonto bis einschließlich heute (Anfang + Ist − Soll − Zuführungen + Korrekturen).
+  int kontoToday() => calc.standAm('Stundenkonto', today);
 
   /// Stundenkonto heute, wenn das volle Monatssoll schon zum Monatsbeginn abgezogen wäre
   /// (Übertrag + Ist bis heute − volles Monatssoll).

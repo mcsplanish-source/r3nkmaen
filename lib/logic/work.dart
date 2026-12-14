@@ -118,6 +118,40 @@ class Transfer {
   final String note;
 }
 
+/// Konten, die von Hand korrigiert und mit dem Zeitnachweis abgeglichen werden können.
+/// „Urlaub“ ist Resturlaub plus Jahresurlaub, „Zusatzurlaub“ ist Zusatzurlaub Vorjahr plus aktuell.
+const korrKonten = ['Stundenkonto', 'Urlaub', 'Zusatzurlaub', 'AZV', 'Langzeitkonto', 'Mehrarbeitskonto'];
+
+/// Händische Korrektur eines Kontos: zählt ab [date] (einschließlich) mit Vorzeichen.
+/// Korrekturen werden nie überschrieben, nur storniert ([stornoAm], [stornoGrund]).
+class Korrektur {
+  const Korrektur({
+    required this.id,
+    required this.date,
+    required this.konto,
+    required this.minutes,
+    this.note = '',
+    this.angelegt,
+    this.zeitnachweis,
+    this.berechnet,
+    this.stornoAm,
+    this.stornoGrund,
+  });
+  final String id;
+  final DateTime date;
+  final String konto;
+  final int minutes;
+  final String note;
+
+  /// Zeitpunkt der Eingabe (ISO), für den Verlauf.
+  final String? angelegt;
+
+  /// Aus einem Abgleich: Stand laut Zeitnachweis und Stand laut Programm vor der Korrektur.
+  final int? zeitnachweis, berechnet;
+  final String? stornoAm, stornoGrund;
+  bool get storniert => stornoAm != null;
+}
+
 /// Eingaben je Jahr; fehlende Werte werden aus dem Vorjahr abgeleitet.
 class YearConfig {
   const YearConfig({
@@ -167,7 +201,12 @@ class Tarifregeln {
     this.grenzeUrlaub = 14400,
     this.grenzeZus = 2640,
     this.zusMonatlichAb = 2027,
+    this.zeitumstellungNacht = false,
   });
+
+  /// Nachtdienst in der Nacht der Zeitumstellung: März 1 Std. weniger, Oktober 1 Std. mehr.
+  /// Aus (Standard): Jeder Dienst zählt mit seinen festen Stunden.
+  final bool zeitumstellungNacht;
 
   /// Kappung des Stundenkontos am Stichtag: Grenze in Minuten (Standard 100:00),
   /// erstmals im Jahr [kontoCapFirst], danach alle [kontoCapEvery] Jahre (2 = ungerade Jahre ab 2027).
@@ -207,6 +246,7 @@ class WorkConfig {
     this.freeDays = const [],
     this.ferien = const [],
     this.transfers = const [],
+    this.korrekturen = const [],
     this.years = const {},
     this.zusRules = const ZusRules(),
     this.rules = const Tarifregeln(),
@@ -220,6 +260,10 @@ class WorkConfig {
   final List<RhythmChange> rhythms; // nach Stichtag sortiert
   final List<FreeDay> freeDays, ferien;
   final List<Transfer> transfers;
+
+  /// Alle Korrekturen, auch stornierte (für den Verlauf). Gerechnet wird nur mit [aktiveKorrekturen].
+  final List<Korrektur> korrekturen;
+  Iterable<Korrektur> get aktiveKorrekturen => korrekturen.where((k) => !k.storniert);
   final Map<int, YearConfig> years;
   final ZusRules zusRules;
   final Tarifregeln rules;
@@ -324,6 +368,24 @@ class DayCalc {
 int _clampMin(int a, int b) => a < b ? a : b;
 int _maxMin(int a, int b) => a > b ? a : b;
 
+/// Letzter Sonntag eines Monats.
+DateTime _letzterSonntag(int y, int m) {
+  final last = DateTime(y, m + 1, 0);
+  return DateTime(y, m, last.day - (last.weekday % 7));
+}
+
+/// Zeitumstellung (EU-Regel) in der Nacht nach dem Tag [d]: -60 (Ende März, Uhr vor),
+/// +60 (Ende Oktober, Uhr zurück), sonst 0. Unabhängig von der Zeitzone des Geräts.
+int zeitumstellungNachTag(DateTime d) {
+  final next = DateTime(d.year, d.month, d.day + 1);
+  if (next.month == 3 && next == _letzterSonntag(next.year, 3)) return -60;
+  if (next.month == 10 && next == _letzterSonntag(next.year, 10)) return 60;
+  return 0;
+}
+
+/// Ein Dienst mit mindestens 6 Nachtstunden läuft über 2 bis 3 Uhr und ist von der Zeitumstellung betroffen.
+const nachtdienstAbNachtMin = 360;
+
 DayCalc calcDay(WorkConfig c, DateTime d, DayEntry? e) {
   final z = c.plan(d);
   final wd = d.weekday;
@@ -338,8 +400,13 @@ DayCalc calcDay(WorkConfig c, DateTime d, DayEntry? e) {
   final change = e?.change;
   final dienst = change ?? z.dienst;
   final std = change != null ? stdOf(c.dienst(change), planDienst: z.dienst) : z.minutes;
-  final ist = e?.hours ?? std;
   final acc = c.dienst(dienst)?.account;
+  // Zeitumstellung: Der Nachtdienst zählt am Tag seines Beginns (Samstag vor der Umstellung).
+  var dst = 0;
+  if (c.rules.zeitumstellungNacht && e?.hours == null && acc == null && ((c.dienst(dienst)?.night ?? 0) >= nachtdienstAbNachtMin)) {
+    dst = zeitumstellungNachTag(d);
+  }
+  final ist = e?.hours ?? (std + dst);
   final planned = e?.planned;
   String? pBucket;
   var pMin = 0;
@@ -349,7 +416,7 @@ DayCalc calcDay(WorkConfig c, DateTime d, DayEntry? e) {
     if (pBucket != null) pMin = stdOf(pa, planDienst: z.dienst);
   }
   var night = e?.night;
-  night ??= _maxMin(c.dienst(z.dienst)?.night ?? 0, change == null ? 0 : (c.dienst(change)?.night ?? 0));
+  night ??= _maxMin(c.dienst(z.dienst)?.night ?? 0, change == null ? 0 : (c.dienst(change)?.night ?? 0)) + dst;
   return DayCalc(
     date: d,
     entry: e,
@@ -380,8 +447,9 @@ class MonthRow {
   int sollDays = 0, soll = 0, ist = 0, workDays = 0, urlaub = 0, urlaubPlan = 0, zuf = 0, night = 0;
   int carry = 0; // Übertrag Vormonat
   int kappung = 0; // Verfall durch Kappung des Stundenkontos am Stichtag
+  int korr = 0; // händische Korrekturen des Stundenkontos
   int get saldo => ist - soll - zuf;
-  int get konto => carry + saldo - kappung;
+  int get konto => carry + saldo - kappung + korr;
 
   /// Stand zum Monatsbeginn nach Abzug des vollen Monatssolls.
   int get startNachSoll => carry - soll;
@@ -409,9 +477,9 @@ class AccountStand {
   AccountStand(this.name, this.start);
   final String name;
   final int start;
-  int taken = 0, planned = 0, transfers = 0;
-  int get standIst => start + transfers - taken;
-  int get standPlan => start + transfers - taken - planned;
+  int taken = 0, planned = 0, transfers = 0, korr = 0;
+  int get standIst => start + transfers + korr - taken;
+  int get standPlan => start + transfers + korr - taken - planned;
 }
 
 class YearResult {
@@ -505,7 +573,76 @@ class WorkCalc {
     );
   }
 
-  List<UrlaubMonth> _urlaub(YearValues v, List<int> take, [List<int>? posted]) {
+  /// Summe der aktiven Korrekturen eines Kontos je Monat (bis einschließlich [bis]).
+  List<int> _korrMonate(int y, String konto, [DateTime? bis]) {
+    final out = List.filled(12, 0);
+    for (final k in config.aktiveKorrekturen) {
+      if (k.konto != konto || k.date.year != y || (bis != null && k.date.isAfter(bis))) continue;
+      out[k.date.month - 1] += k.minutes;
+    }
+    return out;
+  }
+
+  int _korrBis(String konto, DateTime d) =>
+      config.aktiveKorrekturen.where((k) => k.konto == konto && k.date.year == d.year && !k.date.isAfter(d)).fold(0, (a, k) => a + k.minutes);
+
+  List<int>? _posted(YearResult y) => y.zusMonthly ? [for (var m = 0; m < 12; m++) m == 0 ? 0 : y.zusEarned[m - 1]] : null;
+
+  /// Stand eines Kontos aus [korrKonten] am Ende des Tages [d] (IST, ohne geplante Tage).
+  int standAm(String konto, DateTime d) {
+    final y = year(d.year);
+    switch (konto) {
+      case 'Stundenkonto':
+        var k = y.values.startMin;
+        for (final x in y.days) {
+          if (x.date.isAfter(d)) break;
+          k += x.ist - x.soll;
+        }
+        for (final t in config.transfers) {
+          if (t.date.year == d.year && !t.date.isAfter(d)) k -= t.minutes;
+        }
+        final kd = y.kappungDate;
+        if (kd != null && y.kappung > 0 && !d.isBefore(kd)) k -= y.kappung;
+        return k + _korrBis(konto, d);
+      case 'Urlaub':
+      case 'Zusatzurlaub':
+        final u = urlaubAm(d);
+        return konto == 'Urlaub' ? u.$1 : u.$2;
+      default:
+        final a = y.accounts[konto];
+        if (a == null) return 0;
+        var s = a.start;
+        for (final x in y.days) {
+          if (x.date.isAfter(d)) break;
+          if (x.bucket == konto) s -= x.bucketMin;
+        }
+        for (final t in config.transfers) {
+          if (t.konto == konto && t.date.year == d.year && !t.date.isAfter(d)) s += t.minutes;
+        }
+        return s + _korrBis(konto, d);
+    }
+  }
+
+  /// Urlaub (Rest + Jahr) und Zusatzurlaub (Vorjahr + aktuell) am Ende des Tages [d].
+  /// Der Verfall im Stichmonat zählt erst am letzten Tag des Monats.
+  (int, int) urlaubAm(DateTime d) {
+    final y = year(d.year);
+    final take = List.filled(12, 0);
+    for (final x in y.days) {
+      if (x.date.isAfter(d)) break;
+      if (x.bucket == 'Urlaub') take[x.date.month - 1] += x.bucketMin;
+    }
+    final u = _urlaub(y.values, take, _posted(y), _korrMonate(d.year, 'Urlaub', d), _korrMonate(d.year, 'Zusatzurlaub', d))[d.month - 1];
+    var urlaub = u.standRest + u.standJahr, zus = u.standZusVJ + u.standZus;
+    final monthEnd = d.day == DateTime(d.year, d.month + 1, 0).day;
+    if (d.month == y.values.stichMonat && !monthEnd) {
+      urlaub += u.verfallRest;
+      zus += u.verfallZus + u.verfallZusAkt;
+    }
+    return (urlaub, zus);
+  }
+
+  List<UrlaubMonth> _urlaub(YearValues v, List<int> take, [List<int>? posted, List<int>? korrJahr, List<int>? korrZus]) {
     var rest = v.restVJ, zusVJ = v.zusVJ, jahr = v.jahr, zus = v.zusAkt;
     final out = <UrlaubMonth>[];
     for (var m = 1; m <= 12; m++) {
@@ -515,6 +652,9 @@ class WorkCalc {
       final g = posted == null ? 0 : posted[m - 1];
       zus += g;
       u.gutschrift = g;
+      // Händische Korrekturen: Urlaub auf den Jahresurlaub, Zusatzurlaub auf den aktuellen Zusatzurlaub.
+      if (korrJahr != null) jahr += korrJahr[m - 1];
+      if (korrZus != null) zus += korrZus[m - 1];
       u.fRest = _clampMin(rest, t);
       u.fZusVJ = _clampMin(zusVJ, t - u.fRest);
       u.fJahr = _clampMin(jahr, t - u.fRest - u.fZusVJ);
@@ -583,6 +723,11 @@ class WorkCalc {
       months[t.date.month - 1].zuf += t.minutes;
       accounts[t.konto]?.transfers += t.minutes;
     }
+    for (final k in config.aktiveKorrekturen) {
+      if (k.date.year != y) continue;
+      if (k.konto == 'Stundenkonto') months[k.date.month - 1].korr += k.minutes;
+      accounts[k.konto]?.korr += k.minutes;
+    }
     // Zusatzurlaub aus Nachtstunden
     final rules = config.zusRules;
     final claim = List.filled(12, 0);
@@ -614,6 +759,7 @@ class WorkCalc {
       for (final t in config.transfers) {
         if (t.date.year == y && !t.date.isAfter(kDate)) k -= t.minutes;
       }
+      k += _korrBis('Stundenkonto', kDate);
       vor = k;
       kappung = _maxMin(0, k - rl.kontoCap);
       if (kappung > 0) months[kDate.month - 1].kappung = kappung;
@@ -628,7 +774,9 @@ class WorkCalc {
     final earned = [for (var m = 0; m < 12; m++) claim[m] - (m > 0 ? claim[m - 1] : 0)];
     // Gutschrift des Vormonats kommt zum Monatsersten; im Januar steckt die Dezember-Gutschrift des Vorjahres schon im Startwert.
     final posted = monthly ? [for (var m = 0; m < 12; m++) m == 0 ? 0 : earned[m - 1]] : null;
-    return YearResult(y, v, days, months, _urlaub(v, taken, posted), _urlaub(v, [for (var i = 0; i < 12; i++) taken[i] + planned[i]], posted),
+    final kJ = _korrMonate(y, 'Urlaub'), kZ = _korrMonate(y, 'Zusatzurlaub');
+    return YearResult(y, v, days, months, _urlaub(v, taken, posted, kJ, kZ),
+        _urlaub(v, [for (var i = 0; i < 12; i++) taken[i] + planned[i]], posted, kJ, kZ),
         accounts, zusAuto, nightM, claim,
         kappung: kappung,
         kappungDate: kDate,

@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.30.0'
+VERSION = '2.31.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -163,6 +163,25 @@ INHALT = [
     ('b', '<b>Hintergrund:</b> Petrol (wie die App), Dunkel, Hell oder Durchsichtig.'),
     ('b', '<b>Reihenfolge:</b> Die Pfeile neben Heute, Finanzen und Hinweisen schieben den Teil nach oben oder unten. Die Schnellknöpfe bleiben immer unten.'),
     ('b', '<b>Finanzen:</b> Die Beträge stehen fett. Einnahmen grün, Ausgaben rot, der Überschuss grün im Plus und rot im Minus.'),
+    ('h2', f'{KAPITEL}.14 Zeitkonten von Hand korrigieren und abgleichen (ab 2.31.0)'),
+    ('p', 'Arbeit → Urlaub &amp; Konten → Karte <b>Konten im IST-Zustand</b>: Stundenkonto, Urlaub (Rest + Jahresurlaub), Zusatzurlaub, AZV, '
+          'Langzeit- und Mehrarbeitskonto am heutigen Tag, nur mit genommenen Tagen, dazu die Summe der Korrekturen und der Tag des letzten stimmigen Abgleichs.'),
+    ('b', '<b>Korrektur eintragen:</b> Konto, „Gilt ab“-Datum, Betrag mit Vorzeichen (z. B. <b>-2:30</b>) und eine <b>Bemerkung (Pflicht)</b>. '
+          'Die App zeigt den Stand vorher und nachher. Beim Urlaub wirkt die Korrektur auf den Jahresurlaub, beim Zusatzurlaub auf den aktuellen Zusatzurlaub. '
+          'Sie zählt ab dem Datum und geht mit in das Folgejahr.'),
+    ('b', '<b>Nachvollziehbar:</b> Korrekturen werden nie überschrieben. Eine falsche stornieren Sie mit Grund; sie bleibt durchgestrichen im <b>Verlauf</b> stehen, mit Eingabe- und Stornozeit.'),
+    ('b', '<b>Mit Zeitnachweis abgleichen:</b> Konto, Stichtag und den Stand laut Zeitnachweis eintragen. Die App zeigt ihren Stand am Ende des Stichtags, '
+          'die Differenz (Zeitnachweis minus Programm) und mögliche Ursachen, zum Beispiel vertauschtes Vorzeichen, Zeitnachweis vom Vormonat, volles Monatssoll schon abgezogen, '
+          'Urlaub und Zusatzurlaub in einer Zahl, ein Dienst oder eine Zuführung in genau der Höhe der Differenz, nur geplante Urlaubstage oder eine große Abweichung.'),
+    ('b', 'Stimmt der Stand, merkt <b>Als abgestimmt merken</b> den Stichtag. Sonst bucht <b>Differenz als Korrektur buchen</b> den Unterschied; im Verlauf stehen dann beide Stände.'),
+    ('b', '<b>Prüfung vor dem Speichern:</b> Die App warnt, wenn ein Konto ins Minus ginge, eine gleiche Korrektur schon da ist, eine Korrektur eine frühere nur aufhebt, '
+          'ungewöhnlich groß ist oder in der Zukunft liegt. Eine Zuführung, die größer ist als das Stundenkonto am Tag, fragt ebenfalls nach. Gespeichert wird erst mit „Trotzdem speichern“.'),
+    ('h2', f'{KAPITEL}.15 Zeitumstellung bei Nachtdiensten (ab 2.31.0)'),
+    ('p', 'Dienste &amp; Einstellungen → Allgemein → Schalter <b>Zeitumstellung bei Nachtdiensten berücksichtigen</b> (Voreinstellung aus).'),
+    ('b', 'Ein: Ein Nachtdienst in der Umstellungsnacht zählt Ende März <b>1 Std. weniger</b> und Ende Oktober <b>1 Std. mehr</b>, bei Ist- und Nachtstunden. '
+          'Das gilt für Dienste mit mindestens 6 Nachtstunden, gerechnet am Tag ihres Beginns (Samstag vor der Umstellung). Von Hand eingetragene Stunden gehen vor.'),
+    ('b', 'Aus: Jeder Dienst zählt mit seinen festen Stunden wie bisher.'),
+    ('b', 'Konten und Rhythmus rechnen immer mit Kalendertagen; durch die Umstellung fehlt kein Tag und keiner zählt doppelt.'),
 ]
 
 
