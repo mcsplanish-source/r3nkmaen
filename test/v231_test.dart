@@ -78,6 +78,21 @@ void main() {
     expect(zeitumstellungNachTag(DateTime(2026, 10, 24)), 60);
     expect(zeitumstellungNachTag(DateTime(2027, 3, 27)), -60);
     expect(zeitumstellungNachTag(DateTime(2027, 10, 30)), 60);
+    // Umstellung 2026: 29.03./25.10., 2027: 28.03./31.10., 2028: 26.03./29.10. (jeweils letzter Sonntag)
+    expect(zeitumstellungNachTag(DateTime(2028, 3, 25)), -60);
+    expect(zeitumstellungNachTag(DateTime(2028, 10, 28)), 60);
+    expect(zeitumstellungNachTag(DateTime(2027, 3, 20)), 0);
+    expect(zeitumstellungNachTag(DateTime(2027, 10, 23)), 0);
+    // Gegenprobe mit der Zeitzone des Rechners (CI und lokal: Europe/Berlin)
+    for (var y = 2026; y <= 2035; y++) {
+      for (var d = DateTime(y, 1, 1); d.year == y; d = DateTime(d.year, d.month, d.day + 1)) {
+        final next = DateTime(d.year, d.month, d.day + 1), after = DateTime(d.year, d.month, d.day + 2);
+        final tz = after.timeZoneOffset.inMinutes - next.timeZoneOffset.inMinutes;
+        if (DateTime.now().timeZoneName == 'CET' || DateTime.now().timeZoneName == 'CEST') {
+          expect(zeitumstellungNachTag(d), -tz, reason: '$d');
+        }
+      }
+    }
     expect(zeitumstellungNachTag(DateTime(2026, 3, 29)), 0);
     expect(zeitumstellungNachTag(DateTime(2026, 3, 21)), 0);
     WorkConfig c(bool on) => WorkConfig(dienste: defaultDienste, zyklus: defaultZyklus, rules: Tarifregeln(zeitumstellungNacht: on));
