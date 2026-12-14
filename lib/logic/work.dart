@@ -650,6 +650,20 @@ class WorkCalc {
   /// Am letzten Tag des Monats ist es derselbe Wert wie [standAm]. Ändert die übrige Rechnung nicht.
   int stundenNachMonatssollAm(DateTime d) => standAm('Stundenkonto', d) - restSollImMonat(d);
 
+  /// Tagesaktuelles Stundenkonto im Monat [month] von [y], gesehen am Tag [heute]:
+  /// Monatsbeginn nach Abzug des vollen Monatssolls plus das bis gestern Geleistete (der heutige Tag zählt noch nicht).
+  /// Nutzt [stundenNachMonatssollAm] am Vortag; ändert die übrige Rechnung nicht.
+  /// Vergangener Monat: der ganze Monat zählt (gleich [standAm] am Monatsende).
+  /// Künftiger Monat oder heute der 1.: noch nichts geleistet, also [MonthRow.startNachSoll].
+  int tagesaktuellesKonto(int y, int month, DateTime heute) {
+    final erster = DateTime(y, month, 1);
+    final letzter = DateTime(y, month + 1, 0);
+    final h = DateTime(heute.year, heute.month, heute.day);
+    if (!h.isAfter(erster)) return year(y).months[month - 1].startNachSoll;
+    final bis = h.isAfter(letzter) ? letzter : DateTime(h.year, h.month, h.day - 1);
+    return stundenNachMonatssollAm(bis);
+  }
+
   /// Urlaub (Rest + Jahr) und Zusatzurlaub (Vorjahr + aktuell) am Ende des Tages [d].
   /// Der Verfall im Stichmonat zählt erst am letzten Tag des Monats.
   (int, int) urlaubAm(DateTime d) {

@@ -136,7 +136,7 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
               AmpelChip('Ist ${hhmm(m.ist)}', level: 0),
               AmpelChip('Mehr/Minder ${hhmm(m.ist - m.soll, sign: true)}', level: m.ist - m.soll >= 0 ? 0 : 1),
               AmpelChip('Konto Monatsende ${hhmm(m.konto)}', level: 0),
-              AmpelChip('Monatsbeginn nach vollem Soll ${hhmm(m.startNachSoll, sign: true)}', level: 0),
+              _TagesaktuellChip(minutes: data.calc.tagesaktuellesKonto(year, month, data.today), year: year, month: month, today: data.today),
               if (m.kappung > 0) AmpelChip('Verfall Kappung ${hhmm(m.kappung)}', level: 2),
             ]),
           ),
@@ -183,6 +183,34 @@ class _UebertragChip extends StatelessWidget {
     return Tooltip(
       message: 'Stundenkonto am Ende von $name, mit dem dieser Monat beginnt (wie „Konto Monatsende“ im Vormonat).',
       child: AmpelChip('Überstunden aus $name: ${hhmm(minutes, sign: true)}', level: minutes < 0 ? 3 : 0),
+    );
+  }
+}
+
+/// Tagesaktuelles Stundenkonto: Monatsbeginn nach vollem Soll plus das bis gestern Geleistete.
+class _TagesaktuellChip extends StatelessWidget {
+  const _TagesaktuellChip({required this.minutes, required this.year, required this.month, required this.today});
+  final int minutes, year, month;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final erster = DateTime(year, month, 1);
+    final naechster = DateTime(year, month + 1, 1);
+    final String zusatz, hilfe;
+    if (today.isBefore(erster)) {
+      zusatz = ' (Monat noch nicht begonnen)';
+      hilfe = 'Monatsbeginn nach Abzug des vollen Monatssolls; in diesem Monat ist noch nichts geleistet.';
+    } else if (!today.isBefore(naechster)) {
+      zusatz = ' (ganzer Monat)';
+      hilfe = 'Monatsbeginn nach Abzug des vollen Monatssolls plus alle Tage des Monats (gleich dem Stand am Monatsende).';
+    } else {
+      zusatz = '';
+      hilfe = 'Monatsbeginn nach Abzug des vollen Monatssolls plus die geleisteten Stunden bis gestern; der heutige Tag zählt noch nicht.';
+    }
+    return Tooltip(
+      message: hilfe,
+      child: AmpelChip('Tagesaktuelles Stundenkonto$zusatz: ${hhmm(minutes, sign: true)}', level: minutes < 0 ? 3 : 0),
     );
   }
 }

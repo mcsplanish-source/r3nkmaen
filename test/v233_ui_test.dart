@@ -76,11 +76,18 @@ void main() {
       expect((tester.widget<Text>(feld).data ?? ''), matches(RegExp(r'^Überstunden aus .+: (0:00|[+-]\d+:\d\d)$')));
       expect(tester.getTopLeft(feld).dy, lessThan(tester.getTopLeft(find.text('${heute.day}.${heute.month}.')).dy));
 
+      // 2.36.0: Tagesaktuelles Stundenkonto statt „Monatsbeginn nach vollem Soll“
+      final konto = find.textContaining('Tagesaktuelles Stundenkonto: ');
+      expect(konto, findsOneWidget);
+      expect((tester.widget<Text>(konto).data ?? ''), matches(RegExp(r'^Tagesaktuelles Stundenkonto: (0:00|[+-]\d+:\d\d)$')));
+      expect(find.textContaining('Monatsbeginn nach vollem Soll'), findsNothing);
+
       // Beim Blättern wandert es mit
       await tippe(find.byTooltip('Nächster Monat'));
       final naechster = DateTime(heute.year, heute.month + 1);
       expect(find.textContaining('Überstunden aus ${vormonat(naechster)}: '), findsOneWidget);
       expect(find.textContaining('Überstunden aus ${vormonat(heute)}: '), findsNothing);
+      expect(find.textContaining('Tagesaktuelles Stundenkonto (Monat noch nicht begonnen): '), findsOneWidget);
 
       bool heuteSichtbar() {
         final f = find.text('${heute.day}.${heute.month}.');

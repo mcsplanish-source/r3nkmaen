@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.35.0'
+VERSION = '2.36.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -213,6 +213,14 @@ INHALT = [
           'Wurde die App geschlossen, holt sie beim Start nach, was in den letzten 12 Stunden fällig wurde, nicht aber, was vor dem Einschalten lag. Bei gesperrter App erscheint nichts. '
           'Am PC liegt nichts außerhalb der verschlüsselten Datenbank. „Test-Erinnerung jetzt zeigen“ prüft das Fenster.'),
     ('b', 'Am Handy zeigt die Benachrichtigung den Text der Abend-Übersicht mehrzeilig, wenn Sie sie aufziehen.'),
+    ('h2', f'{KAPITEL}.20 Tagesaktuelles Stundenkonto im Arbeitskalender (ab 2.36.0)'),
+    ('p', 'Arbeit → Kalender zeigt über dem Monat statt „Monatsbeginn nach vollem Soll“ jetzt das <b>Tagesaktuelle Stundenkonto</b>: '
+          'den Stand zum Monatsbeginn nach Abzug des vollen Monatssolls plus die Stunden, die bis gestern geleistet sind. Der heutige Tag zählt noch nicht mit.'),
+    ('b', 'Rechnung: Überstunden aus dem Vormonat minus das ganze Monatssoll des Monats, plus das Ist vom 1. bis gestern (mit Korrekturen und Zuführungen). '
+          'Es ist dieselbe Zahl wie „Stunden abzgl. Monatssoll“ unter Urlaub &amp; Konten, nur am Vortag gemessen. Am 1. des Monats ist es der Stand nach vollem Soll.'),
+    ('b', '<b>Vergangene Monate</b> zählen ganz („ganzer Monat“): Der Wert ist dann der Stand am Monatsende. '
+          '<b>Künftige Monate</b> („Monat noch nicht begonnen“) zeigen den Monatsbeginn nach vollem Soll, weil noch nichts geleistet ist; der Übertrag rechnet dabei wie bisher mit dem Dienstplan der Monate davor.'),
+    ('b', 'Grün im Plus, rot im Minus. Soll, Ist, Mehr/Minder und Konto Monatsende bleiben unverändert; die Spalte „Beginn n. Soll“ der Auswertung und „Nach vollem Monatssoll“ auf Heute ebenfalls.'),
 ]
 
 
