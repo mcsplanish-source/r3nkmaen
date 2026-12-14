@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.33.0'
+VERSION = '2.34.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -198,6 +198,13 @@ INHALT = [
           'Beim Blättern wandert das Feld mit dem Monat mit. An der Rechnung ändert sich nichts.'),
     ('b', 'Der Knopf <b>Heute</b> springt zum aktuellen Monat und zeigt den heutigen Tag in der Liste, auch wenn der aktuelle Monat schon angezeigt wird. '
           'Beim Wechsel in einen anderen Monat beginnt die Liste wieder oben beim 1.'),
+    ('h2', f'{KAPITEL}.18 Notizen: Sortieren und Kachelansicht (ab 2.34.0)'),
+    ('p', 'In der Rubrik Notizen wählen Sie über den Knopf <b>Sortieren</b>: Zuletzt geändert, Erstellt am (neueste zuerst), Name A bis Z oder Eigene Reihenfolge. '
+          'Angeheftete Notizen bleiben bei jeder Sortierung oben. Mit „Diese Sortierung als Standard merken“ legen Sie fest, womit die Übersicht beim Öffnen beginnt.'),
+    ('b', '<b>Eigene Reihenfolge:</b> Eintrag lange drücken und an die gewünschte Stelle ziehen (am PC am Griff rechts). Die Reihenfolge wird mit den Notizen abgeglichen und gilt auf allen Geräten. '
+          'Dabei gelten die verschobenen Notizen als geändert.'),
+    ('b', '<b>Kacheln:</b> Der Knopf „Kacheln“ / „Liste“ schaltet um. Am Handy stehen 3 quadratische Kacheln nebeneinander, am PC mehr. Jede Kachel zeigt Symbol, Titel, die ersten Zeilen Text '
+          'bzw. „x von y“ mit Balken bei Checklisten, in der Farbe der Notiz. Ansicht und Standardsortierung merkt sich jedes Gerät für sich.'),
 ]
 
 

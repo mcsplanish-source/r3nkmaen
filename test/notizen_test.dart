@@ -27,6 +27,33 @@ void main() {
     expect(NoteData.parse('kaputt').items, isEmpty);
   });
 
+  Entry mk(String id, String title, int created, int updated) => Entry(
+      id: id, updatedAt: updated, updatedBy: 'x', deleted: false, createdAt: created, origin: null, type: notizType, title: title, data: '{}', flag: false);
+
+  test('Notizen sortieren: Datum, Name, eigene Reihenfolge, Angeheftete oben', () {
+    final l = [
+      (mk('a', 'Zebra', 3, 10), NoteData(order: 2)),
+      (mk('b', 'äpfel', 1, 30), NoteData(order: 0)),
+      (mk('c', 'Mango', 2, 20), NoteData(order: 1)),
+      (mk('d', '', 4, 5), NoteData(order: 3, pinned: true)),
+    ];
+    List<String> ids(NoteSort s) {
+      sortNotes(l, s);
+      return [for (final p in l) p.$1.id];
+    }
+
+    expect(ids(NoteSort.geaendert), ['d', 'b', 'c', 'a']);
+    expect(ids(NoteSort.erstellt), ['d', 'a', 'c', 'b']);
+    expect(ids(NoteSort.name), ['d', 'b', 'c', 'a']);
+    expect(ids(NoteSort.eigene), ['d', 'b', 'c', 'a']);
+    // Reihenfolge ändern: Zebra (Platz 3 in der Anzeige) nach vorn
+    sortNotes(l, NoteSort.eigene);
+    final changed = reorderNotes(l, 3, 1);
+    expect({for (final p in changed) p.$1.id}, {'d', 'a', 'b', 'c'});
+    expect(NoteData.parse(l.firstWhere((p) => p.$1.id == 'a').$2.encode()).order, 1);
+    expect(NoteSort.parse('quatsch'), NoteSort.geaendert);
+  });
+
   for (final size in [const Size(412, 915), const Size(1280, 800)]) {
     testWidgets('Notizen bei ${size.width.toInt()} Breite: Liste, Suche, Bearbeiten', (tester) async {
       tester.view.physicalSize = size;
@@ -67,6 +94,14 @@ void main() {
       expect(find.text('Einkauf'), findsOneWidget);
       expect(find.text('1 von 2'), findsOneWidget);
       expect(find.text('Idee'), findsOneWidget);
+      await tester.tap(find.text('Kacheln'));
+      await settle();
+      expect(find.text('Liste'), findsOneWidget);
+      expect(find.text('Einkauf'), findsOneWidget);
+      expect(find.text('1 von 2'), findsOneWidget);
+      await tester.tap(find.text('Liste'));
+      await settle();
+      expect(find.text('Kacheln'), findsOneWidget);
       await tester.tap(find.text('Einkauf'));
       await settle();
       expect(find.text('Checkliste'), findsOneWidget);

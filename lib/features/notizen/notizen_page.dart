@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/db.dart';
 import '../../data/reiten_repo.dart';
+import '../../data/repo.dart';
 import '../../logic/hlc.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
@@ -24,6 +25,67 @@ const _noteColors = <Color?>[
   Color(0x55BA68C8),
 ];
 
+/// Sortierung der Notizübersicht.
+enum NoteSort {
+  geaendert('Zuletzt geändert'),
+  erstellt('Erstellt am (neueste zuerst)'),
+  name('Name A bis Z'),
+  eigene('Eigene Reihenfolge');
+
+  const NoteSort(this.label);
+  final String label;
+
+  static NoteSort parse(String? s) => NoteSort.values.firstWhere((e) => e.name == s, orElse: () => NoteSort.geaendert);
+}
+
+const noteSortStdKey = 'notizen_sort_std';
+const noteViewKey = 'notizen_ansicht';
+
+String _fold(String s) => s
+    .toLowerCase()
+    .replaceAll('ä', 'a')
+    .replaceAll('ö', 'o')
+    .replaceAll('ü', 'u')
+    .replaceAll('ß', 'ss');
+
+/// Sortiert Notizen; Angeheftete stehen immer oben.
+void sortNotes(List<(Entry, NoteData)> l, NoteSort sort) {
+  l.sort((a, b) {
+    if (a.$2.pinned != b.$2.pinned) return a.$2.pinned ? -1 : 1;
+    int byChanged() => b.$1.updatedAt.compareTo(a.$1.updatedAt);
+    switch (sort) {
+      case NoteSort.geaendert:
+        return byChanged();
+      case NoteSort.erstellt:
+        final c = b.$1.createdAt.compareTo(a.$1.createdAt);
+        return c != 0 ? c : byChanged();
+      case NoteSort.name:
+        final ta = a.$1.title.trim(), tb = b.$1.title.trim();
+        if (ta.isEmpty != tb.isEmpty) return ta.isEmpty ? 1 : -1;
+        final c = _fold(ta).compareTo(_fold(tb));
+        return c != 0 ? c : byChanged();
+      case NoteSort.eigene:
+        final c = a.$2.order.compareTo(b.$2.order);
+        return c != 0 ? c : byChanged();
+    }
+  });
+}
+
+/// Verschiebt in [shown] (bereits sortiert) das Element [from] an die Stelle [to]
+/// und liefert die Einträge, deren Platz sich dadurch ändert.
+List<(Entry, NoteData)> reorderNotes(List<(Entry, NoteData)> shown, int from, int to) {
+  final l = [...shown];
+  l.insert(to, l.removeAt(from));
+  final changed = <(Entry, NoteData)>[];
+  for (var i = 0; i < l.length; i++) {
+    if (l[i].$2.order != i) {
+      l[i].$2.order = i;
+      changed.add(l[i]);
+    }
+  }
+  return changed;
+}
+
 /// Ein Eintrag der Rubrik Notizen: Notiz oder Checkliste.
 class NoteData {
   NoteData({
@@ -33,6 +95,7 @@ class NoteData {
     this.color = 0,
     this.pinned = false,
     this.archived = false,
+    this.order = 0,
   }) : items = items ?? [];
 
   bool list;
@@ -40,6 +103,9 @@ class NoteData {
   List<NoteItem> items;
   int color;
   bool pinned, archived;
+
+  /// Platz in der eigenen Reihenfolge (kleiner = weiter vorn).
+  int order;
 
   factory NoteData.parse(String json) {
     try {
@@ -54,6 +120,7 @@ class NoteData {
         color: ((m['color'] as num?)?.toInt() ?? 0).clamp(0, _noteColors.length - 1),
         pinned: m['pinned'] == true,
         archived: m['archived'] == true,
+        order: (m['order'] as num?)?.toInt() ?? 0,
       );
     } catch (_) {
       return NoteData();
@@ -67,6 +134,7 @@ class NoteData {
         'color': color,
         'pinned': pinned,
         'archived': archived,
+        'order': order,
       });
 
   int get doneCount => items.where((i) => i.done).length;
@@ -88,6 +156,32 @@ class NotizenPage extends StatefulWidget {
 class _NotizenPageState extends State<NotizenPage> {
   String filter = 'alle';
   String query = '';
+  NoteSort sort = NoteSort.geaendert;
+  NoteSort sortStd = NoteSort.geaendert;
+  bool tiles = false;
+
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    final repo = Services.of(context).repo;
+    repo.localValue(noteSortStdKey).then((v) {
+      if (mounted && v != null) setState(() => sort = sortStd = NoteSort.parse(v));
+    });
+    repo.localValue(noteViewKey).then((v) {
+      if (mounted) setState(() => tiles = v == 'kacheln');
+    });
+  }
+
+  Future<void> _reorder(Repo repo, List<(Entry, NoteData)> shown, int from, int to) async {
+    if (from == to) return;
+    for (final p in reorderNotes(shown, from, to)) {
+      await repo.saveEntry(id: p.$1.id, type: notizType, title: p.$1.title, data: p.$2.encode());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,10 +221,9 @@ class _NotizenPageState extends State<NotizenPage> {
                         p.$2.text.toLowerCase().contains(q) ||
                         p.$2.items.any((i) => i.text.toLowerCase().contains(q)))
                       p
-          ]..sort((a, b) {
-              if (a.$2.pinned != b.$2.pinned) return a.$2.pinned ? -1 : 1;
-              return b.$1.updatedAt.compareTo(a.$1.updatedAt);
-            });
+          ];
+          sortNotes(shown, sort);
+          final canDrag = sort == NoteSort.eigene && q.isEmpty;
           return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -149,6 +242,40 @@ class _NotizenPageState extends State<NotizenPage> {
                   ('archiv', 'Archiv'),
                 ])
                   ChoiceChip(label: Text(f.$2), selected: filter == f.$1, onSelected: (_) => setState(() => filter = f.$1)),
+                PopupMenuButton<String>(
+                  tooltip: 'Sortieren',
+                  onSelected: (v) {
+                    if (v == 'std') {
+                      repo.setLocalValue(noteSortStdKey, sort.name);
+                      setState(() => sortStd = sort);
+                      toast(context, 'Standard: ${sort.label}');
+                    } else {
+                      setState(() => sort = NoteSort.parse(v));
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    for (final o in NoteSort.values)
+                      CheckedPopupMenuItem(
+                          value: o.name,
+                          checked: sort == o,
+                          child: Text(o == sortStd ? '${o.label} (Standard)' : o.label)),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                        value: 'std', enabled: sort != sortStd, child: const Text('Diese Sortierung als Standard merken')),
+                  ],
+                  child: IgnorePointer(
+                    child: ActionChip(avatar: const Icon(Icons.sort, size: 18), label: Text(sort.label), onPressed: () {}),
+                  ),
+                ),
+                ActionChip(
+                  tooltip: tiles ? 'Als Liste anzeigen' : 'Als Kacheln anzeigen',
+                  avatar: Icon(tiles ? Icons.view_list : Icons.grid_view, size: 18),
+                  label: Text(tiles ? 'Liste' : 'Kacheln'),
+                  onPressed: () {
+                    setState(() => tiles = !tiles);
+                    repo.setLocalValue(noteViewKey, tiles ? 'kacheln' : 'liste');
+                  },
+                ),
                 ActionChip(
                   avatar: const Icon(Icons.picture_as_pdf, size: 18),
                   label: const Text('Als PDF'),
@@ -166,9 +293,50 @@ class _NotizenPageState extends State<NotizenPage> {
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppColors.textDim)),
                     ))
-                  : ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 96), children: [
-                      for (final p in shown) _NoteCard(entry: p.$1, data: p.$2, onTap: () => _open(context, p.$1, p.$2)),
-                    ]),
+                  : tiles
+                      ? LayoutBuilder(builder: (context, c) {
+                          final cols = c.maxWidth < 600 ? 3 : (c.maxWidth / 170).floor().clamp(3, 8);
+                          return GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: cols, mainAxisSpacing: 6, crossAxisSpacing: 6, childAspectRatio: 1),
+                            itemCount: shown.length,
+                            itemBuilder: (context, i) {
+                              final p = shown[i];
+                              final tile = _NoteTile(entry: p.$1, data: p.$2, onTap: () => _open(context, p.$1, p.$2));
+                              if (!canDrag) return tile;
+                              return DragTarget<int>(
+                                onAcceptWithDetails: (d) => _reorder(repo, shown, d.data, i),
+                                builder: (context, cand, _) => LongPressDraggable<int>(
+                                  data: i,
+                                  feedback: SizedBox(
+                                      width: 110, height: 110, child: Opacity(opacity: 0.85, child: tile)),
+                                  childWhenDragging: Opacity(opacity: 0.3, child: tile),
+                                  child: cand.isNotEmpty
+                                      ? DecoratedBox(
+                                          decoration: BoxDecoration(
+                                              border: Border.all(color: AppColors.petrol, width: 2),
+                                              borderRadius: BorderRadius.circular(12)),
+                                          child: tile)
+                                      : tile,
+                                ),
+                              );
+                            },
+                          );
+                        })
+                      : canDrag
+                          ? ReorderableListView.builder(
+                              padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+                              itemCount: shown.length,
+                              onReorderItem: (a, b) => _reorder(repo, shown, a, b),
+                              itemBuilder: (context, i) => KeyedSubtree(
+                                  key: ValueKey(shown[i].$1.id),
+                                  child: _NoteCard(
+                                      entry: shown[i].$1, data: shown[i].$2, onTap: () => _open(context, shown[i].$1, shown[i].$2))),
+                            )
+                          : ListView(padding: const EdgeInsets.fromLTRB(8, 8, 8, 96), children: [
+                              for (final p in shown) _NoteCard(entry: p.$1, data: p.$2, onTap: () => _open(context, p.$1, p.$2)),
+                            ]),
             ),
           ]);
         },
@@ -224,6 +392,51 @@ class _NoteCard extends StatelessWidget {
               child: Text(_de(DateTime.fromMillisecondsSinceEpoch(HybridClock.physicalOf(entry.updatedAt)).toIso8601String().substring(0, 10)),
                   style: TextStyle(fontSize: 11, color: AppColors.textDim)),
             ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Quadratische Kachel für die Kachelansicht.
+class _NoteTile extends StatelessWidget {
+  const _NoteTile({required this.entry, required this.data, required this.onTap});
+  final Entry entry;
+  final NoteData data;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = data.list
+        ? '${data.doneCount} von ${data.items.length}'
+        : data.text.trim();
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(color: _noteColors[data.color], borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.all(8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(data.list ? Icons.checklist : Icons.sticky_note_2_outlined, size: 16, color: AppColors.petrol),
+              const Spacer(),
+              if (data.pinned) const Icon(Icons.push_pin, size: 14),
+            ]),
+            const SizedBox(height: 2),
+            Text(entry.title.isEmpty ? '(ohne Titel)' : entry.title,
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            if (preview.isNotEmpty)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(preview, overflow: TextOverflow.fade, style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+                ),
+              )
+            else
+              const Spacer(),
+            if (data.list && data.items.isNotEmpty) LinearProgressIndicator(value: data.doneCount / data.items.length),
           ]),
         ),
       ),
