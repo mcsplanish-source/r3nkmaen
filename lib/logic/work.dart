@@ -623,6 +623,29 @@ class WorkCalc {
     }
   }
 
+  /// Soll des ganzen Monats von [d] laut Dienstplan und Einstellungen (Summe der Tagessolls).
+  int monatssoll(DateTime d) {
+    var s = 0;
+    for (final x in year(d.year).days) {
+      if (x.date.month == d.month) s += x.soll;
+    }
+    return s;
+  }
+
+  /// Soll der Tage nach [d] bis zum Monatsende.
+  int restSollImMonat(DateTime d) {
+    var s = 0;
+    for (final x in year(d.year).days) {
+      if (x.date.month == d.month && x.date.isAfter(d)) s += x.soll;
+    }
+    return s;
+  }
+
+  /// Stundenkonto am Ende des Tages [d], wenn das volle Monatssoll schon am Monatsersten abgezogen ist,
+  /// so wie es manche Zeitnachweise zeigen: Stand IST minus das Soll der restlichen Tage des Monats.
+  /// Am letzten Tag des Monats ist es derselbe Wert wie [standAm]. Ändert die übrige Rechnung nicht.
+  int stundenNachMonatssollAm(DateTime d) => standAm('Stundenkonto', d) - restSollImMonat(d);
+
   /// Urlaub (Rest + Jahr) und Zusatzurlaub (Vorjahr + aktuell) am Ende des Tages [d].
   /// Der Verfall im Stichmonat zählt erst am letzten Tag des Monats.
   (int, int) urlaubAm(DateTime d) {
