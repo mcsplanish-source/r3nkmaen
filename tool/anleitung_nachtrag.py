@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.31.0'
+VERSION = '2.32.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -182,6 +182,15 @@ INHALT = [
           'Das gilt für Dienste mit mindestens 6 Nachtstunden, gerechnet am Tag ihres Beginns (Samstag vor der Umstellung). Von Hand eingetragene Stunden gehen vor.'),
     ('b', 'Aus: Jeder Dienst zählt mit seinen festen Stunden wie bisher.'),
     ('b', 'Konten und Rhythmus rechnen immer mit Kalendertagen; durch die Umstellung fehlt kein Tag und keiner zählt doppelt.'),
+    ('h2', f'{KAPITEL}.16 Stunden abzüglich Monatssoll und übersichtlicheres Widget (ab 2.32.0)'),
+    ('p', 'Manche Zeitnachweise ziehen das <b>volle Monatssoll schon am Monatsersten</b> ab und zählen dann im Monat das Geleistete dazu. '
+          'Damit Sie den Wert direkt vergleichen können, zeigt die Karte <b>Konten im IST-Zustand</b> unter dem Stundenkonto die zusätzliche Zeile '
+          '<b>Stunden abzgl. Monatssoll</b>. Darunter steht, wie groß das Monatssoll des laufenden Monats ist und wie viel davon noch abzuziehen wäre.'),
+    ('b', 'Rechnung: Stundenkonto heute minus das Soll der restlichen Tage des Monats, laut Dienstplan und Einstellungen. '
+          'Am letzten Tag des Monats sind beide Zahlen gleich. Das Stundenkonto selbst und alle anderen Werte rechnen unverändert.'),
+    ('b', '<b>Mit Zeitnachweis abgleichen</b> zeigt beim Stundenkonto beide Stände und beide Differenzen. Stimmt der Zeitnachweis mit dem Stand abzüglich Monatssoll überein, '
+          'sagt die App, dass keine Korrektur nötig ist, und bietet nur „Als abgestimmt merken“ an.'),
+    ('b', 'Widget <b>Übersicht</b> (Android): Zwischen den Teilen (Heute, Finanzen, Hinweise) steht ein kleiner Abstand, die Überschriften sind <b>fett und unterstrichen</b>.'),
 ]
 
 

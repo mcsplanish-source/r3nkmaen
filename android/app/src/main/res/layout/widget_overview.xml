@@ -25,7 +25,7 @@
         android:layout_weight="1"
         android:padding="10dp"
         android:ellipsize="end"
-        android:maxLines="14"
+        android:maxLines="20"
         android:textColor="#FFFFFF"
         android:textSize="12sp"/>
     <LinearLayout

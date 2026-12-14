@@ -25,14 +25,7 @@ class WorkData {
 
   /// Stundenkonto heute, wenn das volle Monatssoll schon zum Monatsbeginn abgezogen wäre
   /// (Übertrag + Ist bis heute − volles Monatssoll).
-  int kontoNachSollToday() {
-    final y = year(today.year);
-    var rest = 0;
-    for (final d in y.days) {
-      if (d.date.month == today.month && d.date.isAfter(today)) rest += d.soll;
-    }
-    return kontoToday() - rest;
-  }
+  int kontoNachSollToday() => calc.stundenNachMonatssollAm(today);
 
   /// Warnung vor dem Stichtag der Stundenkonto-Kappung, null wenn nichts verfällt oder der Stichtag noch fern ist.
   String? kappungHinweis() {

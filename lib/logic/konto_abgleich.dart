@@ -4,7 +4,7 @@ import 'work.dart';
 /// Abgleich eines Zeitkontos mit dem Zeitnachweis (wie der Kontenabgleich bei den Finanzen).
 /// Es wird nichts verändert: Das Ergebnis nennt Stand, Differenz und mögliche Ursachen.
 class KontoAbgleich {
-  KontoAbgleich(this.konto, this.day, this.berechnet, this.zeitnachweis, this.causes, this.recent);
+  KontoAbgleich(this.konto, this.day, this.berechnet, this.zeitnachweis, this.causes, this.recent, [this.nachMonatssoll]);
   final String konto;
   final DateTime day;
 
@@ -21,6 +21,16 @@ class KontoAbgleich {
   /// Zeitnachweis minus Programm: Diesen Wert müsste eine Korrektur haben.
   int get diff => zeitnachweis - berechnet;
   bool get matches => diff == 0;
+
+  /// Nur Stundenkonto: Stand am Stichtag, wenn das volle Monatssoll schon am Monatsersten abgezogen ist.
+  /// Zusätzlicher Vergleichswert; [berechnet] und [diff] bleiben die maßgebliche Rechnung.
+  final int? nachMonatssoll;
+
+  /// Zeitnachweis minus Stand abzüglich Monatssoll, null bei anderen Konten.
+  int? get diffNachMonatssoll => nachMonatssoll == null ? null : zeitnachweis - nachMonatssoll!;
+
+  /// Der Zeitnachweis zeigt den Stand abzüglich Monatssoll, und der stimmt mit dem Programm überein.
+  bool get matchesNachMonatssoll => !matches && diffNachMonatssoll == 0;
 }
 
 String _d(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
@@ -71,10 +81,7 @@ KontoAbgleich kontoAbgleich(WorkCalc calc, String konto, DateTime day, int zeitn
       causes.add('Der Wert entspricht genau dem Stand am ${_d(monatsEnde)}. Ist der Zeitnachweis vom Vormonat? Dann bitte den Stichtag ändern.');
     }
     if (konto == 'Stundenkonto') {
-      var rest = 0;
-      for (final x in y.days) {
-        if (x.date.month == day.month && x.date.isAfter(day)) rest += x.soll;
-      }
+      final rest = calc.restSollImMonat(day);
       if (rest > 0 && berechnet - rest == zeitnachweis) {
         causes.add('Der Wert entspricht dem Stand, wenn das volle Monatssoll schon zum Monatsbeginn abgezogen ist '
             '(${hhmm(berechnet - rest)}). So zeigen manche Zeitnachweise den laufenden Monat; dann ist keine Korrektur nötig.');
@@ -137,7 +144,8 @@ KontoAbgleich kontoAbgleich(WorkCalc calc, String konto, DateTime day, int zeitn
       causes.add('Keine eindeutige Ursache gefunden. Vergleichen Sie die letzten Einträge unten mit dem Zeitnachweis.');
     }
   }
-  return KontoAbgleich(konto, day, berechnet, zeitnachweis, causes, recent);
+  return KontoAbgleich(konto, day, berechnet, zeitnachweis, causes, recent,
+      konto == 'Stundenkonto' ? calc.stundenNachMonatssollAm(day) : null);
 }
 
 /// Hinweise vor dem Speichern einer Korrektur. Leere Liste: unauffällig.

@@ -22,6 +22,9 @@ DateTime uebersichtStichtag(WorkData data, int year) =>
 
 String _de(DateTime d) => dateFmt.format(d);
 
+const _monate = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+String _monat(DateTime d) => '${_monate[d.month - 1]} ${d.year}';
+
 String _isoDe(String? iso) {
   final d = iso == null ? null : DateTime.tryParse(iso);
   return d == null ? (iso ?? '') : dateFmt.format(d);
@@ -63,8 +66,17 @@ class KontenIstCard extends StatelessWidget {
                     hhmm(data.config.aktiveKorrekturen.where((x) => x.konto == k && x.date.year == year).fold(0, (a, x) => a + x.minutes), sign: true),
                     (settings[kontoAbgestimmtKey(k)] ?? '').isEmpty ? '–' : _isoDe(settings[kontoAbgestimmtKey(k)]),
                   ],
+                // Zusätzliche Anzeige wie im Zeitnachweis: volles Monatssoll schon am Monatsersten abgezogen.
+                ['Stunden abzgl. Monatssoll', hhmm(data.calc.stundenNachMonatssollAm(day)), '', ''],
               ],
             ),
+            const SizedBox(height: 4),
+            Text(
+                '„Stunden abzgl. Monatssoll“ ist das Stundenkonto, wenn das volle Monatssoll '
+                '(${_monat(day)}: ${hhmm(data.calc.monatssoll(day))}) schon am Monatsersten abgezogen ist, so wie es manche '
+                'Zeitnachweise zeigen. Noch abzuziehen wären ${hhmm(data.calc.restSollImMonat(day))}. Am Monatsende ist es '
+                'derselbe Wert wie „Stundenkonto“. Nur zum Vergleich, die Rechnung bleibt unverändert.',
+                style: TextStyle(fontSize: 12, color: AppColors.textDim)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               FilledButton.icon(
@@ -177,6 +189,9 @@ class _KontoAbgleichDialogState extends State<KontoAbgleichDialog> {
             ),
             const SizedBox(height: 6),
             Text('Stand im Programm am Ende des Stichtags: ${hhmm(stand)}', style: TextStyle(color: AppColors.textDim)),
+            if (konto == 'Stundenkonto')
+              Text('Abzüglich Monatssoll (volles Soll schon am Monatsersten abgezogen): ${hhmm(widget.data.calc.stundenNachMonatssollAm(day))}',
+                  style: TextStyle(color: AppColors.textDim)),
             const SizedBox(height: 10),
             TextBox(wert, 'Stand laut Zeitnachweis (hh:mm, z. B. -12:30)', onChanged: (_) => _calc()),
             if (r != null) ...[
@@ -184,6 +199,12 @@ class _KontoAbgleichDialogState extends State<KontoAbgleichDialog> {
               Text('Differenz (Zeitnachweis − Programm): ${hhmm(r.diff, sign: true)}',
                   style: TextStyle(fontWeight: FontWeight.bold, color: r.matches ? AppColors.petrolDark : AppColors.redText)),
               if (r.matches) const Text('Stimmt überein.'),
+              if (r.diffNachMonatssoll != null)
+                Text('Differenz zum Stand abzüglich Monatssoll: ${hhmm(r.diffNachMonatssoll!, sign: true)}',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: r.diffNachMonatssoll == 0 ? AppColors.petrolDark : AppColors.textDim)),
+              if (r.matchesNachMonatssoll)
+                const Text('Stimmt mit dem Stand abzüglich Monatssoll überein. Der Zeitnachweis zieht das Monatssoll schon am Monatsersten ab; '
+                    'eine Korrektur ist nicht nötig.'),
               for (final c in r.causes) Padding(padding: const EdgeInsets.only(top: 6), child: Text('• $c')),
               if (r.recent.isNotEmpty) ...[
                 const SizedBox(height: 10),
@@ -197,7 +218,7 @@ class _KontoAbgleichDialogState extends State<KontoAbgleichDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Schließen')),
-        if (r != null && r.matches && !saved)
+        if (r != null && (r.matches || r.matchesNachMonatssoll) && !saved)
           FilledButton(
             onPressed: () async {
               await widget.repo.setSetting(kontoAbgestimmtKey(konto), isoDate(day));
@@ -205,7 +226,7 @@ class _KontoAbgleichDialogState extends State<KontoAbgleichDialog> {
             },
             child: const Text('Als abgestimmt merken'),
           ),
-        if (r != null && !r.matches)
+        if (r != null && !r.matches && !r.matchesNachMonatssoll)
           FilledButton(
             onPressed: () {
               final nav = Navigator.of(context);

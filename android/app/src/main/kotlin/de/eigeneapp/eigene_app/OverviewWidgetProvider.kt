@@ -9,7 +9,9 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -67,10 +69,18 @@ class OverviewWidgetProvider : AppWidgetProvider() {
             val style = PhoneStore.style(context)
             val body = SpannableStringBuilder()
             fun teil(titel: String, arr: org.json.JSONArray) {
-                if (body.isNotEmpty()) body.append("\n")
+                if (body.isNotEmpty()) {
+                    // Abstand zwischen den Teilen: eine halbhohe Leerzeile.
+                    body.append("\n")
+                    val gap = body.length
+                    body.append(" \n")
+                    body.setSpan(RelativeSizeSpan(0.6f), gap, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 val start = body.length
                 body.append(titel)
+                // Überschriften fett und unterstrichen.
                 body.setSpan(StyleSpan(Typeface.BOLD), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                body.setSpan(UnderlineSpan(), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 for (n in 0 until arr.length()) {
                     body.append("\n")
                     style.appendLine(body, arr.getString(n))
