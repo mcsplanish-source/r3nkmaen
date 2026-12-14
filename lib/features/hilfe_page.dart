@@ -159,6 +159,8 @@ const helpTopics = <HelpTopic>[
     'Die Rubrik „Notizen“ (am Handy im Menü „Mehr“) nimmt Notizen und Checklisten auf, die mit den anderen Bereichen nichts zu tun haben, etwa Einkaufs- oder Packlisten.',
     'Neu: unten rechts „Neu“, dann Notiz oder Checkliste. Gespeichert wird beim Zurückgehen. In Checklisten haken Sie Punkte ab, fügen Punkte hinzu, löschen sie mit dem Kreuz und sortieren sie um (lange drücken und ziehen, am PC am Griff rechts).',
     'Übersicht: Suchfeld (durchsucht auch die Punkte), Filter Alle, Notizen, Checklisten und Archiv. Farbe und Anheften helfen bei der Ordnung. Im Menü des Eintrags: Archivieren, Alle Haken entfernen (für wiederkehrende Listen), Erledigte entfernen, Löschen.',
+    'Sortieren (ab 2.34.0): Der Knopf „Sortieren“ bietet Zuletzt geändert, Erstellt am, Name A bis Z und Eigene Reihenfolge. Angeheftete Notizen stehen immer oben. „Diese Sortierung als Standard merken“ bestimmt, womit die Übersicht beim Öffnen beginnt. Bei der eigenen Reihenfolge ziehen Sie Einträge lange gedrückt an die gewünschte Stelle (am PC am Griff rechts); die Reihenfolge wird abgeglichen. Verschobene Notizen gelten dabei als geändert.',
+    'Kacheln (ab 2.34.0): „Kacheln“ zeigt die Notizen als Quadrate, am Handy drei nebeneinander, am PC mehr. Jede Kachel zeigt Symbol, Titel, Textanfang oder bei Checklisten „x von y“ mit Balken, in der Notizfarbe. „Liste“ schaltet zurück. Ansicht und Standardsortierung merkt sich jedes Gerät für sich.',
     'Drucken: „Als PDF“ in der Übersicht speichert die angezeigten Einträge, im Menü eines Eintrags nur diesen. Alle PDF-Ausgaben der App tragen oben rechts das Logo.',
     'Notizen werden zwischen den Geräten abgeglichen, gesichert und stehen im Excel-Export auf dem Blatt „Notizen“.',
   ]),
