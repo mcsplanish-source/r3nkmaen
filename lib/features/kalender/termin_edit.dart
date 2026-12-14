@@ -1,3 +1,5 @@
+import '../../logic/erinnerung_wahl.dart';
+import '../erinnerung_feld.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextEditingValue, TextInputFormatter, TextSelection;
 import 'package:material_ui/material_ui.dart';
 
@@ -120,6 +122,7 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
   var interval = rule?.interval ?? 1;
   var weekdays = {...?rule?.weekdays};
   DateTime? until = rule?.until == null ? null : DateTime(rule!.until!.year, rule.until!.month, rule.until!.day);
+  var erinnerung = ErinnerungWahl.parse(termin?.reminder);
   String? error;
   var busy = false; // gegen doppeltes Speichern oder Löschen
 
@@ -146,6 +149,8 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
               until: until == null ? null : Day.fromDateTime(until!),
             ),
       exdates: master?.exdates ?? const {},
+      // „Minuten vor dem Beginn“ gibt es nur mit Uhrzeit; ganztägig gilt dann wieder der Standard.
+      reminder: allDay && erinnerung is ErinnerungVorher ? null : erinnerung.encoded,
     );
   }
 
@@ -291,6 +296,8 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
                 ],
                 onChanged: (v) => setS(() => categoryId = v),
               ),
+              const SizedBox(height: 12),
+              ErinnerungFeld(wert: erinnerung, vorBeginn: !allDay, onChanged: (v) => setS(() => erinnerung = v)),
               const SizedBox(height: 12),
               TextField(controller: location, style: inputTextStyle, decoration: const InputDecoration(labelText: 'Ort')),
               const SizedBox(height: 12),
