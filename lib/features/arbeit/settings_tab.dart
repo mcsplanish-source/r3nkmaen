@@ -66,6 +66,14 @@ class _WorkSettingsTabState extends State<WorkSettingsTab> {
                 : 'Zusatzurlaub: Jahreswert (monatliche Gutschrift aus)'),
             Text('AZV verfällt zum 31.12., erstmals ${cfg.rules.azvVerfallAb} · Voreinstellung Verfallgrenzen: '
                 'Urlaub ${hhmm(cfg.rules.grenzeUrlaub)}, Zusatzurlaub ${hhmm(cfg.rules.grenzeZus)}'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Zeitumstellung bei Nachtdiensten berücksichtigen'),
+              subtitle: const Text('Nachtdienst in der Umstellungsnacht: Ende März 1 Std. weniger, Ende Oktober 1 Std. mehr '
+                  '(Ist- und Nachtstunden). Gilt für Dienste mit mindestens 6 Nachtstunden am Tag ihres Beginns, nicht bei eingetragenen Stunden. Aus: feste Stunden wie bisher.'),
+              value: cfg.rules.zeitumstellungNacht,
+              onChanged: (v) => _setDstNacht(context, data, v),
+            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(onPressed: () => _editGeneral(context, data), icon: const Icon(Icons.tune), label: const Text('Ändern')),
           ]),
@@ -356,6 +364,19 @@ class _WorkSettingsTabState extends State<WorkSettingsTab> {
     name.dispose();
   }
 
+  Future<void> _setDstNacht(BuildContext context, WorkData data, bool on) async {
+    final repo = Services.of(context).repo;
+    final ex = data.raw.where((e) => e.id == 'wk-einst' && !e.deleted).firstOrNull;
+    Map<String, Object?> d = {};
+    if (ex != null) {
+      try {
+        d = (jsonDecode(ex.data) as Map).cast<String, Object?>();
+      } catch (_) {}
+    }
+    d['dstNacht'] = on;
+    await repo.putEntry('wk-einst', einstType, ex?.title ?? 'Einstellungen', d);
+  }
+
   Future<void> _editGeneral(BuildContext context, WorkData data) async {
     final repo = Services.of(context).repo;
     final c = data.config, r = c.zusRules, t = c.rules;
@@ -399,6 +420,7 @@ class _WorkSettingsTabState extends State<WorkSettingsTab> {
       'zusMinNight': mn, 'zusWeeks': wk, 'zusMonthsBase': mb, 'zusBaseDays': bd, 'zusExtraDays': ed, 'zusDayMin': dm,
       'kontoCapOn': capOn, 'kontoCap': cap, 'kontoCapFirst': capFirst, 'kontoCapEvery': capEvery,
       'capMonth': capM, 'capDay': capD, 'azvVerfallAb': azvAb, 'grenzeUrlaub': g1, 'grenzeZus': g2, 'zusMonatlichAb': zm,
+      'dstNacht': t.zeitumstellungNacht,
     });
   }
 

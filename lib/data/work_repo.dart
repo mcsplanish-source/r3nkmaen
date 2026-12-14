@@ -18,7 +18,8 @@ const zufType = 'zufuehrung';
 const einstType = 'arbeitseinst';
 const feiertagType = 'feiertag';
 const feiertagMarker = 'ft-eingerichtet';
-const workTypes = [dienstType, zyklusType, rhythmusType, jahrType, freeType, ferienType, zufType, einstType, feiertagType];
+const korrType = 'kontokorrektur';
+const workTypes = [dienstType, zyklusType, rhythmusType, jahrType, freeType, ferienType, zufType, einstType, feiertagType, korrType];
 
 Map<String, Object?> _json(String s) {
   try {
@@ -117,6 +118,7 @@ WorkConfig buildWorkConfig(List<Entry> entries) {
   final rhythms = <RhythmChange>[];
   final free = <FreeDay>[], ferien = <FreeDay>[];
   final transfers = <Transfer>[];
+  final korrekturen = <Korrektur>[];
   final years = <int, YearConfig>{};
   var tagessoll = 480, refYear = defaultRefYear, refDay = defaultRefDay;
   var rules = const ZusRules();
@@ -179,6 +181,23 @@ WorkConfig buildWorkConfig(List<Entry> entries) {
       case zufType:
         final dt = dayOfIso(d['date'] as String?);
         if (dt != null) transfers.add(Transfer(dt, (d['konto'] ?? '').toString(), _i(d['min']) ?? 0, e.title));
+      case korrType:
+        final dt = dayOfIso(d['date'] as String?);
+        final st = d['storno'];
+        if (dt != null) {
+          korrekturen.add(Korrektur(
+            id: e.id,
+            date: dt,
+            konto: (d['konto'] ?? '').toString(),
+            minutes: _i(d['min']) ?? 0,
+            note: e.title,
+            angelegt: d['angelegt']?.toString(),
+            zeitnachweis: _i(d['zeitnachweis']),
+            berechnet: _i(d['berechnet']),
+            stornoAm: st is Map ? (st['am'] ?? '').toString() : null,
+            stornoGrund: st is Map ? st['grund']?.toString() : null,
+          ));
+        }
       case feiertagType:
         if (e.id == feiertagMarker) {
           feiertageEingerichtet = true;
@@ -209,6 +228,7 @@ WorkConfig buildWorkConfig(List<Entry> entries) {
           grenzeUrlaub: _i(d['grenzeUrlaub']) ?? t0.grenzeUrlaub,
           grenzeZus: _i(d['grenzeZus']) ?? t0.grenzeZus,
           zusMonatlichAb: _i(d['zusMonatlichAb']) ?? t0.zusMonatlichAb,
+          zeitumstellungNacht: d['dstNacht'] == true,
         );
     }
   }
@@ -218,6 +238,7 @@ WorkConfig buildWorkConfig(List<Entry> entries) {
   free.sort((a, b) => a.from.compareTo(b.from));
   ferien.sort((a, b) => a.from.compareTo(b.from));
   transfers.sort((a, b) => a.date.compareTo(b.date));
+  korrekturen.sort((a, b) => '${a.date.toIso8601String()}${a.angelegt ?? ''}'.compareTo('${b.date.toIso8601String()}${b.angelegt ?? ''}'));
   return WorkConfig(
     tagessoll: tagessoll,
     dienste: dienste.isEmpty ? defaultDienste : dienste,
@@ -228,6 +249,7 @@ WorkConfig buildWorkConfig(List<Entry> entries) {
     freeDays: free,
     ferien: ferien,
     transfers: transfers,
+    korrekturen: korrekturen,
     years: years,
     zusRules: rules,
     rules: tarif,

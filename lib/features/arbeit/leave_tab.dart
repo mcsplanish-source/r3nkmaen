@@ -11,6 +11,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
+import 'konto_korrektur_ui.dart';
 import 'today_tab.dart';
 import 'urlaubsplan_ui.dart';
 import 'work_scope.dart';
@@ -85,6 +86,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
             ],
           ),
         ),
+        KontenIstCard(data, year),
         if (y.azvVerfall > 0 || data.config.rules.azvVerfallAb <= year)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
@@ -152,7 +154,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
                   contentPadding: EdgeInsets.zero,
                   title: Text('${dateFmt.format(DateTime.parse(j['date'].toString()))} · ${j['konto']} · ${hhmm((j['min'] as num).round())}'),
                   subtitle: Text(e.title),
-                  onTap: () => _editZuf(context, e),
+                  onTap: () => _editZuf(context, data, e),
                   trailing: IconButton(
                     tooltip: 'Löschen',
                     icon: const Icon(Icons.delete_outline),
@@ -166,7 +168,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
                 );
               }),
             const SizedBox(height: 6),
-            OutlinedButton.icon(onPressed: () => _editZuf(context, null), icon: const Icon(Icons.add), label: const Text('Zuführung')),
+            OutlinedButton.icon(onPressed: () => _editZuf(context, data, null), icon: const Icon(Icons.add), label: const Text('Zuführung')),
           ]),
         ),
         const SizedBox(height: 40),
@@ -174,7 +176,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
     });
   }
 
-  Future<void> _editZuf(BuildContext context, Entry? e) async {
+  Future<void> _editZuf(BuildContext context, WorkData data, Entry? e) async {
     final repo = Services.of(context).repo;
     final j = e == null ? <String, dynamic>{} : jsonDecode(e.data) as Map<String, dynamic>;
     String? date = j['date']?.toString() ?? isoDate(DateTime(year, DateTime.now().year == year ? DateTime.now().month : 1, 1));
@@ -215,6 +217,9 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
                   toast(c, 'Bitte Datum und Stunden (z. B. 8:00) angeben.');
                   return;
                 }
+                final alt = j['min'] is num ? (j['min'] as num).round() : 0;
+                final altAm = dayOfIso(j['date']?.toString());
+                if (!await zufuehrungOk(c, data, dayOfIso(date)!, konto, m, ohne: alt, ohneAm: altAm)) return;
                 final id = e?.id ?? 'zf-${DateTime.now().microsecondsSinceEpoch}';
                 await repo.putEntry(id, zufType, note.text.trim().isEmpty ? 'Zuführung' : note.text.trim(),
                     {'date': date, 'konto': konto, 'min': m});
