@@ -6,7 +6,7 @@ enum KopfFeld {
   ist('Ist', 'Geleistete Stunden im Monat'),
   mehrMinder('Mehr/Minder', 'Ist minus Soll im Monat'),
   kontoEnde('Konto Monatsende', 'Stundenkonto am Ende des Monats'),
-  beginnNachSoll('Monatsbeginn nach vollem Soll', 'Stand, wenn das ganze Monatssoll am Ersten abgezogen ist'),
+  tagesaktuell('Tagesaktuelles Stundenkonto', 'Nach vollem Monatssoll, plus das bis gestern Geleistete'),
   kappung('Verfall Kappung', 'Nur sichtbar, wenn im Monat Stunden verfallen'),
   tagIst('Ist je Tag', 'Rechts in jeder Tageszeile'),
   tagSoll('Soll je Tag', 'Rechts in jeder Tageszeile, unter dem Ist');
