@@ -86,8 +86,10 @@ void main() {
       await tester.tap(find.text('Kalender').last);
       await settle();
 
-      // Monat: Balken mit Titel
-      expect(find.text('Probe heute'), findsOneWidget);
+      // Monat: Balken mit Titel. Ist die Tageszelle zu niedrig (je nach Monat 5 oder 6 Wochenzeilen),
+      // steht dort nur der ganztägige Termin und „+2“ für die beiden anderen.
+      bool imMonat() => find.text('Probe heute').evaluate().length == 1 || find.text('+2').evaluate().isNotEmpty;
+      expect(imMonat(), isTrue);
       expect(find.text('Ganztag heute'), findsWidgets); // wöchentliche Serie: mehrere Tage
 
       // Woche: Block im Raster, ganztägiger Termin in der Kopfzeile
@@ -123,7 +125,7 @@ void main() {
       // Ebenen: Termine ausblenden, im Monat verschwinden die Balken
       await tester.tap(find.text('Monat'));
       await settle();
-      expect(find.text('Probe heute'), findsOneWidget);
+      expect(imMonat(), isTrue);
       await tester.scrollUntilVisible(find.text('Ebenen'), 300, scrollable: find.byType(Scrollable).first);
       await settle();
       await tester.tap(find.text('Ebenen'));
@@ -133,6 +135,7 @@ void main() {
       await tester.tap(find.text('Fertig'));
       await settle();
       expect(find.text('Probe heute'), findsNothing);
+      expect(find.text('+2'), findsNothing);
       expect(find.text('Ebenen (1 aus)'), findsOneWidget);
       final saved = await tester.runAsync(() => repo.localValue(Ebenen.key));
       expect(saved, 'termine');
