@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/work_repo.dart';
 import '../../logic/dates.dart';
+import '../../logic/kalender_kopf.dart';
 import '../../logic/work.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
@@ -23,6 +24,8 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
   String? lastPicked;
   final _scroll = ScrollController();
   final _heuteKey = GlobalKey();
+  KopfFelder felder = KopfFelder.alle;
+  bool _felderGeladen = false;
 
   @override
   void initState() {
@@ -31,6 +34,72 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
     year = n.year;
     month = n.month;
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_felderGeladen) {
+      _felderGeladen = true;
+      Services.of(context).repo.localValue(KopfFelder.key).then((v) {
+        if (mounted) setState(() => felder = KopfFelder.parse(v));
+      }).catchError((_) {});
+    }
+  }
+
+  void _setFelder(KopfFelder f) {
+    setState(() => felder = f);
+    Services.of(context).repo.setLocalValue(KopfFelder.key, f.encode()).catchError((_) {});
+  }
+
+  /// „Zeiten“: einstellen, welche Stundenwerte über dem Monat und in den Tageszeilen stehen.
+  Future<void> _felderDialog(BuildContext context) => showDialog<void>(
+        context: context,
+        builder: (c) => StatefulBuilder(
+          builder: (c, setS) {
+            Widget box(KopfFeld f) => CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: felder.on(f),
+                  title: Text(f.label),
+                  subtitle: Text(f.hinweis, style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+                  onChanged: (_) {
+                    _setFelder(felder.toggled(f));
+                    setS(() {});
+                  },
+                );
+            return AlertDialog(
+              title: const Text('Angezeigte Zeiten'),
+              content: SizedBox(
+                width: 360,
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Über dem Monat', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrolDark)),
+                    for (final f in KopfFeld.values)
+                      if (f.imKopf) box(f),
+                    const Divider(),
+                    Text('In jeder Tageszeile', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrolDark)),
+                    for (final f in KopfFeld.values)
+                      if (!f.imKopf) box(f),
+                    const SizedBox(height: 6),
+                    Text('Gilt nur für dieses Gerät. An der Rechnung ändert sich nichts.',
+                        style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+                  ]),
+                ),
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () {
+                      _setFelder(KopfFelder.alle);
+                      setS(() {});
+                    },
+                    child: const Text('Alle zeigen')),
+                TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Fertig')),
+              ],
+            );
+          },
+        ),
+      );
 
   @override
   void dispose() {
@@ -88,6 +157,18 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
       final days = y.days.where((d) => d.date.month == month).toList();
       final m = y.months[month - 1];
       final years = [for (var i = 2026; i <= 2035; i++) i];
+      final kopf = <Widget>[
+        if (felder.on(KopfFeld.uebertrag))
+          _UebertragChip(minutes: data.calc.uebertragVormonat(year, month), year: year, month: month),
+        if (felder.on(KopfFeld.soll)) AmpelChip('Soll ${hhmm(m.soll)}', level: 0),
+        if (felder.on(KopfFeld.ist)) AmpelChip('Ist ${hhmm(m.ist)}', level: 0),
+        if (felder.on(KopfFeld.mehrMinder))
+          AmpelChip('Mehr/Minder ${hhmm(m.ist - m.soll, sign: true)}', level: m.ist - m.soll >= 0 ? 0 : 1),
+        if (felder.on(KopfFeld.kontoEnde)) AmpelChip('Konto Monatsende ${hhmm(m.konto)}', level: 0),
+        if (felder.on(KopfFeld.tagesaktuell))
+          _TagesaktuellChip(minutes: data.calc.tagesaktuellesKonto(year, month, data.today), year: year, month: month, today: data.today),
+        if (m.kappung > 0 && felder.on(KopfFeld.kappung)) AmpelChip('Verfall Kappung ${hhmm(m.kappung)}', level: 2),
+      ];
       return Scaffold(
         backgroundColor: Colors.transparent,
         floatingActionButton: selected.isNotEmpty ? null : FloatingActionButton.extended(
@@ -126,20 +207,18 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
               ),
               IconButton(tooltip: 'Nächster Monat', icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
               TextButton(onPressed: () => _heute(data.today), child: const Text('Heute')),
+              TextButton.icon(
+                onPressed: () => _felderDialog(context),
+                icon: const Icon(Icons.tune, size: 18),
+                label: Text(felder.ausCount == 0 ? 'Zeiten' : 'Zeiten (${felder.ausCount} aus)'),
+              ),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: Wrap(spacing: 8, runSpacing: 4, children: [
-              _UebertragChip(minutes: data.calc.uebertragVormonat(year, month), year: year, month: month),
-              AmpelChip('Soll ${hhmm(m.soll)}', level: 0),
-              AmpelChip('Ist ${hhmm(m.ist)}', level: 0),
-              AmpelChip('Mehr/Minder ${hhmm(m.ist - m.soll, sign: true)}', level: m.ist - m.soll >= 0 ? 0 : 1),
-              AmpelChip('Konto Monatsende ${hhmm(m.konto)}', level: 0),
-              _TagesaktuellChip(minutes: data.calc.tagesaktuellesKonto(year, month, data.today), year: year, month: month, today: data.today),
-              if (m.kappung > 0) AmpelChip('Verfall Kappung ${hhmm(m.kappung)}', level: 2),
-            ]),
-          ),
+          if (kopf.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: SizedBox(width: double.infinity, child: Wrap(spacing: 8, runSpacing: 4, children: kopf)),
+            ),
           if (selected.isNotEmpty)
             _SelectionBar(
               count: selected.length,
@@ -158,6 +237,7 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
                     key: d.date == data.today ? _heuteKey : null,
                     d: d,
                     data: data,
+                    felder: felder,
                     selected: selected.contains(isoOfDay(d.date)),
                     onTap: selected.isNotEmpty ? () => _toggle(isoOfDay(d.date), days) : null,
                     onLongPress: () => _toggle(isoOfDay(d.date), days, range: selected.isNotEmpty),
@@ -216,9 +296,10 @@ class _TagesaktuellChip extends StatelessWidget {
 }
 
 class _DayTile extends StatelessWidget {
-  const _DayTile({super.key, required this.d, required this.data, this.selected = false, this.onTap, this.onLongPress});
+  const _DayTile({super.key, required this.d, required this.data, this.felder = KopfFelder.alle, this.selected = false, this.onTap, this.onLongPress});
   final DayCalc d;
   final WorkData data;
+  final KopfFelder felder;
   final bool selected;
   final VoidCallback? onTap, onLongPress;
 
@@ -278,10 +359,12 @@ class _DayTile extends StatelessWidget {
                   ),
               ]),
             ),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('Ist ${hhmm(d.ist)}', style: TextStyle(fontWeight: FontWeight.w600, color: d.entry?.hours != null ? AppColors.inputText : null)),
-              Text('Soll ${hhmm(d.soll)}', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
-            ]),
+            if (felder.on(KopfFeld.tagIst) || felder.on(KopfFeld.tagSoll))
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                if (felder.on(KopfFeld.tagIst))
+                  Text('Ist ${hhmm(d.ist)}', style: TextStyle(fontWeight: FontWeight.w600, color: d.entry?.hours != null ? AppColors.inputText : null)),
+                if (felder.on(KopfFeld.tagSoll)) Text('Soll ${hhmm(d.soll)}', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
+              ]),
           ]),
         ),
       ),

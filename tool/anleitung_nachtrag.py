@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.36.0'
+VERSION = '2.37.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -221,6 +221,12 @@ INHALT = [
     ('b', '<b>Vergangene Monate</b> zählen ganz („ganzer Monat“): Der Wert ist dann der Stand am Monatsende. '
           '<b>Künftige Monate</b> („Monat noch nicht begonnen“) zeigen den Monatsbeginn nach vollem Soll, weil noch nichts geleistet ist; der Übertrag rechnet dabei wie bisher mit dem Dienstplan der Monate davor.'),
     ('b', 'Grün im Plus, rot im Minus. Soll, Ist, Mehr/Minder und Konto Monatsende bleiben unverändert; die Spalte „Beginn n. Soll“ der Auswertung und „Nach vollem Monatssoll“ auf Heute ebenfalls.'),
+    ('h2', f'{KAPITEL}.21 Arbeitskalender: Angezeigte Zeiten einstellen (ab 2.37.0)'),
+    ('p', 'Unter Arbeit → Kalender steht neben „Heute“ der Knopf <b>Zeiten</b>. Er öffnet eine Liste aller Stundenwerte, die der Kalender zeigen kann; jeder Haken blendet einen Wert ein oder aus.'),
+    ('b', '<b>Über dem Monat:</b> Überstunden aus dem Vormonat, Soll, Ist, Mehr/Minder, Konto Monatsende, Tagesaktuelles Stundenkonto und Verfall Kappung (erscheint ohnehin nur, wenn Stunden verfallen).'),
+    ('b', '<b>In jeder Tageszeile:</b> Ist je Tag und Soll je Tag rechts in der Zeile.'),
+    ('b', 'Sind Werte ausgeblendet, zeigt der Knopf ihre Zahl, zum Beispiel „Zeiten (2 aus)“. „Alle zeigen“ stellt alles wieder her. '
+          'Die Auswahl gilt nur für das Gerät, an dem sie eingestellt wird. An der Rechnung ändert sich nichts.'),
 ]
 
 
