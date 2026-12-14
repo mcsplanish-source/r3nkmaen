@@ -164,7 +164,7 @@ BelastungsStand rechneBelastung({
   double summe(int von, int bis) {
     var s = 0.0;
     for (var i = von; i <= bis; i++) {
-      final k = _iso(heute.subtract(Duration(days: i)));
+      final k = _iso(DateTime(heute.year, heute.month, heute.day - i)); // Kalendertage, nicht 24-Stunden-Schritte (Sommerzeit)
       s += out.tage[k]?.ist ?? 0;
     }
     return s;
