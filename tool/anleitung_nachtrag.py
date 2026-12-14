@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.34.0'
+VERSION = '2.35.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -205,6 +205,14 @@ INHALT = [
           'Dabei gelten die verschobenen Notizen als geändert.'),
     ('b', '<b>Kacheln:</b> Der Knopf „Kacheln“ / „Liste“ schaltet um. Am Handy stehen 3 quadratische Kacheln nebeneinander, am PC mehr. Jede Kachel zeigt Symbol, Titel, die ersten Zeilen Text '
           'bzw. „x von y“ mit Balken bei Checklisten, in der Farbe der Notiz. Ansicht und Standardsortierung merkt sich jedes Gerät für sich.'),
+    ('h2', f'{KAPITEL}.19 Erinnerungen: Abend vorher, Ruhezeit und PC (ab 2.35.0)'),
+    ('p', 'Unter Einstellungen → <b>Erinnerungen</b> gibt es, sobald „Erinnerungen als Benachrichtigung“ eingeschaltet ist, zwei neue Schalter. Beide sind zunächst aus und gelten nur für das Gerät, an dem sie eingestellt werden.'),
+    ('b', '<b>Abend vorher:</b> Am Vorabend, zur gewählten Uhrzeit (zunächst 20:00), kommt eine Übersicht über den nächsten Tag mit Dienst, Terminen, Aufgaben und TÜV/HU. Tage ohne Eintrag und ohne Dienst bleiben still.'),
+    ('b', '<b>Ruhezeit:</b> Von/bis einstellbar (zunächst 22:00 bis 7:00 Uhr, auch über Mitternacht). Was in diese Zeit fällt, kommt am Ende der Ruhezeit. Ein Termin mit Uhrzeit meldet sich trotzdem noch vor seinem Beginn.'),
+    ('b', '<b>Am PC</b> gibt es Erinnerungen jetzt auch. Sie erscheinen als Fenster mit „OK“ und „In 10 Minuten erneut“, solange R3nkMän läuft (Prüfung alle 30 Sekunden). '
+          'Wurde die App geschlossen, holt sie beim Start nach, was in den letzten 12 Stunden fällig wurde, nicht aber, was vor dem Einschalten lag. Bei gesperrter App erscheint nichts. '
+          'Am PC liegt nichts außerhalb der verschlüsselten Datenbank. „Test-Erinnerung jetzt zeigen“ prüft das Fenster.'),
+    ('b', 'Am Handy zeigt die Benachrichtigung den Text der Abend-Übersicht mehrzeilig, wenn Sie sie aufziehen.'),
 ]
 
 

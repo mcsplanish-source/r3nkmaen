@@ -31,9 +31,11 @@ class ReminderReceiver : BroadcastReceiver() {
         )
         val key = intent.getStringExtra("key") ?: "r3nk"
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
+        val text = intent.getStringExtra("text") ?: ""
         b.setSmallIcon(R.drawable.ic_stat_erinnerung)
             .setContentTitle(intent.getStringExtra("title") ?: "R3nkMän")
-            .setContentText(intent.getStringExtra("text") ?: "")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(tap)
             .setAutoCancel(true)
         nm.notify(key.hashCode(), b.build())

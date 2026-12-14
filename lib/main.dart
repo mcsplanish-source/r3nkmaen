@@ -19,8 +19,10 @@ import 'data/repo.dart';
 import 'data/vault.dart';
 import 'data/work_repo.dart';
 import 'data/write_guard.dart';
+import 'features/erinnerung_dialog.dart';
 import 'features/lock_screen.dart';
 import 'logic/holidays.dart';
+import 'logic/pc_erinnerung.dart';
 import 'logic/phone_sync.dart';
 import 'ui/services.dart';
 import 'ui/shell.dart';
@@ -178,6 +180,7 @@ class EigeneApp extends StatefulWidget {
 }
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
+final navigatorKey = GlobalKey<NavigatorState>();
 
 class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
   late final ThemeController theme;
@@ -185,6 +188,9 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
   final _phoneSubs = <StreamSubscription<Object?>>[];
   Timer? _phoneTimer;
   late final PhoneSync _phone = PhoneSync(widget.repo);
+  late final PcErinnerung _pc = PcErinnerung(_phone);
+  Timer? _pcTimer;
+  bool _pcLaeuft = false;
   int version = 0;
 
   @override
@@ -202,6 +208,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       Holidays.calendar = buildWorkConfig(es).holidays;
     }, onError: (_) {});
     _startPhoneSync();
+    _startPcErinnerungen();
     PlatformDispatcher.instance.onError = (error, stack) {
       if (isClosingError(error)) {
         messengerKey.currentState
@@ -226,6 +233,30 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
     final r = widget.repo;
     for (final s in <Stream<Object?>>[r.watchTermine(), r.watchTasks(), r.watchVehicles(), r.watchWorkEntries(), r.watchWorkDays()]) {
       _phoneSubs.add(s.listen((_) => _phoneSoon(), onError: (_) {}));
+    }
+  }
+
+  /// Erinnerungen am PC: alle 30 Sekunden prüfen, ob etwas fällig ist, solange die App läuft.
+  void _startPcErinnerungen() {
+    if (!_phone.bridge.desktop) return;
+    _pcTimer = Timer.periodic(const Duration(seconds: 30), (_) => _pcPruefen());
+    Timer(const Duration(seconds: 3), _pcPruefen);
+  }
+
+  Future<void> _pcPruefen() async {
+    if (_pcLaeuft || !mounted) return;
+    final prot = widget.protection;
+    if (prot != null && prot.enabled && !prot.unlocked) return; // gesperrt: nichts anzeigen
+    _pcLaeuft = true;
+    try {
+      final liste = await _pc.faellig();
+      final ctx = navigatorKey.currentContext;
+      if (liste.isNotEmpty && ctx != null && ctx.mounted) {
+        if (await zeigeErinnerungen(ctx, liste)) _pc.schlummern(liste);
+      }
+    } catch (_) {
+    } finally {
+      _pcLaeuft = false;
     }
   }
 
@@ -256,7 +287,10 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.protection?.lifecycle(state);
-    if (state == AppLifecycleState.resumed && _phone.bridge.available) _phoneSoon();
+    if (state == AppLifecycleState.resumed) {
+      if (_phone.bridge.available) _phoneSoon();
+      if (_phone.bridge.desktop) _pcPruefen();
+    }
   }
 
   @override
@@ -264,6 +298,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _holidaySub?.cancel();
     _phoneTimer?.cancel();
+    _pcTimer?.cancel();
     for (final s in _phoneSubs) {
       s.cancel();
     }
@@ -284,6 +319,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
         key: ValueKey('${theme.palette.id}$version'),
         title: 'R3nkMän',
         scaffoldMessengerKey: messengerKey,
+        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         locale: const Locale('de', 'DE'),
