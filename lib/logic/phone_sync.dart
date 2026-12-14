@@ -6,6 +6,7 @@ import '../features/arbeit/work_scope.dart';
 import '../platform/phone_bridge.dart';
 import 'erinnerung.dart';
 import 'kalender/day.dart';
+import 'kalender/termin.dart';
 import 'uebersicht.dart';
 import '../data/kalender_repo.dart';
 
@@ -13,6 +14,17 @@ import '../data/kalender_repo.dart';
 const kErinnerungen = 'erinnerungen';
 const kErinnerungVorlauf = 'erinnerung_vorlauf';
 const kWidgetInhalt = 'widget_inhalt';
+const kErinnerungAbend = 'erinnerung_abend';
+const kErinnerungAbendUm = 'erinnerung_abend_um';
+const kErinnerungRuhe = 'erinnerung_ruhe';
+const kErinnerungRuheVon = 'erinnerung_ruhe_von';
+const kErinnerungRuheBis = 'erinnerung_ruhe_bis';
+
+/// Zeitpunkt (Millisekunden), seit dem die Erinnerungen am PC eingeschaltet sind; davor liegende werden nicht nachgeholt.
+const kErinnerungAb = 'erinnerung_ab';
+
+/// Schon gezeigte Erinnerungen am PC (Kennung → Zeitpunkt), damit nichts doppelt kommt.
+const kErinnerungGezeigt = 'erinnerung_gezeigt';
 
 /// Vorlauf-Auswahl für Termine mit Uhrzeit, in Minuten.
 const erinnerungVorlaeufe = [10, 15, 30, 60, 120];
@@ -32,25 +44,85 @@ class PhoneSync {
     return v != null && erinnerungVorlaeufe.contains(v) ? v : erinnerungVorlaufStandard;
   }
 
+  /// „Abend vorher“: Uhrzeit in Minuten ab Mitternacht, oder `null`, wenn aus.
+  Future<int?> get abendMin async {
+    if (await repo.localValue(kErinnerungAbend) != '1') return null;
+    return _minute(await repo.localValue(kErinnerungAbendUm), erinnerungAbendStandard);
+  }
+
+  /// Ruhezeit, oder `null`, wenn aus.
+  Future<Ruhezeit?> get ruhezeit async {
+    if (await repo.localValue(kErinnerungRuhe) != '1') return null;
+    final r = Ruhezeit(
+      vonMin: _minute(await repo.localValue(kErinnerungRuheVon), ruhezeitVonStandard),
+      bisMin: _minute(await repo.localValue(kErinnerungRuheBis), ruhezeitBisStandard),
+    );
+    return r.leer ? null : r;
+  }
+
+  static int _minute(String? v, int standard) {
+    final m = int.tryParse(v ?? '');
+    return m != null && m >= 0 && m < 24 * 60 ? m : standard;
+  }
+
+  /// Berechnet die Erinnerungen nach den Einstellungen dieses Geräts; `null`, wenn sie aus sind.
+  /// [seit] holt auch Erinnerungen nach, die seitdem fällig wurden (am PC, wenn die App geschlossen war).
+  Future<List<Erinnerung>?> plane({DateTime? now, DateTime? seit}) async {
+    if (!await erinnerungenAn) return null;
+    final t = now ?? DateTime.now();
+    final d = await _laden(t, mitDienst: true);
+    return planErinnerungen(
+      now: t,
+      termine: d.termine,
+      tasks: d.tasks,
+      vehicles: d.fahrzeuge,
+      vorlaufMin: await vorlauf,
+      ruhe: await ruhezeit,
+      abendMin: await abendMin,
+      dienstAm: d.work?.day,
+      seit: seit,
+    );
+  }
+
+  Future<({List<Termin> termine, List<Task> tasks, List<Vehicle> fahrzeuge, WorkData? work})> _laden(
+    DateTime t, {required bool mitDienst}) async {
+    final termine = await repo.termine();
+    final tasks = await (repo.db.select(repo.db.tasks)..where((x) => x.deleted.equals(false))).get();
+    final fahrzeuge = await (repo.db.select(repo.db.vehicles)..where((x) => x.deleted.equals(false))).get();
+    WorkData? work;
+    if (mitDienst) {
+      final es = await repo.watchWorkEntries().first;
+      final ds = await repo.watchWorkDays().first;
+      work = WorkData(buildWorkConfig(es), dayEntriesOf(ds), DateTime(t.year, t.month, t.day));
+    }
+    return (termine: termine, tasks: tasks, fahrzeuge: fahrzeuge, work: work);
+  }
+
   Future<void> run({DateTime? now}) async {
     if (!bridge.available) return;
     final t = now ?? DateTime.now();
     final erinn = await erinnerungenAn;
     final widget = await widgetAn;
     final uebersicht = await uebersichtAn;
-    final termine = await repo.termine();
-    final tasks = await (repo.db.select(repo.db.tasks)..where((x) => x.deleted.equals(false))).get();
-    final fahrzeuge = await (repo.db.select(repo.db.vehicles)..where((x) => x.deleted.equals(false))).get();
+    final abend = erinn ? await abendMin : null;
+    final d = await _laden(t, mitDienst: widget || uebersicht || abend != null);
+    final termine = d.termine, tasks = d.tasks, fahrzeuge = d.fahrzeuge;
     List<Erinnerung>? reminders;
     if (erinn) {
-      reminders = planErinnerungen(now: t, termine: termine, tasks: tasks, vehicles: fahrzeuge, vorlaufMin: await vorlauf);
+      reminders = planErinnerungen(
+        now: t,
+        termine: termine,
+        tasks: tasks,
+        vehicles: fahrzeuge,
+        vorlaufMin: await vorlauf,
+        ruhe: await ruhezeit,
+        abendMin: abend,
+        dienstAm: d.work?.day,
+      );
     }
     Map<String, List<String>>? tage;
-    if (widget || uebersicht) {
-      final es = await repo.watchWorkEntries().first;
-      final ds = await repo.watchWorkDays().first;
-      final data = WorkData(buildWorkConfig(es), dayEntriesOf(ds), DateTime(t.year, t.month, t.day));
-      tage = widgetTage(now: t, termine: termine, tasks: tasks, vehicles: fahrzeuge, dienstAm: data.day);
+    if ((widget || uebersicht) && d.work != null) {
+      tage = widgetTage(now: t, termine: termine, tasks: tasks, vehicles: fahrzeuge, dienstAm: d.work!.day);
     }
     Map<String, Object?>? uebers;
     if (uebersicht) {

@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/erinnerung.dart';
+import '../logic/pc_erinnerung.dart';
 import '../logic/phone_sync.dart';
 import '../logic/uebersicht.dart';
 import '../platform/phone_bridge.dart';
 import '../ui/services.dart';
+import 'erinnerung_dialog.dart';
 import '../ui/widgets.dart';
 
 /// Einstellungen (nur Android): Erinnerungen als Benachrichtigung und Inhalte im Handy-Widget.
@@ -20,6 +23,11 @@ class _PhoneCardState extends State<PhoneCard> {
   bool? erinnerungen;
   bool? widgetAn;
   int vorlauf = 30;
+  bool abendAn = false;
+  int abendUm = erinnerungAbendStandard;
+  bool ruheAn = false;
+  int ruheVon = ruhezeitVonStandard;
+  int ruheBis = ruhezeitBisStandard;
   bool uebersichtAn = false;
   final teileAn = <String, bool>{kUebersichtHeute: true, kUebersichtFinanzen: false, kUebersichtHinweise: true, kUebersichtSchnell: true};
   List<String> reihenfolge = [...uebersichtStandardReihenfolge];
@@ -42,6 +50,11 @@ class _PhoneCardState extends State<PhoneCard> {
       sync.widgetAn,
       sync.vorlauf,
       sync.uebersichtAn,
+      sync.abendMin,
+      sync.ruhezeit,
+      repo.localValue(kErinnerungAbendUm),
+      repo.localValue(kErinnerungRuheVon),
+      repo.localValue(kErinnerungRuheBis),
       for (final k in teileAn.keys) repo.localValue(k),
       repo.localValue(kUebersichtReihenfolge),
       repo.localValue(kWidgetSchrift),
@@ -53,12 +66,17 @@ class _PhoneCardState extends State<PhoneCard> {
         widgetAn = r[1] as bool;
         vorlauf = r[2] as int;
         uebersichtAn = r[3] as bool;
+        abendAn = r[4] != null;
+        ruheAn = r[5] != null;
+        abendUm = _minute(r[6] as String?, erinnerungAbendStandard);
+        ruheVon = _minute(r[7] as String?, ruhezeitVonStandard);
+        ruheBis = _minute(r[8] as String?, ruhezeitBisStandard);
         final keys = teileAn.keys.toList();
         for (var i = 0; i < keys.length; i++) {
-          final v = r[4 + i] as String?;
+          final v = r[9 + i] as String?;
           teileAn[keys[i]] = keys[i] == kUebersichtFinanzen ? v == '1' : v != '0';
         }
-        final n = 4 + keys.length;
+        final n = 9 + keys.length;
         reihenfolge = uebersichtReihenfolge(r[n] as String?);
         final f = widgetFormat(schrift: r[n + 1] as String?, farbe: r[n + 2] as String?);
         schrift = f['schrift']!;
@@ -67,22 +85,73 @@ class _PhoneCardState extends State<PhoneCard> {
     }
   }
 
+  static int _minute(String? v, int standard) {
+    final m = int.tryParse(v ?? '');
+    return m != null && m >= 0 && m < 24 * 60 ? m : standard;
+  }
+
+  static String _hhmm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
+  Future<int?> _uhrzeit(int aktuell) async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: aktuell ~/ 60, minute: aktuell % 60));
+    return t == null ? null : t.hour * 60 + t.minute;
+  }
+
+  /// Auf dem Handy gleich neu planen; am PC prüft die laufende App von selbst.
+  Future<void> _planNeu() async {
+    if (widget.bridge.available) await sync.run();
+  }
+
+  Future<void> _setAbend(bool an) async {
+    await Services.of(context).repo.setLocalValue(kErinnerungAbend, an ? '1' : '0');
+    if (mounted) setState(() => abendAn = an);
+    await _planNeu();
+  }
+
+  Future<void> _setAbendUm() async {
+    final m = await _uhrzeit(abendUm);
+    if (m == null || !mounted) return;
+    await Services.of(context).repo.setLocalValue(kErinnerungAbendUm, '$m');
+    if (mounted) setState(() => abendUm = m);
+    await _planNeu();
+  }
+
+  Future<void> _setRuhe(bool an) async {
+    await Services.of(context).repo.setLocalValue(kErinnerungRuhe, an ? '1' : '0');
+    if (mounted) setState(() => ruheAn = an);
+    await _planNeu();
+  }
+
+  Future<void> _setRuheZeit({required bool von}) async {
+    final m = await _uhrzeit(von ? ruheVon : ruheBis);
+    if (m == null || !mounted) return;
+    await Services.of(context).repo.setLocalValue(von ? kErinnerungRuheVon : kErinnerungRuheBis, '$m');
+    if (mounted) setState(() => von ? ruheVon = m : ruheBis = m);
+    await _planNeu();
+  }
+
+  Future<void> _testPc() async {
+    final e = Erinnerung(key: 'test', at: DateTime.now(), title: 'R3nkMän', text: 'So sehen Erinnerungen am PC aus.');
+    await zeigeErinnerungen(context, [e]);
+  }
+
   Future<void> _setErinnerungen(bool an) async {
     final repo = Services.of(context).repo;
-    if (an && !await widget.bridge.requestNotifications()) {
+    if (an && widget.bridge.available && !await widget.bridge.requestNotifications()) {
       if (mounted) {
         setState(() => hinweis = 'Ohne Erlaubnis kann die App nichts anzeigen. Bitte in den Handy-Einstellungen unter Apps → R3nkMän → Benachrichtigungen erlauben.');
       }
       return;
     }
     await repo.setLocalValue(kErinnerungen, an ? '1' : '0');
+    if (an) await PcErinnerung(sync).eingeschaltet();
     if (mounted) {
       setState(() {
         erinnerungen = an;
         hinweis = null;
       });
     }
-    await sync.run();
+    await _planNeu();
   }
 
   Future<void> _setWidget(bool an) async {
@@ -139,21 +208,24 @@ class _PhoneCardState extends State<PhoneCard> {
   Future<void> _setVorlauf(int v) async {
     await Services.of(context).repo.setLocalValue(kErinnerungVorlauf, '$v');
     if (mounted) setState(() => vorlauf = v);
-    await sync.run();
+    await _planNeu();
   }
 
   static String _label(int m) => m < 60 ? '$m Minuten' : (m == 60 ? '1 Stunde' : '${m ~/ 60} Stunden');
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.bridge.available) return const SizedBox.shrink();
+    final handy = widget.bridge.available;
+    if (!handy && !widget.bridge.desktop) return const SizedBox.shrink();
     return SectionCard(
-      title: 'Erinnerungen und Widget',
+      title: handy ? 'Erinnerungen und Widget' : 'Erinnerungen',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Erinnerungen als Benachrichtigung'),
-          subtitle: const Text('Termine, fällige Aufgaben und TÜV/HU, für die nächsten drei Wochen.'),
+          subtitle: Text(handy
+              ? 'Termine, fällige Aufgaben und TÜV/HU, für die nächsten drei Wochen.'
+              : 'Termine, fällige Aufgaben und TÜV/HU als Fenster, solange R3nkMän läuft. Wurde die App geschlossen, holt sie beim Start nach, was in den letzten 12 Stunden fällig wurde.'),
           value: erinnerungen ?? false,
           onChanged: erinnerungen == null ? null : _setErinnerungen,
         ),
@@ -171,7 +243,38 @@ class _PhoneCardState extends State<PhoneCard> {
             padding: EdgeInsets.only(top: 4),
             child: Text('Ganztägige Termine und Aufgaben melden sich um 8:00 Uhr, TÜV/HU auch eine Woche vorher.'),
           ),
+        if (erinnerungen ?? false) ...[
+          SwitchListTile(
+            key: const ValueKey('abendVorher'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Abend vorher'),
+            subtitle: const Text('Am Vorabend eine Übersicht über den nächsten Tag: Dienst, Termine, Aufgaben, TÜV/HU. Tage ohne Eintrag und ohne Dienst bleiben still.'),
+            value: abendAn,
+            onChanged: _setAbend,
+          ),
+          if (abendAn)
+            Row(children: [
+              const Expanded(child: Text('Uhrzeit am Vorabend')),
+              OutlinedButton(key: const ValueKey('abendUm'), onPressed: _setAbendUm, child: Text('${_hhmm(abendUm)} Uhr')),
+            ]),
+          SwitchListTile(
+            key: const ValueKey('ruhezeit'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Ruhezeit'),
+            subtitle: const Text('In dieser Zeit erscheint keine Erinnerung. Was hineinfällt, kommt am Ende der Ruhezeit. Ein Termin mit Uhrzeit meldet sich trotzdem rechtzeitig vor seinem Beginn.'),
+            value: ruheAn,
+            onChanged: _setRuhe,
+          ),
+          if (ruheAn)
+            Row(children: [
+              const Expanded(child: Text('Von … bis')),
+              OutlinedButton(key: const ValueKey('ruheVon'), onPressed: () => _setRuheZeit(von: true), child: Text(_hhmm(ruheVon))),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('bis')),
+              OutlinedButton(key: const ValueKey('ruheBis'), onPressed: () => _setRuheZeit(von: false), child: Text('${_hhmm(ruheBis)} Uhr')),
+            ]),
+        ],
         if (hinweis != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(hinweis!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        if (handy) ...[
         const Divider(),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -251,11 +354,13 @@ class _PhoneCardState extends State<PhoneCard> {
           'Hinweis: Damit das Handy die Texte anzeigen kann, liegen sie (nur diese Tage) unverschlüsselt in der App. '
           'Ausschalten löscht sie sofort wieder.',
         ),
+        ],
         const SizedBox(height: 10),
         OutlinedButton.icon(
           icon: const Icon(Icons.notifications_active_outlined),
-          label: const Text('Test-Erinnerung in 10 Sekunden'),
+          label: Text(handy ? 'Test-Erinnerung in 10 Sekunden' : 'Test-Erinnerung jetzt zeigen'),
           onPressed: () async {
+            if (!handy) return _testPc();
             if (!await widget.bridge.requestNotifications()) {
               if (mounted) setState(() => hinweis = 'Benachrichtigungen sind für die App nicht erlaubt.');
               return;

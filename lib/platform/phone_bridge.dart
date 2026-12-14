@@ -14,6 +14,9 @@ class PhoneBridge {
   /// Gibt es Erinnerungen und Widget auf diesem Gerät?
   bool get available => Platform.isAndroid;
 
+  /// Gibt es Erinnerungen als Fenster in der laufenden App (Windows)?
+  bool get desktop => Platform.isWindows;
+
   Future<T?> _call<T>(String method, [Object? args]) async {
     if (!available) return null;
     try {

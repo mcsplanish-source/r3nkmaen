@@ -25,18 +25,56 @@ class Erinnerung {
 const erinnerungMorgenMinute = 8 * 60;
 const erinnerungVorlaufStandard = 30;
 const erinnerungTageVoraus = 21;
-const erinnerungMaximal = 60;
+const erinnerungMaximal = 90;
+
+/// Voreinstellungen für „Abend vorher“ (20:00 Uhr) und Ruhezeiten (22:00 bis 7:00 Uhr), in Minuten ab Mitternacht.
+const erinnerungAbendStandard = 20 * 60;
+const ruhezeitVonStandard = 22 * 60;
+const ruhezeitBisStandard = 7 * 60;
+
+/// Zeitraum am Tag (auch über Mitternacht), in dem keine Erinnerung erscheinen soll.
+/// Eine Erinnerung, die hineinfällt, kommt erst am Ende der Ruhezeit.
+class Ruhezeit {
+  const Ruhezeit({required this.vonMin, required this.bisMin});
+
+  /// Beginn und Ende in Minuten ab Mitternacht. Sind beide gleich, gibt es keine Ruhezeit.
+  final int vonMin;
+  final int bisMin;
+
+  bool get leer => vonMin == bisMin;
+
+  bool enthaelt(DateTime t) {
+    if (leer) return false;
+    final m = t.hour * 60 + t.minute;
+    return vonMin < bisMin ? (m >= vonMin && m < bisMin) : (m >= vonMin || m < bisMin);
+  }
+
+  /// Der Zeitpunkt selbst, wenn er außerhalb liegt; sonst das Ende der Ruhezeit.
+  DateTime verschiebe(DateTime t) {
+    if (!enthaelt(t)) return t;
+    final m = t.hour * 60 + t.minute;
+    final folgetag = vonMin > bisMin && m >= vonMin;
+    return DateTime(t.year, t.month, t.day + (folgetag ? 1 : 0), 0, bisMin);
+  }
+}
 
 String _hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 String _datum(Day d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
 
+const _wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
 /// Berechnet die Erinnerungen für die nächsten Tage:
 /// - Termine mit Uhrzeit: [vorlaufMin] Minuten vorher,
 /// - ganztägige Termine und fällige Aufgaben: am Tag um 8:00 Uhr,
 /// - TÜV/HU: sieben Tage vorher und am Fälligkeitstag um 8:00 Uhr.
-/// Vergangenes wird weggelassen; mehr als [erinnerungMaximal] werden nicht geplant.
+/// - Abend vorher (wenn [abendMin] gesetzt ist): am Vorabend um diese Uhrzeit eine Übersicht
+///   über den nächsten Tag (Dienst, Termine, Aufgaben, TÜV/HU); nötig dafür ist [dienstAm].
+/// Fällt eine Erinnerung in die [ruhe], kommt sie erst am Ende der Ruhezeit. Bei Terminen
+/// mit Uhrzeit gilt das nur, solange sie dann noch vor dem Beginn kommt.
+/// Vergangenes wird weggelassen, nämlich alles vor [seit] (sonst vor [now]);
+/// mehr als [erinnerungMaximal] werden nicht geplant.
 List<Erinnerung> planErinnerungen({
   required DateTime now,
   required Iterable<Termin> termine,
@@ -44,12 +82,21 @@ List<Erinnerung> planErinnerungen({
   required Iterable<Vehicle> vehicles,
   int vorlaufMin = erinnerungVorlaufStandard,
   int tageVoraus = erinnerungTageVoraus,
+  Ruhezeit? ruhe,
+  int? abendMin,
+  DayCalc Function(DateTime day)? dienstAm,
+  DateTime? seit,
 }) {
-  final heute = Day.fromDateTime(now);
+  final grenze = seit != null && seit.isBefore(now) ? seit : now;
+  final heute = Day.fromDateTime(grenze);
   final bis = heute.addDays(tageVoraus);
   final out = <Erinnerung>[];
-  void add(String key, DateTime at, String title, String text) {
-    if (at.isAfter(now)) out.add(Erinnerung(key: key, at: at, title: title, text: text));
+  void add(String key, DateTime at, String title, String text, {DateTime? spaetestens}) {
+    if (ruhe != null && ruhe.enthaelt(at)) {
+      final neu = ruhe.verschiebe(at);
+      if (spaetestens == null || !neu.isAfter(spaetestens)) at = neu;
+    }
+    if (at.isAfter(grenze)) out.add(Erinnerung(key: key, at: at, title: title, text: text));
   }
 
   for (final t in termineBetween(termine, heute, bis)) {
@@ -60,7 +107,8 @@ List<Erinnerung> planErinnerungen({
       add('termin:${t.id}:${tag.toIso()}', tag.atMinute(erinnerungMorgenMinute), t.title, 'Heute, ganztägig$ort');
     } else {
       add('termin:${t.id}:${tag.toIso()}', t.start.subtract(Duration(minutes: vorlaufMin)), t.title,
-          'Heute um ${_hhmm(t.start)} Uhr$ort');
+          'Heute um ${_hhmm(t.start)} Uhr$ort',
+          spaetestens: t.start);
     }
   }
   for (final a in tasks) {
@@ -81,6 +129,18 @@ List<Erinnerung> planErinnerungen({
     }
     if (!d.isBefore(heute) && !d.isAfter(bis)) {
       add('tuev:${v.id}', d.atMinute(erinnerungMorgenMinute), 'TÜV/HU heute fällig', v.name);
+    }
+  }
+  if (abendMin != null && dienstAm != null) {
+    // Eine Übersicht je Tag, am Vorabend: Tage von [heute] + 1 bis [bis] + 1.
+    final tage = widgetTage(
+        now: grenze, termine: termine, tasks: tasks, vehicles: vehicles, dienstAm: dienstAm, tage: tageVoraus + 2);
+    for (var i = 0; i <= tageVoraus; i++) {
+      final morgen = heute.addDays(i + 1);
+      final zeilen = tage[morgen.toIso()];
+      if (zeilen == null || zeilen.isEmpty || (zeilen.length == 1 && zeilen.first == 'Frei')) continue;
+      final titel = 'Vorschau ${_wochentage[morgen.weekday - 1]}, ${_datum(morgen)}';
+      add('abend:${morgen.toIso()}', heute.addDays(i).atMinute(abendMin), titel, zeilen.join(' · '));
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));
