@@ -623,6 +623,10 @@ class WorkCalc {
     }
   }
 
+  /// Überstunden, die der Monat [month] aus dem Vormonat mitbringt: Stundenkonto am Ende des Vormonats,
+  /// im Januar der Übertrag aus dem Vorjahr. Liest nur die bestehende Monatsrechnung (Übertrag Vormonat).
+  int uebertragVormonat(int y, int month) => year(y).months[month - 1].carry;
+
   /// Soll des ganzen Monats von [d] laut Dienstplan und Einstellungen (Summe der Tagessolls).
   int monatssoll(DateTime d) {
     var s = 0;
