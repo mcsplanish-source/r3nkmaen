@@ -69,11 +69,15 @@ void main() {
     await tester.tap(find.text('Abend vorher'));
     await settle();
     expect(await tester.runAsync(() => repo.localValue(kErinnerungAbend)), '1');
+    // Der Schalter setzt seinen Zustand erst nach dem Speichern: nach dem Lesen neu zeichnen lassen.
+    await settle();
     expect(find.text('20:00 Uhr'), findsOneWidget);
 
     await tester.tap(find.text('Ruhezeit'));
     await settle();
     expect(await tester.runAsync(() => repo.localValue(kErinnerungRuhe)), '1');
+    // Der Schalter setzt seinen Zustand erst nach dem Speichern: nach dem Lesen neu zeichnen lassen.
+    await settle();
     expect(find.text('22:00'), findsOneWidget);
     expect(find.text('07:00 Uhr'), findsOneWidget);
 
