@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.32.0'
+VERSION = '2.33.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -191,6 +191,13 @@ INHALT = [
     ('b', '<b>Mit Zeitnachweis abgleichen</b> zeigt beim Stundenkonto beide Stände und beide Differenzen. Stimmt der Zeitnachweis mit dem Stand abzüglich Monatssoll überein, '
           'sagt die App, dass keine Korrektur nötig ist, und bietet nur „Als abgestimmt merken“ an.'),
     ('b', 'Widget <b>Übersicht</b> (Android): Zwischen den Teilen (Heute, Finanzen, Hinweise) steht ein kleiner Abstand, die Überschriften sind <b>fett und unterstrichen</b>.'),
+    ('h2', f'{KAPITEL}.17 Überstunden aus dem Vormonat und Knopf „Heute“ im Arbeitskalender (ab 2.33.0)'),
+    ('p', 'Arbeit → Kalender zeigt über dem Monat als erstes Feld <b>Überstunden aus [Vormonat]</b>, zum Beispiel „Überstunden aus November: +12:30“. '
+          'Das ist der Stand des Stundenkontos am Ende des Vormonats, mit dem der angezeigte Monat beginnt, mit Vorzeichen: grün im Plus, rot im Minus.'),
+    ('b', 'Die Zahl ist dieselbe wie „Konto Monatsende“ im Vormonat (mit Korrekturen, Zuführungen und Kappung). Im Januar ist es der Übertrag aus dem Dezember des Vorjahres. '
+          'Beim Blättern wandert das Feld mit dem Monat mit. An der Rechnung ändert sich nichts.'),
+    ('b', 'Der Knopf <b>Heute</b> springt zum aktuellen Monat und zeigt den heutigen Tag in der Liste, auch wenn der aktuelle Monat schon angezeigt wird. '
+          'Beim Wechsel in einen anderen Monat beginnt die Liste wieder oben beim 1.'),
 ]
 
 

@@ -92,7 +92,11 @@ void main() {
       expect((jsonDecode(rows.single.data) as Map)['min'], 90);
       expect(find.textContaining('Testkorrektur'), findsOneWidget);
 
-      // Stornieren mit Grund
+      // Stornieren mit Grund. Erst warten, bis die Liste die neue Korrektur zeigt: auf langsamen Rechnern (CI)
+      // kann der Text oben noch aus dem gerade schließenden Dialog stammen.
+      await warteAuf(find.text('Gilt ab (Datum)'), weg: true);
+      await warteAuf(find.byTooltip('Stornieren'));
+      expect(find.byTooltip('Stornieren'), findsOneWidget);
       await tippe(find.byTooltip('Stornieren'));
       await tester.enterText(find.widgetWithText(TextField, 'Grund für das Storno (Pflicht)'), 'Testgrund');
       await settle();

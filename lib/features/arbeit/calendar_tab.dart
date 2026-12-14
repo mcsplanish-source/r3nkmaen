@@ -21,6 +21,8 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
   late int year, month;
   final selected = <String>{};
   String? lastPicked;
+  final _scroll = ScrollController();
+  final _heuteKey = GlobalKey();
 
   @override
   void initState() {
@@ -28,6 +30,34 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
     final n = DateTime.now();
     year = n.year;
     month = n.month;
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Neuer Monat: Liste wieder oben beginnen, sonst bliebe die Scrollposition des alten Monats stehen.
+  void _setMonth(int y, int m) {
+    setState(() {
+      year = y;
+      month = m;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// „Heute“: zum aktuellen Monat wechseln und den heutigen Tag in der Liste zeigen,
+  /// auch wenn der aktuelle Monat schon angezeigt wird.
+  void _heute(DateTime today) {
+    setState(() {
+      year = today.year;
+      month = today.month;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _heuteKey.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.1, duration: const Duration(milliseconds: 250));
+    });
   }
 
   void _toggle(String iso, List<DayCalc> days, {bool range = false}) => setState(() {
@@ -46,11 +76,10 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
         lastPicked = iso;
       });
 
-  void _shift(int delta) => setState(() {
-        final t = year * 12 + month - 1 + delta;
-        year = t ~/ 12;
-        month = t % 12 + 1;
-      });
+  void _shift(int delta) {
+    final t = year * 12 + month - 1 + delta;
+    _setMonth(t ~/ 12, t % 12 + 1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +110,7 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
                   initialValue: month,
                   decoration: const InputDecoration(isDense: true),
                   items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthNames[i - 1]))],
-                  onChanged: (v) => setState(() => month = v ?? month),
+                  onChanged: (v) => _setMonth(year, v ?? month),
                 ),
               ),
               SizedBox(
@@ -92,21 +121,17 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
                   initialValue: years.contains(year) ? year : null,
                   decoration: const InputDecoration(isDense: true),
                   items: [for (final i in years) DropdownMenuItem(value: i, child: Text('$i'))],
-                  onChanged: (v) => setState(() => year = v ?? year),
+                  onChanged: (v) => _setMonth(v ?? year, month),
                 ),
               ),
               IconButton(tooltip: 'Nächster Monat', icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
-              TextButton(
-                  onPressed: () => setState(() {
-                        year = data.today.year;
-                        month = data.today.month;
-                      }),
-                  child: const Text('Heute')),
+              TextButton(onPressed: () => _heute(data.today), child: const Text('Heute')),
             ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
             child: Wrap(spacing: 8, runSpacing: 4, children: [
+              _UebertragChip(minutes: data.calc.uebertragVormonat(year, month), year: year, month: month),
               AmpelChip('Soll ${hhmm(m.soll)}', level: 0),
               AmpelChip('Ist ${hhmm(m.ist)}', level: 0),
               AmpelChip('Mehr/Minder ${hhmm(m.ist - m.soll, sign: true)}', level: m.ist - m.soll >= 0 ? 0 : 1),
@@ -123,19 +148,21 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
               onClose: () => setState(selected.clear),
             ),
           Expanded(
-            child: ListView.builder(
+            // Höchstens 31 Tage: alle Zeilen bauen, damit „Heute“ zur heutigen Zeile springen kann.
+            child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 88),
-              itemCount: days.length,
-              itemBuilder: (context, i) {
-                final iso = isoOfDay(days[i].date);
-                return _DayTile(
-                  d: days[i],
-                  data: data,
-                  selected: selected.contains(iso),
-                  onTap: selected.isNotEmpty ? () => _toggle(iso, days) : null,
-                  onLongPress: () => _toggle(iso, days, range: selected.isNotEmpty),
-                );
-              },
+              child: Column(children: [
+                for (final d in days)
+                  _DayTile(
+                    key: d.date == data.today ? _heuteKey : null,
+                    d: d,
+                    data: data,
+                    selected: selected.contains(isoOfDay(d.date)),
+                    onTap: selected.isNotEmpty ? () => _toggle(isoOfDay(d.date), days) : null,
+                    onLongPress: () => _toggle(isoOfDay(d.date), days, range: selected.isNotEmpty),
+                  ),
+              ]),
             ),
           ),
         ]),
@@ -144,8 +171,24 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
   }
 }
 
+/// Überstunden aus dem Vormonat (Stundenkonto am Ende des Vormonats) mit Vorzeichen.
+class _UebertragChip extends StatelessWidget {
+  const _UebertragChip({required this.minutes, required this.year, required this.month});
+  final int minutes, year, month;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = DateTime(year, month, 0);
+    final name = '${monthNames[vm.month - 1]}${vm.year != year ? ' ${vm.year}' : ''}';
+    return Tooltip(
+      message: 'Stundenkonto am Ende von $name, mit dem dieser Monat beginnt (wie „Konto Monatsende“ im Vormonat).',
+      child: AmpelChip('Überstunden aus $name: ${hhmm(minutes, sign: true)}', level: minutes < 0 ? 3 : 0),
+    );
+  }
+}
+
 class _DayTile extends StatelessWidget {
-  const _DayTile({required this.d, required this.data, this.selected = false, this.onTap, this.onLongPress});
+  const _DayTile({super.key, required this.d, required this.data, this.selected = false, this.onTap, this.onLongPress});
   final DayCalc d;
   final WorkData data;
   final bool selected;
