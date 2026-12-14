@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.35.0'
+VERSION = '2.37.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -213,6 +213,12 @@ INHALT = [
           'Wurde die App geschlossen, holt sie beim Start nach, was in den letzten 12 Stunden fällig wurde, nicht aber, was vor dem Einschalten lag. Bei gesperrter App erscheint nichts. '
           'Am PC liegt nichts außerhalb der verschlüsselten Datenbank. „Test-Erinnerung jetzt zeigen“ prüft das Fenster.'),
     ('b', 'Am Handy zeigt die Benachrichtigung den Text der Abend-Übersicht mehrzeilig, wenn Sie sie aufziehen.'),
+    ('h2', f'{KAPITEL}.21 Arbeitskalender: Angezeigte Zeiten einstellen (ab 2.37.0)'),
+    ('p', 'Unter Arbeit → Kalender steht neben „Heute“ der Knopf <b>Zeiten</b>. Er öffnet eine Liste aller Stundenwerte, die der Kalender zeigen kann; jeder Haken blendet einen Wert ein oder aus.'),
+    ('b', '<b>Über dem Monat:</b> Überstunden aus dem Vormonat, Soll, Ist, Mehr/Minder, Konto Monatsende, das Stundenkonto-Feld und Verfall Kappung (erscheint ohnehin nur, wenn Stunden verfallen).'),
+    ('b', '<b>In jeder Tageszeile:</b> Ist je Tag und Soll je Tag rechts in der Zeile.'),
+    ('b', 'Sind Werte ausgeblendet, zeigt der Knopf ihre Zahl, zum Beispiel „Zeiten (2 aus)“. „Alle zeigen“ stellt alles wieder her. '
+          'Die Auswahl gilt nur für das Gerät, an dem sie eingestellt wird. An der Rechnung ändert sich nichts.'),
 ]
 
 
