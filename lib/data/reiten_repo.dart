@@ -20,6 +20,52 @@ extension ReitenRepo on Repo {
     );
   }
 
+  // ------------------------------------------------------------------ Pferdebilder
+
+  /// Kennung der Bildzeile eines Pferdes (fest, damit Geräte beim Abgleich dieselbe Zeile treffen).
+  static String photoId(String horseId) => 'foto-$horseId';
+
+  /// Alle vorhandenen Pferdebilder: Pferdekennung → JPEG-Bytes.
+  Stream<Map<String, Uint8List>> watchHorsePhotos() => (db.select(db.horsePhotos)
+        ..where((t) => t.deleted.equals(false)))
+      .watch()
+      .map((rows) => {
+            for (final r in rows)
+              if (r.image.isNotEmpty) r.horseId: base64Decode(r.image),
+          });
+
+  Future<Uint8List?> horsePhoto(String horseId) async {
+    final r = await (db.select(db.horsePhotos)
+          ..where((t) => t.id.equals(photoId(horseId)) & t.deleted.equals(false)))
+        .getSingleOrNull();
+    return r == null || r.image.isEmpty ? null : base64Decode(r.image);
+  }
+
+  /// Setzt oder ersetzt das Bild eines Pferdes ([jpeg] ist bereits verkleinert).
+  Future<void> setHorsePhoto(String horseId, Uint8List jpeg) async {
+    final s = await stamp();
+    final id = photoId(horseId);
+    final data = base64Encode(jpeg);
+    final old = await (db.select(db.horsePhotos)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (old == null) {
+      await db.into(db.horsePhotos).insert(HorsePhotosCompanion.insert(
+          id: id, updatedAt: s, updatedBy: deviceId, createdAt: s, horseId: horseId, image: data));
+    } else {
+      await (db.update(db.horsePhotos)..where((t) => t.id.equals(id))).write(HorsePhotosCompanion(
+          image: Value(data), deleted: const Value(false), updatedAt: Value(s), updatedBy: Value(deviceId)));
+    }
+  }
+
+  /// Entfernt das Bild (nur markiert, damit das Löschen auch beim Abgleich ankommt).
+  Future<void> removeHorsePhoto(String horseId) async {
+    final id = photoId(horseId);
+    final old = await (db.select(db.horsePhotos)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (old == null || old.deleted) return;
+    final s = await stamp();
+    await (db.update(db.horsePhotos)..where((t) => t.id.equals(id))).write(HorsePhotosCompanion(
+        image: const Value(''), deleted: const Value(true), updatedAt: Value(s), updatedBy: Value(deviceId)));
+  }
+
   // ------------------------------------------------------------------ Pferde
 
   Stream<List<Horse>> watchHorses() => (db.select(db.horses)

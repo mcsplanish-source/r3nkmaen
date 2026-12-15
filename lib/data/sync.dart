@@ -29,6 +29,7 @@ class SyncService {
     'choices': 'Auswahllisten',
     'tasks': 'Aufgaben',
     'horses': 'Pferde',
+    'horse_photos': 'Pferdebilder',
     'horse_health': 'Gesundheitstermine',
     'horse_weights': 'Gewichte',
     'rides': 'Reiteinheiten',

@@ -36,7 +36,7 @@ class _ProtokollPageState extends State<ProtokollPage> {
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('Alle Bereiche')),
                 for (final e in SyncService.tableLabels.entries)
-                  if (e.key != 'app_settings') DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
+                  if (e.key != 'app_settings' && e.key != 'horse_photos') DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
               ],
               onChanged: (v) => setState(() => table = v),
             ),

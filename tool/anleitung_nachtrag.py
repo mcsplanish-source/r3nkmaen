@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.39.0'
+VERSION = '2.40.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -248,6 +248,14 @@ INHALT = [
           'Freie Tage ohne Eintrag fehlen. Ist „Morgen“ auch an, beginnt die Liste übermorgen.'),
     ('b', 'Das Widget zeigt höchstens 20 Zeilen und blättert nicht. Ziehen Sie es auf dem Startbildschirm größer, etwa auf 4 × 4 Felder. '
           'Kurz nach Mitternacht stellt es sich von selbst auf den neuen Tag um, auch ohne dass die App geöffnet wurde.'),
+    ('h2', f'{KAPITEL}.25 Bild je Pferd (ab 2.40.0)'),
+    ('p', 'Unter <b>Reiten → Pferde</b> hat jedes Pferd ein eigenes Bild. Es steht klein in der Pferdeliste und größer oben in den Stammdaten; ein Tipp darauf zeigt es ganz.'),
+    ('b', '<b>Bild wählen</b> nimmt ein Bild aus der Galerie (am PC über die Dateiauswahl), <b>Foto aufnehmen</b> öffnet am Handy die Kamera. '
+          '<b>Bild ändern</b> ersetzt es, <b>Bild entfernen</b> nimmt es weg. Bei einem gespeicherten Pferd gilt das neue Bild sofort, bei einem neuen Pferd mit „Speichern“.'),
+    ('b', 'Die App verkleinert jedes Bild auf höchstens 512 Pixel (meist 30 bis 60 KB) und speichert es neu. Dabei fallen Ort (GPS), Aufnahmezeit und Kameradaten weg.'),
+    ('b', 'Das Bild liegt in der verschlüsselten Datenbank, nicht als Datei im Ordner. Es ist in jeder Sicherung enthalten und wird beim Abgleich mit dem anderen Gerät übertragen, '
+          'aber nur, wenn es neu ist oder geändert wurde. Der Excel-Export enthält keine Bilder.'),
+    ('b', 'Für den Abgleich müssen Handy und PC beide auf 2.40.0 sein. Für die Fotoauswahl braucht die App keine Berechtigung, sie sieht nur das gewählte Bild.'),
 ]
 
 

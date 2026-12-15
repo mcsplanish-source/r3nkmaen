@@ -31,6 +31,7 @@ const helpTopics = <HelpTopic>[
   HelpTopic('Reiten', 'Tagebuch, Pferde, Kalender, Turniere, Wissen und Auswertung.', [
     'Tagebuch: Jeden Ritt oder jede Einheit mit „+“ eintragen (Datum, Pferd, Dauer, Art, Notiz). Die Liste lässt sich filtern.',
     'Pferde: Der „Name“ dient für die Zuordnung zu Reiteinheiten, Buchungen und Übersichten; zusätzlich gibt es ein Feld für den vollständigen Zuchtnamen. Je Pferd gibt es Stammdaten, Gesundheit (Impfungen, Hufschmied, Termine), Gewicht und eine Einheitenübersicht.',
+    'Bild je Pferd (ab 2.40.0): Oben in den Stammdaten wählt „Bild wählen“ ein Bild aus der Galerie (am PC über die Dateiauswahl), „Foto aufnehmen“ öffnet am Handy die Kamera. „Bild ändern“ ersetzt es, „Bild entfernen“ nimmt es weg; ein Tipp auf das Bild zeigt es groß. Bei einem gespeicherten Pferd gilt das Bild sofort, bei einem neuen Pferd mit „Speichern“. Die App verkleinert jedes Bild auf höchstens 512 Pixel und speichert es ohne Ort (GPS), Aufnahmezeit und Kameradaten in der verschlüsselten Datenbank. Es ist in den Sicherungen enthalten und wird beim Abgleich übertragen, wenn es neu oder geändert ist. Der Excel-Export enthält keine Bilder.',
     'Kalender: Zeigt alle Reittage des Monats mit Hufeisen. Ein Tipp auf einen Tag öffnet die Einträge.',
     'Turniere: Geplante und absolvierte Turniere mit Ergebnis.',
     'Wissen: Eigene Notizen und Merkblätter, durchsuchbar.',
