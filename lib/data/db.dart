@@ -82,7 +82,16 @@ class Horses extends Table with SyncColumns {
   TextColumn get insurance => text().nullable()();
   TextColumn get emergency => text().nullable()();
   TextColumn get goals => text().nullable()();
-  TextColumn get photo => text().nullable()(); // Dateiname im Fotoordner
+  TextColumn get photo => text().nullable()(); // ungenutzt; das Bild steht in [HorsePhotos]
+}
+
+/// Ein Bild je Pferd (ab 2.40, Schema 15). Kennung „foto-“ plus Pferdekennung, damit zwei
+/// Geräte beim Abgleich dieselbe Zeile treffen. Das Bild ist ein verkleinertes JPEG
+/// ohne Metadaten, als Base64-Text gespeichert (liegt so in der verschlüsselten
+/// Datenbank und geht unverändert durch Abgleich-Datei und Konfliktliste).
+class HorsePhotos extends Table with SyncColumns {
+  TextColumn get horseId => text()();
+  TextColumn get image => text()();
 }
 
 /// Gesundheitstermine mit Intervall (Impfung, Wurmkur, Hufschmied ...).
@@ -390,6 +399,7 @@ class ChangeLog extends Table {
     Tasks,
     LocalMeta,
     Horses,
+    HorsePhotos,
     HorseHealth,
     HorseWeights,
     Rides,
@@ -439,7 +449,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 14;
+  static const currentSchema = 15;
 
   @override
   int get schemaVersion => currentSchema;
@@ -590,6 +600,10 @@ class AppDatabase extends _$AppDatabase {
           }
         }
       }
+      if (from < 15) {
+        // Etappe 2.40: ein Bild je Pferd. Nur eine neue Tabelle.
+        await m.createTable(horsePhotos);
+      }
       if (from < 6) {
         await m.createTable(workDays);
         await customStatement(
@@ -605,7 +619,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// Tabellen, die NICHT ins Änderungsprotokoll kommen.
-  static const _notLogged = {'app_settings'};
+  static const _notLogged = {'app_settings', 'horse_photos'}; // Bilder: zu groß fürs Protokoll
 
   /// Legt je Datentabelle zwei Trigger an, die Anlegen und Ändern protokollieren.
   /// Gelöscht wird nur markiert (deleted = 1), das ist eine Änderung.

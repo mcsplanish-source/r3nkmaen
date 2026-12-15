@@ -33,6 +33,7 @@ const _labels = <String, String>{
   'minutes': 'Minuten',
   'distance': 'Strecke',
   'weight': 'Gewicht',
+  'image': 'Bild',
 };
 
 /// Lesbarer Name einer Spalte; unbekannte werden aus dem Spaltennamen gebildet.
@@ -55,6 +56,7 @@ String _money(num v) {
 /// Wert für die Anzeige: Beträge als Euro, Ja/Nein, leer als „–“.
 String conflictValue(String key, Object? v) {
   if (v == null || (v is String && v.isEmpty)) return '–';
+  if (key == 'image' && v is String) return 'Bild (${(v.length * 3 / 4 / 1024).round()} KB)';
   if (v is bool) return v ? 'ja' : 'nein';
   if (key == 'amount' && v is num) return _money(v);
   if (v is double) return v.toString().replaceAll('.', ',');

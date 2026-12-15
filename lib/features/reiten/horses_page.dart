@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../logic/dates.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
@@ -6,9 +8,9 @@ import '../../data/db.dart';
 import '../../data/reiten_repo.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
-import '../../ui/horseshoe.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
+import 'pferdebild.dart';
 import 'rides_page.dart';
 
 /// Nächster Termin und Ampelstufe eines Gesundheitseintrags.
@@ -37,10 +39,12 @@ class HorsesPage extends StatefulWidget {
 class _HorsesPageState extends State<HorsesPage> {
   String search = '';
   bool withFormer = false;
+  Stream<Map<String, Uint8List>>? _bilder;
 
   @override
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
+    final bilderStream = _bilder ??= repo.watchHorsePhotos();
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
@@ -83,16 +87,18 @@ class _HorsesPageState extends State<HorsesPage> {
                 child: list.isEmpty
                     ? const EmptyNote('Noch keine Pferde. Mit „+ Pferd“ anlegen oder die Excel-Datei '
                         'unter „Übernahme“ einlesen.')
-                    : ListView.builder(
+                    : StreamBuilder<Map<String, Uint8List>>(
+                        stream: bilderStream,
+                        builder: (context, bsnap) {
+                      final bilder = bsnap.data ?? const <String, Uint8List>{};
+                      return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
                         itemCount: list.length,
                         itemBuilder: (c, i) {
                           final h = list[i];
                           return Card(
                             child: ListTile(
-                              leading: CircleAvatar(
-                                  backgroundColor: AppColors.petrol,
-                                  child: HorseshoeIcon(color: Colors.white, size: 20)),
+                              leading: PferdAvatar(key: ValueKey('pferdebild-${h.id}'), bild: bilder[h.id], radius: 24),
                               title: Text(h.name),
                               subtitle: Text([
                                 if ((h.status ?? '').isNotEmpty) h.status!,
@@ -103,6 +109,8 @@ class _HorsesPageState extends State<HorsesPage> {
                               onTap: () => openHorse(context, h),
                             ),
                           );
+                        },
+                      );
                         },
                       ),
               ),
@@ -190,6 +198,8 @@ class _HorseForm extends StatefulWidget {
 class _HorseFormState extends State<_HorseForm> {
   late final Map<String, TextEditingController> c;
   String? status, sex, level, since;
+  Uint8List? _neuBild; // neues Pferd: Bild wird mit „Speichern“ übernommen
+  Stream<Map<String, Uint8List>>? _bilder;
   static const textFields = {
     'name': 'Name (für Zuordnung und Übersichten)',
     'breedingName': 'Vollständiger Zuchtname',
@@ -268,6 +278,8 @@ class _HorseFormState extends State<_HorseForm> {
       goals: Value(t('goals')),
     );
     final id = await repo.saveHorse(id: widget.horse?.id, data: data);
+    final neu = _neuBild;
+    if (widget.horse == null && neu != null) await repo.setHorsePhoto(id, neu);
     if (!mounted) return;
     widget.onSaved(id);
     toast(context, 'Gespeichert.');
@@ -293,8 +305,10 @@ class _HorseFormState extends State<_HorseForm> {
               lines: longFields.contains(k) ? 3 : 1, number: k == 'birthYear'),
         );
     return ListView(
+      key: const ValueKey('pferd-stammdaten'),
       padding: const EdgeInsets.all(14),
       children: [
+        _bildFeld(),
         f('name'),
         f('breedingName'),
         Padding(
@@ -338,10 +352,35 @@ class _HorseFormState extends State<_HorseForm> {
                   child: Text('Pferd löschen', style: TextStyle(color: AppColors.redText))),
           ],
         ),
-        const SizedBox(height: 8),
-        Text('Das Foto reichen Sie später nach; der Platz dafür ist vorgesehen.',
-            style: TextStyle(color: AppColors.textDim, fontSize: 12)),
       ],
+    );
+  }
+
+  /// Bild des Pferdes. Bei einem gespeicherten Pferd gilt ein neues Bild sofort,
+  /// bei einem neuen Pferd erst mit „Speichern“.
+  Widget _bildFeld() {
+    final h = widget.horse;
+    if (h == null) {
+      return PferdebildFeld(
+        bild: _neuBild,
+        onNeu: (b) => setState(() => _neuBild = b),
+        onEntfernen: () => setState(() => _neuBild = null),
+      );
+    }
+    final repo = Services.of(context).repo;
+    return StreamBuilder<Map<String, Uint8List>>(
+      stream: _bilder ??= repo.watchHorsePhotos(),
+      builder: (_, snap) => PferdebildFeld(
+        bild: snap.data?[h.id],
+        onNeu: (b) async {
+          await repo.setHorsePhoto(h.id, b);
+          if (mounted) toast(context, 'Bild gespeichert.');
+        },
+        onEntfernen: () async {
+          if (!await confirm(context, 'Bild von „${h.name}“ entfernen?', ok: 'Entfernen')) return;
+          await repo.removeHorsePhoto(h.id);
+        },
+      ),
     );
   }
 }
