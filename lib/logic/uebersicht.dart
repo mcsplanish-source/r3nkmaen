@@ -8,6 +8,8 @@ import 'finance.dart';
 /// Schlüssel der Einstellungen für das Übersichts-Widget (gelten nur auf diesem Gerät).
 const kUebersicht = 'uebersicht_widget';
 const kUebersichtHeute = 'uebersicht_heute';
+const kUebersichtMorgen = 'uebersicht_morgen';
+const kUebersichtWoche = 'uebersicht_woche';
 const kUebersichtFinanzen = 'uebersicht_finanzen';
 const kUebersichtHinweise = 'uebersicht_hinweise';
 const kUebersichtSchnell = 'uebersicht_schnell';
@@ -24,20 +26,50 @@ const widgetSchriften = {'klein': 'Klein', 'normal': 'Normal', 'gross': 'Groß',
 const widgetFarben = {'petrol': 'Petrol (wie die App)', 'dunkel': 'Dunkel', 'hell': 'Hell', 'durchsichtig': 'Durchsichtig'};
 
 /// Teile der Übersicht, die sich verschieben lassen (die Schnellknöpfe bleiben immer unten).
-const uebersichtTeilNamen = {'heute': 'Heute', 'finanzen': 'Finanzen', 'hinweise': 'Hinweise'};
-const uebersichtStandardReihenfolge = ['heute', 'finanzen', 'hinweise'];
+const uebersichtTeilNamen = {
+  'heute': 'Heute',
+  'morgen': 'Morgen',
+  'woche': 'Nächste 7 Tage',
+  'finanzen': 'Finanzen',
+  'hinweise': 'Hinweise',
+};
+const uebersichtStandardReihenfolge = ['heute', 'morgen', 'woche', 'finanzen', 'hinweise'];
 
-/// Liest die gespeicherte Reihenfolge („hinweise,heute,finanzen“). Unbekanntes fällt weg, Fehlendes kommt hinten dazu.
+/// Teile, deren Zeilen das Handy selbst nach dem Datum auswählt (bleiben so auch nach Mitternacht richtig).
+const uebersichtTagesTeile = {'heute', 'morgen', 'woche'};
+
+/// Liest die gespeicherte Reihenfolge („hinweise,heute,finanzen“). Unbekanntes fällt weg.
+/// Fehlendes (z. B. später dazugekommene Teile) kommt hinter seinen Vorgänger aus der Vorgabe, sonst ans Ende.
 List<String> uebersichtReihenfolge(String? wert) {
   final out = <String>[];
   for (final t in (wert ?? '').split(',')) {
     final k = t.trim();
     if (uebersichtTeilNamen.containsKey(k) && !out.contains(k)) out.add(k);
   }
-  for (final k in uebersichtStandardReihenfolge) {
-    if (!out.contains(k)) out.add(k);
+  for (var i = 0; i < uebersichtStandardReihenfolge.length; i++) {
+    final k = uebersichtStandardReihenfolge[i];
+    if (out.contains(k)) continue;
+    final vor = i == 0 ? -1 : out.indexOf(uebersichtStandardReihenfolge[i - 1]);
+    if (vor < 0) {
+      out.add(k);
+    } else {
+      out.insert(vor + 1, k);
+    }
   }
   return out;
+}
+
+const _wtKurz = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+/// Eine Zeile je Tag für „Nächste 7 Tage“: „Mi 17.12.: Dienst: F · 18:00 Zahnarzt · Aufgabe: Steuer“.
+/// Ein Tag, der nur „Frei“ ist, ergibt keine Zeile (`null`); „Frei“ neben Terminen fällt weg.
+String? wochenZeile(String iso, List<String> zeilen) {
+  final d = parseIso(iso);
+  if (d == null) return null;
+  final teile = [for (final z in zeilen) if (z != 'Frei') z];
+  if (teile.isEmpty) return null;
+  final tag = '${_wtKurz[d.weekday - 1]} ${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.';
+  return '$tag: ${teile.join(' · ')}';
 }
 
 /// Darstellung der Widgets, wie sie ans Handy geht. Unbekannte Werte gelten als Vorgabe.
@@ -48,12 +80,21 @@ Map<String, String> widgetFormat({String? schrift, String? farbe}) => {
 
 /// Welche Teile das Übersichts-Widget zeigt.
 class UebersichtTeile {
-  const UebersichtTeile({this.heute = true, this.finanzen = false, this.hinweise = true, this.schnell = true});
-  final bool heute, finanzen, hinweise, schnell;
+  const UebersichtTeile({
+    this.heute = true,
+    this.morgen = false,
+    this.woche = false,
+    this.finanzen = false,
+    this.hinweise = true,
+    this.schnell = true,
+  });
+  final bool heute, morgen, woche, finanzen, hinweise, schnell;
 
-  /// Ohne gespeicherten Wert gilt die Vorgabe: Finanzen aus, alles andere an.
+  /// Ohne gespeicherten Wert gilt die Vorgabe: Morgen, Nächste 7 Tage und Finanzen aus, alles andere an.
   static UebersichtTeile aus(String? Function(String key) wert) => UebersichtTeile(
         heute: wert(kUebersichtHeute) != '0',
+        morgen: wert(kUebersichtMorgen) == '1',
+        woche: wert(kUebersichtWoche) == '1',
         finanzen: wert(kUebersichtFinanzen) == '1',
         hinweise: wert(kUebersichtHinweise) != '0',
         schnell: wert(kUebersichtSchnell) != '0',
@@ -103,23 +144,48 @@ List<String> widgetHinweise(Iterable<Task> tasks, Iterable<Vehicle> fahrzeuge, D
 
 /// Was an das Widget geht: die eingeschalteten Teile in der gewählten Reihenfolge
 /// (als Liste, damit die Reihenfolge auf dem Weg zum Handy erhalten bleibt) und ob Schnellknöpfe erscheinen.
+///
+/// [tage] sind die Zeilen je Tag (ISO-Datum, ab heute). Für Heute, Morgen und Nächste 7 Tage gehen sie
+/// je Tag mit (`tage` in der Nutzlast, mit Kurzzeile für die Woche); das Handy wählt nach seinem Datum aus,
+/// damit das Widget auch nach Mitternacht ohne Öffnen der App stimmt. `zeilen` ist der Stand beim Abgleich.
 Map<String, Object?> uebersichtPayload({
   required UebersichtTeile teile,
   required List<String> heute,
   required List<String> finanzen,
   required List<String> hinweise,
   List<String> reihenfolge = uebersichtStandardReihenfolge,
+  Map<String, List<String>> tage = const {},
 }) {
+  final tagListe = tage.keys.toList()..sort();
+  List<String> tagZeilen(int i) => i < tagListe.length ? tage[tagListe[i]]! : const [];
+  // Die nächsten 7 Tage ab morgen; steht „Morgen“ schon eigens im Widget, beginnt die Liste übermorgen.
+  final ab = teile.morgen ? 2 : 1;
+  final woche = [for (var i = ab; i <= 7 && i < tagListe.length; i++) wochenZeile(tagListe[i], tage[tagListe[i]]!)]
+      .whereType<String>()
+      .toList();
   final inhalt = {
     'heute': teile.heute ? heute : null,
+    'morgen': teile.morgen ? tagZeilen(1) : null,
+    'woche': teile.woche ? woche : null,
     'finanzen': teile.finanzen && finanzen.isNotEmpty ? finanzen : null,
     'hinweise': teile.hinweise && hinweise.isNotEmpty ? hinweise : null,
   };
+  final brauchtTage = teile.heute || teile.morgen || teile.woche;
   return {
     'teile': [
       for (final k in uebersichtReihenfolge(reihenfolge.join(',')))
-        if (inhalt[k] != null) {'titel': uebersichtTeilNamen[k], 'zeilen': inhalt[k]},
+        if (inhalt[k] != null)
+          {
+            'titel': uebersichtTeilNamen[k],
+            'zeilen': inhalt[k],
+            if (uebersichtTagesTeile.contains(k)) 'tag': k,
+          },
     ],
     'schnell': teile.schnell,
+    'wocheAb': ab,
+    if (brauchtTage && tage.isNotEmpty)
+      'tage': {
+        for (final iso in tagListe) iso: {'zeilen': tage[iso], 'kurz': wochenZeile(iso, tage[iso]!)},
+      },
   };
 }

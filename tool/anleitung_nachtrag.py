@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.38.0'
+VERSION = '2.39.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -234,6 +234,20 @@ INHALT = [
     ('b', '<b>Am Tag oder Tage vorher, um …:</b> am Tag selbst oder 1, 2, 3 oder 7 Tage vorher zu einer Uhrzeit Ihrer Wahl. Das gilt für ganztägige Termine und für Aufgaben (bezogen auf die Frist; ohne Frist wirkt es nicht).'),
     ('b', 'Bei einer Terminserie gilt die Wahl für jeden Termin der Serie. Die Ruhezeit gilt weiter: Was hineinfällt, kommt am Ende der Ruhezeit. '
           'Die Wahl wird mit dem Eintrag gespeichert und beim Abgleich auf die anderen Geräte übernommen; ältere Versionen auf anderen Geräten sollten vorher ebenfalls aktualisiert werden.'),
+    ('h2', f'{KAPITEL}.23 Alte Laufliste einlesen (ab 2.39.0)'),
+    ('p', 'Unter <b>Sport → Import → Excel-Datei wählen</b> lässt sich auch die Laufliste der Jahre vor 2026 einlesen (Blatt <b>Laufen</b> mit den Spalten '
+          'Datum, Strecke, Zeit, Bemerkung, Wetter, Ø HF, HF max, Schuhe und Uhr). Vorher sichert die App automatisch.'),
+    ('b', 'Der <b>Lauftyp</b> ergibt sich aus der Bemerkung: Intervall → Intervalllauf, Regeneration → Regenerationslauf, langsam, gemütlich, Zone 1-2 oder Zone 2 → lockerer Dauerlauf, '
+          'schnell, zügig oder Tempoläufe → Tempolauf, Testlauf → Wettkampf Testlauf. Alles andere und Läufe ohne Bemerkung werden Dauerlauf.'),
+    ('b', 'Die Bemerkung bleibt vollständig als Notiz erhalten. Ein Strich oder „def.“ beim Puls bleibt leer.'),
+    ('b', 'Ein Lauf wird an Datum, Strecke und Zeit erkannt. Ein zweites Einlesen legt nichts doppelt an. Das Ergebnis nennt die Zahl der Läufe je Lauftyp.'),
+    ('h2', f'{KAPITEL}.24 Widget: Morgen und nächste 7 Tage (ab 2.39.0)'),
+    ('p', 'Das Widget <b>Übersicht</b> hat zwei weitere Teile. Sie schalten sie unter Einstellungen → Erinnerungen und Widget einzeln ein und verschieben sie mit den Pfeilen.'),
+    ('b', '<b>Morgen:</b> Dienst, Termine und Aufgaben des nächsten Tages.'),
+    ('b', '<b>Nächste 7 Tage:</b> eine Zeile je Tag mit Dienst, Terminen und Aufgaben, zum Beispiel „Mi 17.12.: Dienst: F · 18:00 Zahnarzt“. '
+          'Freie Tage ohne Eintrag fehlen. Ist „Morgen“ auch an, beginnt die Liste übermorgen.'),
+    ('b', 'Das Widget zeigt höchstens 20 Zeilen und blättert nicht. Ziehen Sie es auf dem Startbildschirm größer, etwa auf 4 × 4 Felder. '
+          'Kurz nach Mitternacht stellt es sich von selbst auf den neuen Tag um, auch ohne dass die App geöffnet wurde.'),
 ]
 
 

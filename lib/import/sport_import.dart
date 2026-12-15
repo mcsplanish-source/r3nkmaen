@@ -8,11 +8,37 @@ import 'xlsx_reader.dart';
 class SportReport {
   int runs = 0, sets = 0, others = 0, skipped = 0;
   final problems = <String>[];
+
+  /// Neu übernommene Läufe je Lauftyp (nur aus dem Blatt „Laufen“, der Liste vor 2026).
+  final runKinds = <String, int>{};
+}
+
+/// Lauftyp aus der Bemerkung der alten Laufliste (Blatt „Laufen“). Ohne Treffer: Dauerlauf.
+String laufArtAusBemerkung(String? bemerkung) {
+  final b = (bemerkung ?? '').toLowerCase();
+  if (b.contains('testlauf')) return 'Wettkampf Testlauf';
+  if (b.contains('interval')) return 'Intervalllauf'; // auch „Intervallauf“
+  if (b.contains('regener')) return 'Regenerationslauf'; // auch „Regenertaionslauf“
+  if (b.contains('progressiv')) return 'Dauerlauf';
+  final zoneHoch = RegExp(r'zone\s*[34]|2\s*-\s*3').hasMatch(b);
+  if (RegExp(r'^zone\s*(1\s*-\s*2|2)\b').hasMatch(b) && !zoneHoch) return 'lockerer Dauerlauf';
+  if ((b.contains('langsam') || b.contains('gemütlich')) && !b.contains('mittel')) return 'lockerer Dauerlauf';
+  if (b.contains('schnell') || b.contains('zügig') || b.contains('tempol')) return 'Tempolauf';
+  return 'Dauerlauf';
 }
 
 /// Übernahme aus „Haushalt 2026 NEU.xlsx“: Lauftraining, Krafttraining, Anderer Sport.
 /// Reiten kommt aus dem Reittagebuch. Wiederholtes Einlesen legt nur Fehlendes an.
 class SportImporter {
+  /// Dauer aus einer Zeitzelle. Steht dort versehentlich ein Wert über 24 Stunden
+  /// (Excel zeigt dann z. B. „02.01.1900 00:58“), zählt nur die Uhrzeit.
+  static int? dauer(XSheet sh, int row, int col) {
+    final v = sh.at(row, col);
+    if (v is double) return ((v - v.floorToDouble()) * 86400).round();
+    if (v is DateTime) return v.hour * 3600 + v.minute * 60 + v.second;
+    return null;
+  }
+
   static int? seconds(XSheet sh, int row, int col) {
     final v = sh.at(row, col);
     if (v is double) return (v * 86400).round();
@@ -30,9 +56,10 @@ class SportImporter {
     final lauf = book.sheet('Lauftraining');
     final kraft = book.sheet('Krafttraining');
     final other = book.sheet('Anderer Sport');
-    if (lauf == null && kraft == null && other == null) {
-      throw const FormatException('Keines der Blätter „Lauftraining“, „Krafttraining“ oder „Anderer Sport“ gefunden. '
-          'Bitte „Haushalt 2026 NEU.xlsx“ wählen.');
+    final alt = book.sheet('Laufen');
+    if (lauf == null && kraft == null && other == null && alt == null) {
+      throw const FormatException('Keines der Blätter „Lauftraining“, „Krafttraining“, „Anderer Sport“ oder „Laufen“ gefunden. '
+          'Bitte „Haushalt 2026 NEU.xlsx“ oder die Laufliste der Jahre davor wählen.');
     }
     final r = SportReport();
     final db = repo.db;
@@ -124,6 +151,7 @@ class SportImporter {
       await db.batch((b) => b.insertAll(db.sportOther, add));
       r.others = add.length;
     }
+    if (alt != null) await _laufen(repo, alt, r);
     final reiten = book.sheet('Reiten');
     if (reiten != null) {
       var n = 0;
@@ -135,5 +163,73 @@ class SportImporter {
       }
     }
     return r;
+  }
+
+  /// Kennung eines Laufs aus der alten Liste: aus Datum, Strecke und Zeit, nicht aus der Zeilennummer.
+  /// So bleibt sie gleich, wenn in der Liste Zeilen gestrichen oder eingefügt werden, und stößt nicht
+  /// mit den Läufen aus „Haushalt 2026 NEU“ zusammen (die heißen „xl-run-Zeile“).
+  static String laufKennung(String date, double? km, int? sec) =>
+      'lauf-$date-${km == null ? 'x' : (km * 100).round()}-${sec ?? 'x'}';
+
+  /// Blatt „Laufen“ (Laufliste vor 2026): Kopfzeile mit „Datum“ suchen, Spalten nach ihrer Überschrift zuordnen.
+  static Future<void> _laufen(Repo repo, XSheet sh, SportReport r) async {
+    int? kopf;
+    final spalte = <String, int>{};
+    for (var row = 1; row <= sh.maxRow && row <= 30 && kopf == null; row++) {
+      for (var c = 1; c <= sh.maxCol && c <= 30; c++) {
+        if ((sh.text(row, c) ?? '').toLowerCase() == 'datum') {
+          kopf = row;
+          break;
+        }
+      }
+    }
+    if (kopf == null) {
+      r.problems.add('Im Blatt „Laufen“ wurde keine Kopfzeile mit „Datum“ gefunden; es wurde nichts übernommen.');
+      return;
+    }
+    const namen = {
+      'datum': 'datum', 'strecke': 'km', 'zeit': 'zeit', 'bemerkung': 'bemerkung', 'wetter': 'wetter',
+      'ø hf': 'hf', 'hf max': 'hfmax', 'schuhe': 'schuhe', 'uhr': 'uhr',
+    };
+    for (var c = 1; c <= sh.maxCol && c <= 30; c++) {
+      final t = (sh.text(kopf, c) ?? '').toLowerCase();
+      for (final e in namen.entries) {
+        if (t.startsWith(e.key) && !spalte.containsKey(e.value)) spalte[e.value] = c;
+      }
+    }
+    int? col(String k) => spalte[k];
+    String? txt(int row, String k) => col(k) == null ? null : _t(sh, row, col(k)!);
+    int? zahl(int row, String k) => col(k) == null ? null : sh.integer(row, col(k)!);
+
+    final db = repo.db;
+    final stamp = repo.stampFast();
+    final have = {for (final x in await db.customSelect('SELECT id FROM sport_runs').get()) x.read<String>('id')};
+    final add = <SportRunsCompanion>[];
+    for (var row = kopf + 1; row <= sh.maxRow; row++) {
+      final date = sh.date(row, col('datum')!);
+      if (date == null) continue;
+      final km = col('km') == null ? null : sh.number(row, col('km')!);
+      final sec = col('zeit') == null ? null : dauer(sh, row, col('zeit')!);
+      final id = laufKennung(date, km, sec);
+      if (have.contains(id)) {
+        r.skipped++;
+        continue;
+      }
+      have.add(id);
+      final bem = txt(row, 'bemerkung');
+      final art = laufArtAusBemerkung(bem);
+      final uhr = txt(row, 'uhr')?.replaceAll(RegExp(r'\bSuunti\b'), 'Suunto');
+      add.add(SportRunsCompanion.insert(
+        id: id, updatedAt: stamp, updatedBy: repo.deviceId, createdAt: stamp, date: date,
+        origin: Value('Laufliste / ${sh.name} / Zeile $row'),
+        kind: Value(art), km: Value(km), seconds: Value(sec),
+        pulseAvg: Value(zahl(row, 'hf')), pulseMax: Value(zahl(row, 'hfmax')),
+        note: Value(bem), weather: Value(txt(row, 'wetter')),
+        shoes: Value(txt(row, 'schuhe')), watch: Value(uhr),
+      ));
+      r.runKinds[art] = (r.runKinds[art] ?? 0) + 1;
+    }
+    await db.batch((b) => b.insertAll(db.sportRuns, add));
+    r.runs += add.length;
   }
 }
