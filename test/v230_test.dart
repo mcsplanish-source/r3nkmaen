@@ -27,10 +27,10 @@ List<String> _titel(Map<String, Object?> p) => [for (final t in p['teile'] as Li
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  test('Reihenfolge: Vorgabe, gespeichert, Unbekanntes fällt weg, Fehlendes hinten', () {
-    expect(uebersichtReihenfolge(null), ['heute', 'finanzen', 'hinweise']);
-    expect(uebersichtReihenfolge('hinweise,heute,finanzen'), ['hinweise', 'heute', 'finanzen']);
-    expect(uebersichtReihenfolge('quatsch,hinweise,hinweise'), ['hinweise', 'heute', 'finanzen']);
+  test('Reihenfolge: Vorgabe, gespeichert, Unbekanntes fällt weg, Fehlendes hinter seinen Vorgänger', () {
+    expect(uebersichtReihenfolge(null), ['heute', 'morgen', 'woche', 'finanzen', 'hinweise']);
+    expect(uebersichtReihenfolge('hinweise,heute,finanzen'), ['hinweise', 'heute', 'morgen', 'woche', 'finanzen']);
+    expect(uebersichtReihenfolge('quatsch,hinweise,hinweise'), ['hinweise', 'heute', 'morgen', 'woche', 'finanzen']);
   });
 
   test('Format: unbekannte Werte gelten als Vorgabe', () {

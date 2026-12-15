@@ -29,7 +29,17 @@ class _PhoneCardState extends State<PhoneCard> {
   int ruheVon = ruhezeitVonStandard;
   int ruheBis = ruhezeitBisStandard;
   bool uebersichtAn = false;
-  final teileAn = <String, bool>{kUebersichtHeute: true, kUebersichtFinanzen: false, kUebersichtHinweise: true, kUebersichtSchnell: true};
+  final teileAn = <String, bool>{
+    kUebersichtHeute: true,
+    kUebersichtMorgen: false,
+    kUebersichtWoche: false,
+    kUebersichtFinanzen: false,
+    kUebersichtHinweise: true,
+    kUebersichtSchnell: true,
+  };
+
+  /// Teile, die erst auf Wunsch erscheinen (gespeichert „1“ = an); alle anderen sind ohne Wert an.
+  static const _ausVorgabe = {kUebersichtMorgen, kUebersichtWoche, kUebersichtFinanzen};
   List<String> reihenfolge = [...uebersichtStandardReihenfolge];
   String schrift = 'normal';
   String farbe = 'petrol';
@@ -74,7 +84,7 @@ class _PhoneCardState extends State<PhoneCard> {
         final keys = teileAn.keys.toList();
         for (var i = 0; i < keys.length; i++) {
           final v = r[9 + i] as String?;
-          teileAn[keys[i]] = keys[i] == kUebersichtFinanzen ? v == '1' : v != '0';
+          teileAn[keys[i]] = _ausVorgabe.contains(keys[i]) ? v == '1' : v != '0';
         }
         final n = 9 + keys.length;
         reihenfolge = uebersichtReihenfolge(r[n] as String?);
@@ -198,9 +208,17 @@ class _PhoneCardState extends State<PhoneCard> {
     await sync.run();
   }
 
-  static const _teilKey = {'heute': kUebersichtHeute, 'finanzen': kUebersichtFinanzen, 'hinweise': kUebersichtHinweise};
+  static const _teilKey = {
+    'heute': kUebersichtHeute,
+    'morgen': kUebersichtMorgen,
+    'woche': kUebersichtWoche,
+    'finanzen': kUebersichtFinanzen,
+    'hinweise': kUebersichtHinweise,
+  };
   static const _teilText = {
     'heute': 'Heute (Dienst und Termine)',
+    'morgen': 'Morgen (Dienst, Termine, Aufgaben)',
+    'woche': 'Nächste 7 Tage (eine Zeile je Tag mit Dienst, Terminen, Aufgaben)',
     'finanzen': 'Finanzen des Monats (Beträge sichtbar auf dem Startbildschirm)',
     'hinweise': 'Hinweise (Aufgaben, TÜV/HU)',
   };
@@ -287,7 +305,8 @@ class _PhoneCardState extends State<PhoneCard> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Widget „Übersicht“'),
-          subtitle: const Text('Zweites Widget mit Heute, Finanzen, Hinweisen und Schnellknöpfen. Hinzufügen: Startbildschirm → Widgets → R3nkMän – Übersicht.'),
+          subtitle: const Text('Zweites Widget mit Heute, Morgen, den nächsten 7 Tagen, Finanzen, Hinweisen und Schnellknöpfen. '
+              'Jeder Teil lässt sich einzeln abschalten. Hinzufügen: Startbildschirm → Widgets → R3nkMän – Übersicht.'),
           value: uebersichtAn,
           onChanged: _setUebersicht,
         ),
@@ -325,6 +344,12 @@ class _PhoneCardState extends State<PhoneCard> {
             value: teileAn[kUebersichtSchnell] ?? false,
             onChanged: (v) => _setTeil(kUebersichtSchnell, v ?? false),
           ),
+          if ((teileAn[kUebersichtMorgen] ?? false) || (teileAn[kUebersichtWoche] ?? false))
+            const Padding(
+              padding: EdgeInsets.only(left: 12, top: 2),
+              child: Text('Das Widget zeigt höchstens 20 Zeilen und blättert nicht. Mit Morgen und den nächsten 7 Tagen '
+                  'am besten groß ziehen (etwa 4 × 4 Felder). Ist „Morgen“ an, beginnen die 7 Tage übermorgen.'),
+            ),
         ],
         if ((widgetAn ?? false) || uebersichtAn) ...[
           const Divider(),

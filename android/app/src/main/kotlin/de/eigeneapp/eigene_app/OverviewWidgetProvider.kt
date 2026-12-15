@@ -1,5 +1,6 @@
 package de.eigeneapp.eigene_app
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -16,26 +17,97 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 import java.util.Locale
+import org.json.JSONObject
 
 /**
- * Zweites Startbildschirm-Widget „Übersicht“: Heute, Finanzen, Hinweise und drei Schnellknöpfe.
- * Welche Teile erscheinen, entscheidet die App (Einstellungen); hier wird nur angezeigt.
+ * Zweites Startbildschirm-Widget „Übersicht“: Heute, Morgen, nächste 7 Tage, Finanzen, Hinweise und drei Schnellknöpfe.
+ * Welche Teile erscheinen, entscheidet die App (Einstellungen). Die Tagesteile wählt das Widget nach dem
+ * aktuellen Datum aus den mitgegebenen Tagen aus und aktualisiert sich kurz nach Mitternacht.
  */
 class OverviewWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         for (id in ids) manager.updateAppWidget(id, build(context))
+        scheduleMidnight(context)
+    }
+
+    override fun onEnabled(context: Context) = scheduleMidnight(context)
+
+    override fun onDisabled(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(alarmIntent(context))
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
+            ACTION_MIDNIGHT, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 refreshAll(context)
+                scheduleMidnight(context)
+            }
         }
     }
 
     companion object {
+        private const val ACTION_MIDNIGHT = "de.eigeneapp.eigene_app.OVERVIEW_MIDNIGHT"
+
+        private fun alarmIntent(context: Context): PendingIntent {
+            val i = Intent(context, OverviewWidgetProvider::class.java).apply { action = ACTION_MIDNIGHT }
+            return PendingIntent.getBroadcast(
+                context, 2, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** Nächste Aktualisierung kurz nach Mitternacht (ungenau erlaubt, braucht keine Sonderrechte). */
+        private fun scheduleMidnight(context: Context) {
+            val next = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 5)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.set(AlarmManager.RTC, next.timeInMillis, alarmIntent(context))
+        }
+
+        /** ISO-Datum von heute plus [plus] Tage. */
+        private fun iso(plus: Int): String {
+            val d = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, plus) }
+            return String.format(
+                Locale.ROOT, "%04d-%02d-%02d",
+                d.get(Calendar.YEAR), d.get(Calendar.MONTH) + 1, d.get(Calendar.DAY_OF_MONTH)
+            )
+        }
+
+        private fun liste(arr: org.json.JSONArray?): List<String> =
+            if (arr == null) emptyList() else (0 until arr.length()).map { arr.optString(it) }
+
+        /**
+         * Zeilen eines Tagesteils (heute, morgen, woche) nach dem aktuellen Datum.
+         * `null`, wenn die App noch keine Tage mitgegeben hat (dann gilt der Stand beim Abgleich).
+         */
+        private fun tagesZeilen(data: JSONObject, tag: String): List<String>? {
+            val tage = data.optJSONObject("tage") ?: return null
+            if (!tage.has(iso(0))) return listOf("Bitte die App öffnen, um zu aktualisieren.")
+            return when (tag) {
+                "heute" -> liste(tage.optJSONObject(iso(0))?.optJSONArray("zeilen"))
+                "morgen" -> liste(tage.optJSONObject(iso(1))?.optJSONArray("zeilen"))
+                "woche" -> {
+                    val ab = data.optInt("wocheAb", 1)
+                    val out = mutableListOf<String>()
+                    for (n in ab..7) {
+                        val t = tage.optJSONObject(iso(n)) ?: continue
+                        if (t.isNull("kurz")) continue
+                        val k = t.optString("kurz")
+                        if (k.isNotEmpty()) out.add(k)
+                    }
+                    if (out.isEmpty()) listOf("Nichts eingetragen") else out
+                }
+                else -> null
+            }
+        }
+
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, OverviewWidgetProvider::class.java))
@@ -68,7 +140,7 @@ class OverviewWidgetProvider : AppWidgetProvider() {
             }
             val style = PhoneStore.style(context)
             val body = SpannableStringBuilder()
-            fun teil(titel: String, arr: org.json.JSONArray) {
+            fun teil(titel: String, zeilen: List<String>) {
                 if (body.isNotEmpty()) {
                     // Abstand zwischen den Teilen: eine halbhohe Leerzeile.
                     body.append("\n")
@@ -81,9 +153,9 @@ class OverviewWidgetProvider : AppWidgetProvider() {
                 // Überschriften fett und unterstrichen.
                 body.setSpan(StyleSpan(Typeface.BOLD), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 body.setSpan(UnderlineSpan(), start, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                for (n in 0 until arr.length()) {
+                for (z in zeilen) {
                     body.append("\n")
-                    style.appendLine(body, arr.getString(n))
+                    style.appendLine(body, z)
                 }
             }
             if (data == null) {
@@ -93,7 +165,10 @@ class OverviewWidgetProvider : AppWidgetProvider() {
                 if (list != null) {
                     for (n in 0 until list.length()) {
                         val t = list.optJSONObject(n) ?: continue
-                        teil(t.optString("titel"), t.optJSONArray("zeilen") ?: continue)
+                        val tag = t.optString("tag", "")
+                        val zeilen = (if (tag.isNotEmpty()) tagesZeilen(data, tag) else null)
+                            ?: liste(t.optJSONArray("zeilen") ?: continue)
+                        teil(t.optString("titel"), zeilen)
                     }
                 } else {
                     // Gespeichert von einer Version vor 2.30: Teile als Objekt.
@@ -102,7 +177,7 @@ class OverviewWidgetProvider : AppWidgetProvider() {
                         val keys = parts.keys()
                         while (keys.hasNext()) {
                             val k = keys.next()
-                            teil(k, parts.optJSONArray(k) ?: continue)
+                            teil(k, liste(parts.optJSONArray(k) ?: continue))
                         }
                     }
                 }

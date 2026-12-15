@@ -122,12 +122,14 @@ class PhoneSync {
     }
     Map<String, List<String>>? tage;
     if ((widget || uebersicht) && d.work != null) {
-      tage = widgetTage(now: t, termine: termine, tasks: tasks, vehicles: fahrzeuge, dienstAm: d.work!.day);
+      // 9 Tage: heute, morgen und die 7 Tage danach; so reicht es nach Mitternacht noch für „Nächste 7 Tage“.
+      tage = widgetTage(
+          now: t, termine: termine, tasks: tasks, vehicles: fahrzeuge, dienstAm: d.work!.day, tage: uebersicht ? 9 : 7);
     }
     Map<String, Object?>? uebers;
     if (uebersicht) {
       final einst = <String, String?>{
-        for (final k in [kUebersichtHeute, kUebersichtFinanzen, kUebersichtHinweise, kUebersichtSchnell, kUebersichtReihenfolge])
+        for (final k in [kUebersichtHeute, kUebersichtMorgen, kUebersichtWoche, kUebersichtFinanzen, kUebersichtHinweise, kUebersichtSchnell, kUebersichtReihenfolge])
           k: await repo.localValue(k),
       };
       final tl = UebersichtTeile.aus((k) => einst[k]);
@@ -139,6 +141,7 @@ class PhoneSync {
         finanzen: tl.finanzen ? widgetFinanzen(buchungen, heute) : const [],
         hinweise: tl.hinweise ? widgetHinweise(tasks, fahrzeuge, heute) : const [],
         reihenfolge: uebersichtReihenfolge(einst[kUebersichtReihenfolge]),
+        tage: tage ?? const {},
       );
     }
     final format = widgetFormat(schrift: await repo.localValue(kWidgetSchrift), farbe: await repo.localValue(kWidgetFarbe));

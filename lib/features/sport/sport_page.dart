@@ -62,7 +62,7 @@ class _SportImportPageState extends State<SportImportPage> {
   Future<void> _run() async {
     final s = Services.of(context);
     final picked = await FilePicker.pickFile(
-        dialogTitle: 'Haushalt-Excel (Haushalt 2026 NEU) auswählen', allowedExtensions: const ['xlsx'], type: FileType.custom);
+        dialogTitle: 'Haushalt-Excel oder Laufliste auswählen', allowedExtensions: const ['xlsx'], type: FileType.custom);
     final path = picked?.path;
     if (path == null) return;
     setState(() {
@@ -92,6 +92,9 @@ class _SportImportPageState extends State<SportImportPage> {
           const Text('Liest aus „Haushalt 2026 NEU“ die Blätter Lauftraining, Krafttraining und Anderer Sport ein. '
               'Reiteinheiten kommen aus dem Reittagebuch. Was schon übernommen ist, wird nicht doppelt angelegt und nicht '
               'überschrieben. Vorher wird automatisch gesichert.'),
+          const SizedBox(height: 6),
+          const Text('Auch die Laufliste der Jahre davor (Blatt „Laufen“) lässt sich hier einlesen. Der Lauftyp ergibt sich aus '
+              'der Bemerkung (z. B. Intervall, Regeneration, Zone 2, zügig), sonst gilt Dauerlauf. Die Bemerkung bleibt als Notiz erhalten.'),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: busy ? null : _run,
@@ -109,6 +112,9 @@ class _SportImportPageState extends State<SportImportPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${r.runs} Läufe, ${r.sets} Kraftsätze und ${r.others} Einträge Anderer Sport neu übernommen.'),
             if (r.skipped > 0) Text('${r.skipped} Zeilen waren schon vorhanden und blieben unberührt.'),
+            if (r.runKinds.isNotEmpty)
+              Text('Läufe aus der Laufliste nach Lauftyp: '
+                  '${(r.runKinds.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => '${e.key} ${e.value}').join(', ')}.'),
           ]),
         ),
         if (r.problems.isNotEmpty)
