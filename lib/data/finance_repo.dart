@@ -79,30 +79,16 @@ extension FinanzenRepo on Repo {
     return c!;
   }
 
-  /// Benennt ein Konto um: Buchungen, Auswahlliste, Startsaldo und Schalter ziehen mit.
-  Future<void> renameAccount(String oldName, String newName) async {
+  /// Benennt ein Konto um: Buchungen, Vorlagen, Auswahlliste, Startsaldo und Schalter ziehen mit.
+  /// Buchungen vor dem Abschlusstag nur mit [includeClosed] (sonst StateError).
+  Future<void> renameAccount(String oldName, String newName, {bool includeClosed = false}) async {
     final n = newName.trim();
     if (n.isEmpty || n == oldName) return;
-    if (await accountHasClosedBookings(oldName)) {
-      throw StateError('Abschlusstag: Das Konto hat gesperrte Buchungen und kann nicht umbenannt werden.');
+    if (!includeClosed && await accountHasClosedBookings(oldName)) {
+      throw StateError('Abschlusstag: Das Konto hat gesperrte Buchungen.');
     }
     final c = await ensureAccountChoice(oldName);
-    await updateChoice(c.id, label: n);
-    final set = {for (final r in await (db.select(db.appSettings)..where((t) => t.deleted.equals(false))).get()) r.id: r.value};
-    final sb = set['startsaldo:$oldName'];
-    if (sb != null) {
-      await setSetting('startsaldo:$n', sb);
-      await setSetting('startsaldo:$oldName', '0');
-    }
-    final ab = set[FinRules.kReconciled(oldName)];
-    if (ab != null && ab.isNotEmpty) {
-      await setSetting(FinRules.kReconciled(n), ab);
-      await setSetting(FinRules.kReconciled(oldName), '');
-    }
-    if (set[FinRules.kExcluded(oldName)] == '1') {
-      await setSetting(FinRules.kExcluded(n), '1');
-      await setSetting(FinRules.kExcluded(oldName), '0');
-    }
+    await updateChoice(c.id, label: n, includeClosed: includeClosed);
   }
 
   /// Hat das Konto Buchungen, die der Abschlusstag sperrt?

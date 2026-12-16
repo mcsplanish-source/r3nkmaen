@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../logic/hlc.dart';
 import '../logic/recurrence.dart';
+import 'auswahl_pflege.dart';
 import 'db.dart';
 import 'defaults.dart';
 import 'kalender_repo.dart';
@@ -172,8 +173,9 @@ class Repo {
   }
 
   /// Welche Felder einen Auswahlbegriff als Text speichern. Beim Umbenennen
-  /// wird der Begriff überall mit geändert.
-  static const _cascade = <String, List<(String, String)>>{
+  /// wird der Begriff überall mit geändert (siehe auswahl_pflege.dart, dort auch
+  /// Einträge mit JSON-Feldern, Unterkategorien und Kontoeinstellungen).
+  static const cascade = <String, List<(String, String)>>{
     'art': [('rides', 'kind')],
     'rahmen': [('rides', 'frame')],
     'trainer': [('rides', 'trainer')],
@@ -188,7 +190,6 @@ class Repo {
     'geschlecht': [('horses', 'sex')],
     'ausbildungsstand': [('horses', 'level')],
     'termin': [('horse_health', 'kind')],
-    'ausgabeKategorie': [('bookings', 'category')],
     'prioritaet': [('tasks', 'priority')],
     'aufgabenStatus': [('tasks', 'status')],
     'konto': [('bookings', 'account'), ('bookings', 'to_account')],
@@ -196,49 +197,55 @@ class Repo {
   };
 
   /// Textfeld in allen Zeilen ändern (mit Zeitstempel für den Abgleich).
+  /// [where] grenzt zusätzlich ein (SQL mit ?-Platzhaltern für [args]).
   Future<void> renameValue(
     String table,
     String column,
     String from,
-    String to,
-  ) async {
+    String to, {
+    String? where,
+    List<Object> args = const [],
+  }) async {
     final s = await _stamp();
     final info = db.allTables.firstWhere((t) => t.actualTableName == table);
+    // Unveränderte Regelbuchungen bleiben „unverändert“ (sonst behandelt die App sie
+    // wie von Hand bearbeitet und ersetzt sie bei einer geänderten Vorlage nicht mehr).
+    final keepRec = table == 'bookings'
+        ? ", created_at = CASE WHEN source = 'wiederkehrend' AND created_at = updated_at THEN ? ELSE created_at END"
+        : '';
     await db.customUpdate(
-      'UPDATE $table SET $column = ?, updated_at = ?, updated_by = ? WHERE $column = ? AND deleted = 0',
+      'UPDATE $table SET $column = ?, updated_at = ?, updated_by = ?$keepRec '
+      'WHERE $column = ? AND deleted = 0${where == null ? '' : ' AND ($where)'}',
       variables: [
         Variable(to),
         Variable(s),
         Variable(deviceId),
+        if (keepRec.isNotEmpty) Variable(s),
         Variable(from),
+        for (final a in args) Variable(a),
       ],
       updates: {info},
       updateKind: UpdateKind.update,
     );
   }
 
+  /// Eintrag einer Auswahlliste ändern. Ein neuer Name zieht in alle bisherigen
+  /// Einträge mit (siehe [AuswahlPflege.renameChoice]); liegen davon welche vor dem
+  /// Abschlusstag, nur mit [includeClosed].
   Future<void> updateChoice(
     String id, {
     String? label,
     bool? hidden,
     int? sortOrder,
+    bool includeClosed = false,
   }) async {
-    if (label != null) {
-      final old = await (db.select(
-        db.choices,
-      )..where((t) => t.id.equals(id))).getSingleOrNull();
-      final next = label.trim();
-      if (old != null && old.label != next && next.isNotEmpty) {
-        for (final (table, col)
-            in _cascade[old.listKey] ?? const <(String, String)>[]) {
-          await renameValue(table, col, old.label, next);
-        }
-      }
+    if (label != null && label.trim().isNotEmpty) {
+      await renameChoice(id, label, includeClosed: includeClosed);
     }
+    if (hidden == null && sortOrder == null) return;
     final s = await _stamp();
     await (db.update(db.choices)..where((t) => t.id.equals(id))).write(
       ChoicesCompanion(
-        label: label == null ? const Value.absent() : Value(label.trim()),
         hidden: hidden == null ? const Value.absent() : Value(hidden),
         sortOrder: sortOrder == null ? const Value.absent() : Value(sortOrder),
         updatedAt: Value(s),

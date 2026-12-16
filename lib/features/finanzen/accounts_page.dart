@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/auswahl_pflege.dart';
 import '../../data/db.dart';
 import '../../data/finance_repo.dart';
 import '../../data/repo.dart';
@@ -215,14 +216,17 @@ class _AccountsPageState extends State<AccountsPage> {
                 final newName = nameC.text.trim().isEmpty ? account : nameC.text.trim();
                 var name = account;
                 if (newName != account) {
-                  if (await repo.accountHasClosedBookings(account)) {
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                          content: Text('Das Konto hat Buchungen vor dem Abschlusstag und kann nicht umbenannt werden.')));
-                    }
-                    return;
+                  final locked = await repo.lockedUses('konto', account);
+                  if (locked > 0) {
+                    if (!ctx.mounted) return;
+                    final ok = await confirm(
+                        ctx,
+                        '$locked Buchungen dieses Kontos liegen vor dem Abschlusstag. '
+                        'Sollen sie den neuen Namen trotzdem bekommen? Beträge und Daten bleiben unverändert.',
+                        ok: 'Mitändern');
+                    if (!ok) return;
                   }
-                  await repo.renameAccount(account, newName);
+                  await repo.renameAccount(account, newName, includeClosed: locked > 0);
                   name = newName;
                 }
                 await repo.setStartBalance(name, parseNum(c.text) ?? 0);
