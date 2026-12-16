@@ -205,7 +205,7 @@ void main() {
     await db2.close();
   });
 
-  test('Datenbank der Version 14 wird auf 15 gehoben (Pferdebilder), Pferde bleiben', () async {
+  test('Datenbank der Version 14 wird gehoben (Pferdebilder ab 15), Pferde bleiben', () async {
     final dir = Directory.systemTemp.createTempSync('eigene_app_mig15');
     final file = File('${dir.path}/db.sqlite');
     var db = AppDatabase.file(file);
@@ -221,7 +221,7 @@ void main() {
     expect(await repo.horsePhoto(hid), isNull);
     await repo.setHorsePhoto(hid, pferdebildVerkleinern(testFoto(w: 300, h: 200))!);
     expect(await repo.horsePhoto(hid), isNotNull);
-    expect(await db.customSelect('PRAGMA user_version').getSingle().then((r) => r.read<int>('user_version')), 15);
+    expect(await db.customSelect('PRAGMA user_version').getSingle().then((r) => r.read<int>('user_version')), AppDatabase.currentSchema);
     await db.close();
   });
 }

@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.40.0'
+VERSION = '2.41.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -256,6 +256,18 @@ INHALT = [
     ('b', 'Das Bild liegt in der verschlüsselten Datenbank, nicht als Datei im Ordner. Es ist in jeder Sicherung enthalten und wird beim Abgleich mit dem anderen Gerät übertragen, '
           'aber nur, wenn es neu ist oder geändert wurde. Der Excel-Export enthält keine Bilder.'),
     ('b', 'Für den Abgleich müssen Handy und PC beide auf 2.40.0 sein. Für die Fotoauswahl braucht die App keine Berechtigung, sie sieht nur das gewählte Bild.'),
+    ('h2', f'{KAPITEL}.26 Pferdeliste sortieren, Nummern und Favoriten (ab 2.41.0)'),
+    ('p', 'Unter <b>Reiten → Pferde</b> steht über der Liste die Sortierung. Ein Tipp darauf bietet: <b>Name A–Z</b>, <b>Erster Ritt, älteste zuerst</b>, '
+          '<b>Erster Ritt, neueste zuerst</b>, <b>Zuletzt geritten</b> und <b>Anzahl Ritte</b>. Die Wahl bleibt gespeichert.'),
+    ('b', 'Als erster Ritt gilt das frühere Datum aus „Erstmals geritten“ im Steckbrief und dem ältesten erfassten Ritt. „Zuletzt geritten“ und „Anzahl Ritte“ '
+          'zählen die erfassten Reiteinheiten. Unter dem Namen steht jeweils der Wert, nach dem sortiert wird; Pferde ohne Datum stehen hinten.'),
+    ('b', 'Jedes Pferd trägt links eine laufende Nummer (1, 2, 3 …). Sie zeigt die Stelle in der Liste, wie sie gerade angezeigt wird, und wird nicht gespeichert: '
+          'nach Anlegen, Ändern, Löschen, Umsortieren oder Suchen zählt die Liste sofort lückenlos neu.'),
+    ('b', 'Der <b>Stern</b> rechts in der Liste oder oben im Steckbrief heftet ein Pferd als Favorit an. Favoriten stehen immer oben, untereinander in der gewählten Sortierung. '
+          'Ein zweiter Tipp löst es wieder.'),
+    ('b', 'Ehemalige Pferde erscheinen mit „mit ehemaligen“ und werden dann ganz normal mitsortiert und mitgezählt.'),
+    ('b', 'Der Favorit ist in den Sicherungen enthalten und wird beim Abgleich übertragen. Vor dem Update auf 2.41.0 legt die App wie immer eine Sicherung an. '
+          'Für den Abgleich sollten Handy und PC beide auf 2.41.0 sein.'),
 ]
 
 

@@ -2524,6 +2524,21 @@ class $HorsesTable extends Horses with TableInfo<$HorsesTable, Horse> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _favoriteMeta = const VerificationMeta(
+    'favorite',
+  );
+  @override
+  late final GeneratedColumn<bool> favorite = GeneratedColumn<bool>(
+    'favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2554,6 +2569,7 @@ class $HorsesTable extends Horses with TableInfo<$HorsesTable, Horse> {
     emergency,
     goals,
     photo,
+    favorite,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2745,6 +2761,12 @@ class $HorsesTable extends Horses with TableInfo<$HorsesTable, Horse> {
         photo.isAcceptableOrUnknown(data['photo']!, _photoMeta),
       );
     }
+    if (data.containsKey('favorite')) {
+      context.handle(
+        _favoriteMeta,
+        favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta),
+      );
+    }
     return context;
   }
 
@@ -2866,6 +2888,10 @@ class $HorsesTable extends Horses with TableInfo<$HorsesTable, Horse> {
         DriftSqlType.string,
         data['${effectivePrefix}photo'],
       ),
+      favorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favorite'],
+      )!,
     );
   }
 
@@ -2904,6 +2930,7 @@ class Horse extends DataClass implements Insertable<Horse> {
   final String? emergency;
   final String? goals;
   final String? photo;
+  final bool favorite;
   const Horse({
     required this.id,
     required this.updatedAt,
@@ -2933,6 +2960,7 @@ class Horse extends DataClass implements Insertable<Horse> {
     this.emergency,
     this.goals,
     this.photo,
+    required this.favorite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3009,6 +3037,7 @@ class Horse extends DataClass implements Insertable<Horse> {
     if (!nullToAbsent || photo != null) {
       map['photo'] = Variable<String>(photo);
     }
+    map['favorite'] = Variable<bool>(favorite);
     return map;
   }
 
@@ -3080,6 +3109,7 @@ class Horse extends DataClass implements Insertable<Horse> {
       photo: photo == null && nullToAbsent
           ? const Value.absent()
           : Value(photo),
+      favorite: Value(favorite),
     );
   }
 
@@ -3117,6 +3147,7 @@ class Horse extends DataClass implements Insertable<Horse> {
       emergency: serializer.fromJson<String?>(json['emergency']),
       goals: serializer.fromJson<String?>(json['goals']),
       photo: serializer.fromJson<String?>(json['photo']),
+      favorite: serializer.fromJson<bool>(json['favorite']),
     );
   }
   @override
@@ -3151,6 +3182,7 @@ class Horse extends DataClass implements Insertable<Horse> {
       'emergency': serializer.toJson<String?>(emergency),
       'goals': serializer.toJson<String?>(goals),
       'photo': serializer.toJson<String?>(photo),
+      'favorite': serializer.toJson<bool>(favorite),
     };
   }
 
@@ -3183,6 +3215,7 @@ class Horse extends DataClass implements Insertable<Horse> {
     Value<String?> emergency = const Value.absent(),
     Value<String?> goals = const Value.absent(),
     Value<String?> photo = const Value.absent(),
+    bool? favorite,
   }) => Horse(
     id: id ?? this.id,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3212,6 +3245,7 @@ class Horse extends DataClass implements Insertable<Horse> {
     emergency: emergency.present ? emergency.value : this.emergency,
     goals: goals.present ? goals.value : this.goals,
     photo: photo.present ? photo.value : this.photo,
+    favorite: favorite ?? this.favorite,
   );
   Horse copyWithCompanion(HorsesCompanion data) {
     return Horse(
@@ -3245,6 +3279,7 @@ class Horse extends DataClass implements Insertable<Horse> {
       emergency: data.emergency.present ? data.emergency.value : this.emergency,
       goals: data.goals.present ? data.goals.value : this.goals,
       photo: data.photo.present ? data.photo.value : this.photo,
+      favorite: data.favorite.present ? data.favorite.value : this.favorite,
     );
   }
 
@@ -3278,7 +3313,8 @@ class Horse extends DataClass implements Insertable<Horse> {
           ..write('insurance: $insurance, ')
           ..write('emergency: $emergency, ')
           ..write('goals: $goals, ')
-          ..write('photo: $photo')
+          ..write('photo: $photo, ')
+          ..write('favorite: $favorite')
           ..write(')'))
         .toString();
   }
@@ -3313,6 +3349,7 @@ class Horse extends DataClass implements Insertable<Horse> {
     emergency,
     goals,
     photo,
+    favorite,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -3345,7 +3382,8 @@ class Horse extends DataClass implements Insertable<Horse> {
           other.insurance == this.insurance &&
           other.emergency == this.emergency &&
           other.goals == this.goals &&
-          other.photo == this.photo);
+          other.photo == this.photo &&
+          other.favorite == this.favorite);
 }
 
 class HorsesCompanion extends UpdateCompanion<Horse> {
@@ -3377,6 +3415,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
   final Value<String?> emergency;
   final Value<String?> goals;
   final Value<String?> photo;
+  final Value<bool> favorite;
   final Value<int> rowid;
   const HorsesCompanion({
     this.id = const Value.absent(),
@@ -3407,6 +3446,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
     this.emergency = const Value.absent(),
     this.goals = const Value.absent(),
     this.photo = const Value.absent(),
+    this.favorite = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   HorsesCompanion.insert({
@@ -3438,6 +3478,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
     this.emergency = const Value.absent(),
     this.goals = const Value.absent(),
     this.photo = const Value.absent(),
+    this.favorite = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        updatedAt = Value(updatedAt),
@@ -3473,6 +3514,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
     Expression<String>? emergency,
     Expression<String>? goals,
     Expression<String>? photo,
+    Expression<bool>? favorite,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3504,6 +3546,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
       if (emergency != null) 'emergency': emergency,
       if (goals != null) 'goals': goals,
       if (photo != null) 'photo': photo,
+      if (favorite != null) 'favorite': favorite,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3537,6 +3580,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
     Value<String?>? emergency,
     Value<String?>? goals,
     Value<String?>? photo,
+    Value<bool>? favorite,
     Value<int>? rowid,
   }) {
     return HorsesCompanion(
@@ -3568,6 +3612,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
       emergency: emergency ?? this.emergency,
       goals: goals ?? this.goals,
       photo: photo ?? this.photo,
+      favorite: favorite ?? this.favorite,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3659,6 +3704,9 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
     if (photo.present) {
       map['photo'] = Variable<String>(photo.value);
     }
+    if (favorite.present) {
+      map['favorite'] = Variable<bool>(favorite.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3696,6 +3744,7 @@ class HorsesCompanion extends UpdateCompanion<Horse> {
           ..write('emergency: $emergency, ')
           ..write('goals: $goals, ')
           ..write('photo: $photo, ')
+          ..write('favorite: $favorite, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -22123,6 +22172,7 @@ typedef $$HorsesTableCreateCompanionBuilder = HorsesCompanion Function({
   Value<String?> emergency,
   Value<String?> goals,
   Value<String?> photo,
+  Value<bool> favorite,
   Value<int> rowid,
 });
 typedef $$HorsesTableUpdateCompanionBuilder = HorsesCompanion Function({
@@ -22154,6 +22204,7 @@ typedef $$HorsesTableUpdateCompanionBuilder = HorsesCompanion Function({
   Value<String?> emergency,
   Value<String?> goals,
   Value<String?> photo,
+  Value<bool> favorite,
   Value<int> rowid,
 });
 
@@ -22303,6 +22354,11 @@ class $$HorsesTableFilterComposer
 
   ColumnFilters<String> get photo => $composableBuilder(
     column: $table.photo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -22455,6 +22511,11 @@ class $$HorsesTableOrderingComposer
     column: $table.photo,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HorsesTableAnnotationComposer
@@ -22551,6 +22612,9 @@ class $$HorsesTableAnnotationComposer
 
   GeneratedColumn<String> get photo =>
       $composableBuilder(column: $table.photo, builder: (column) => column);
+
+  GeneratedColumn<bool> get favorite =>
+      $composableBuilder(column: $table.favorite, builder: (column) => column);
 }
 
 class $$HorsesTableTableManager
@@ -22609,6 +22673,7 @@ class $$HorsesTableTableManager
                 Value<String?> emergency = const Value.absent(),
                 Value<String?> goals = const Value.absent(),
                 Value<String?> photo = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HorsesCompanion(
                 id: id,
@@ -22639,6 +22704,7 @@ class $$HorsesTableTableManager
                 emergency: emergency,
                 goals: goals,
                 photo: photo,
+                favorite: favorite,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -22671,6 +22737,7 @@ class $$HorsesTableTableManager
                 Value<String?> emergency = const Value.absent(),
                 Value<String?> goals = const Value.absent(),
                 Value<String?> photo = const Value.absent(),
+                Value<bool> favorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HorsesCompanion.insert(
                 id: id,
@@ -22701,6 +22768,7 @@ class $$HorsesTableTableManager
                 emergency: emergency,
                 goals: goals,
                 photo: photo,
+                favorite: favorite,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
