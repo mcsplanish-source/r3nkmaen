@@ -38,7 +38,8 @@ Future<void> main() async {
   final protection = await Protection.load(location.directory, vault: DeviceVault());
   final mode = await _savedTheme();
   final figuren = await _savedFiguren();
-  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode, figuren: figuren));
+  final rund = await _savedRund();
+  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode, figuren: figuren, rund: rund));
 }
 
 /// Das Farbschema wird auch außerhalb der Datenbank gemerkt, damit der
@@ -60,6 +61,15 @@ Future<bool> _savedFiguren() async {
   }
 }
 
+/// Die Form (Klassisch oder Rund) wird ebenfalls außerhalb der Datenbank gemerkt; Vorgabe: Klassisch.
+Future<bool> _savedRund() async {
+  try {
+    return (await SharedPreferences.getInstance()).getString('form') == 'rund';
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Startet das Programm: bei eingerichtetem Passwort zuerst der Sperrbildschirm,
 /// dann wird die (verschlüsselte) Datenbank geöffnet.
 class Bootstrap extends StatefulWidget {
@@ -70,12 +80,14 @@ class Bootstrap extends StatefulWidget {
     this.portable = false,
     this.themeMode,
     this.figuren = true,
+    this.rund = false,
   });
   final File dbFile;
   final Protection protection;
   final bool portable;
   final String? themeMode;
   final bool figuren;
+  final bool rund;
 
   @override
   State<Bootstrap> createState() => _BootstrapState();
@@ -92,6 +104,7 @@ class _BootstrapState extends State<Bootstrap> {
     super.initState();
     final mode = widget.themeMode ?? 'standard';
     AppStil.figuren = widget.figuren;
+    AppStil.rund = widget.rund;
     final sys = WidgetsBinding.instance.platformDispatcher.platformBrightness;
     AppColors.use(mode == ThemeController.systemId
         ? (sys == Brightness.dark ? Palette.dunkel : Palette.standard)
@@ -132,6 +145,7 @@ class _BootstrapState extends State<Bootstrap> {
       }
       final mode = await repo.localValue('theme') ?? widget.themeMode ?? 'standard';
       final figuren = (await repo.localValue('figuren') ?? (widget.figuren ? '1' : '0')) != '0';
+      final rund = (await repo.localValue('form') ?? (widget.rund ? 'rund' : 'klassisch')) == 'rund';
       if (!mounted) return;
       setState(() => app = EigeneApp(
             repo: repo,
@@ -139,6 +153,7 @@ class _BootstrapState extends State<Bootstrap> {
             portable: widget.portable,
             initialTheme: mode,
             initialFiguren: figuren,
+            initialRund: rund,
             protection: prot,
             dbFile: widget.dbFile,
           ));
@@ -181,6 +196,7 @@ class EigeneApp extends StatefulWidget {
     this.portable = false,
     this.initialTheme = 'standard',
     this.initialFiguren = true,
+    this.initialRund = false,
     this.protection,
     this.dbFile,
   });
@@ -189,6 +205,7 @@ class EigeneApp extends StatefulWidget {
   final BackupService backup;
   final String initialTheme;
   final bool initialFiguren;
+  final bool initialRund;
   final Protection? protection;
   final File? dbFile;
 
@@ -217,6 +234,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
     theme = ThemeController(
       mode: widget.initialTheme,
       figuren: widget.initialFiguren,
+      rund: widget.initialRund,
       systemBrightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
     )..addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
@@ -292,6 +310,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       await Future.wait([
         widget.repo.setLocalValue('theme', theme.mode),
         widget.repo.setLocalValue('figuren', theme.figuren ? '1' : '0'),
+        widget.repo.setLocalValue('form', theme.rund ? 'rund' : 'klassisch'),
       ]);
     } catch (_) {}
     setState(() => version++);
@@ -299,6 +318,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('theme', theme.mode);
       await prefs.setString('figuren', theme.figuren ? '1' : '0');
+      await prefs.setString('form', theme.rund ? 'rund' : 'klassisch');
     } catch (_) {}
   }
 

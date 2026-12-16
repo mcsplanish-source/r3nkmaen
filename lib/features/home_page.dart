@@ -135,7 +135,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (AppStil.figurenSichtbar)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: FigurBanner(Figur.start, hoehe: 110),
+              child: FigurBanner(Figur.start, hoehe: 130),
             ),
           Expanded(child: LayoutBuilder(
           builder: (context, box) {

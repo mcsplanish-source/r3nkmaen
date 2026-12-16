@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'package:material_ui/material_ui.dart';
 
 /// Eine Farbpalette (Farbschema) der App.
@@ -222,6 +223,12 @@ class AppStil {
   AppStil._();
   static bool figuren = true;
 
+  /// Form „Rund“ (große Rundungen, mehr Luft, weiche Titelzeilen) statt „Klassisch“. Gilt für alle Farbschemen.
+  static bool rund = false;
+
+  /// Rundung: erster Wert klassisch, zweiter rund.
+  static double radius(double klassisch, double rundWert) => rund ? rundWert : klassisch;
+
   /// Figuren erscheinen nur im Wolken-Schema und nur, wenn sie nicht abgeschaltet sind.
   static bool get figurenSichtbar => figuren && AppColors.current.wolke;
 }
@@ -288,8 +295,8 @@ ThemeData buildTheme([Palette? palette]) {
   final outlined = OutlinedButton.styleFrom(
     foregroundColor: p.petrol,
     side: BorderSide(color: p.petrol, width: 1.4),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 24))),
+    padding: EdgeInsets.symmetric(horizontal: AppStil.rund ? 20 : 16, vertical: AppStil.rund ? 14 : 12),
   );
   return ThemeData(
     useMaterial3: true,
@@ -298,15 +305,33 @@ ThemeData buildTheme([Palette? palette]) {
     scaffoldBackgroundColor: p.cream,
     canvasColor: p.cream,
     fontFamily: 'Arial',
-    appBarTheme: AppBarTheme(backgroundColor: p.petrolDark, foregroundColor: Colors.white, elevation: 0),
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.petrolDark,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      shape: AppStil.rund
+          ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)))
+          : null,
+    ),
     cardTheme: CardThemeData(
       color: p.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: p.border)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStil.radius(10, 22)),
+        side: BorderSide(color: AppStil.rund ? p.border.withValues(alpha: 0.7) : p.border),
+      ),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: p.card),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.cream),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      shape: AppStil.rund ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)) : null,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.cream,
+      shape: AppStil.rund
+          ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))
+          : null,
+    ),
     dataTableTheme: DataTableThemeData(dividerThickness: 0.6),
     outlinedButtonTheme: OutlinedButtonThemeData(style: outlined),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: p.petrol)),
@@ -314,14 +339,14 @@ ThemeData buildTheme([Palette? palette]) {
       style: FilledButton.styleFrom(
         backgroundColor: p.petrol,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 24))),
+        padding: EdgeInsets.symmetric(horizontal: AppStil.rund ? 22 : 16, vertical: AppStil.rund ? 14 : 12),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.input,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: p.border)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 16)), borderSide: BorderSide(color: p.border)),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: p.petrolDark,
@@ -330,10 +355,13 @@ ThemeData buildTheme([Palette? palette]) {
       selectedLabelTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
       unselectedLabelTextStyle: TextStyle(color: p.railDim),
       indicatorColor: p.petrol,
+      indicatorShape: AppStil.rund ? const StadiumBorder() : null,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.creamDark,
       indicatorColor: p.petrol.withValues(alpha: 0.25),
+      indicatorShape: AppStil.rund ? const StadiumBorder() : null,
+      height: AppStil.rund ? 74 : null,
     ),
     dividerColor: p.border,
   );
@@ -345,16 +373,28 @@ TextStyle get inputTextStyle => TextStyle(color: AppColors.inputText);
 
 /// Wählt das Farbschema: eines der festen Schemen oder „System folgen“.
 class ThemeController extends ChangeNotifier {
-  ThemeController({String? mode, Brightness systemBrightness = Brightness.light, bool figuren = true})
+  ThemeController({String? mode, Brightness systemBrightness = Brightness.light, bool figuren = true, bool rund = false})
       : _mode = mode ?? 'standard',
         _system = systemBrightness,
-        _figuren = figuren {  // ignore: prefer_initializing_formals
+        _figuren = figuren,
+        _rund = rund {
     _apply();
   }
 
   String _mode;
   Brightness _system;
   bool _figuren;
+  bool _rund;
+
+  /// Form „Rund“ statt „Klassisch“.
+  bool get rund => _rund;
+
+  void setRund(bool an) {
+    if (an == _rund) return;
+    _rund = an;
+    _apply();
+    notifyListeners();
+  }
 
   /// Figuren aus den Bildern im Wolken-Schema zeigen.
   bool get figuren => _figuren;
@@ -381,6 +421,7 @@ class ThemeController extends ChangeNotifier {
   void _apply() {
     AppColors.use(palette);
     AppStil.figuren = _figuren;
+    AppStil.rund = _rund;
   }
 
   void setMode(String m) {

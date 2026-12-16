@@ -266,9 +266,9 @@ class _SideMenu extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Material(
                   color: i == selected ? AppColors.petrol : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppStil.radius(8, 20)),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppStil.radius(8, 20)),
                     onTap: () => onSelect(i),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -312,7 +312,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: AppColors.petrolDark,
+      decoration: BoxDecoration(
+        color: AppColors.petrolDark,
+        borderRadius: AppStil.rund ? const BorderRadius.vertical(bottom: Radius.circular(20)) : null,
+      ),
       padding: const EdgeInsets.only(left: 20, right: 8, top: 4, bottom: 4),
       child: Row(children: [
         Expanded(

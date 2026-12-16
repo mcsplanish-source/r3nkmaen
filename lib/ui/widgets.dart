@@ -20,18 +20,27 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rund = AppStil.rund;
+    final farbe = accent ?? AppColors.petrol;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            color: accent ?? AppColors.petrol,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Text(title,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-          Padding(padding: const EdgeInsets.all(14), child: child),
+          if (rund)
+            // Rund: weiche Titelzeile in der Farbe der Karte, ohne harten Balken.
+            Container(
+              color: farbe.withValues(alpha: AppColors.current.dark ? 0.22 : 0.12),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Text(title, style: TextStyle(color: AppColors.current.dark ? AppColors.text : farbe, fontWeight: FontWeight.bold, fontSize: 15)),
+            )
+          else
+            Container(
+              color: farbe,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          Padding(padding: EdgeInsets.all(rund ? 18 : 14), child: child),
         ],
       ),
     );

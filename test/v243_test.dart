@@ -1,6 +1,12 @@
 import 'dart:io';
 
+import 'package:eigene_app/data/backup.dart';
+import 'package:eigene_app/data/db.dart';
+import 'package:eigene_app/data/repo.dart';
+import 'package:eigene_app/features/form_card.dart';
 import 'package:eigene_app/logic/nav_layout.dart';
+import 'package:eigene_app/ui/services.dart';
+import 'package:eigene_app/ui/widgets.dart';
 import 'package:eigene_app/ui/figuren.dart';
 import 'package:eigene_app/ui/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,5 +83,61 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: FigurBild(Figur.baer, key: ValueKey('x')))));
     expect(find.byType(Image), findsNothing);
     c.dispose();
+  });
+
+  test('Form: Klassisch bleibt wie bisher, Rund rundet Karten, Knöpfe und Eingaben', () {
+    final c = ThemeController(mode: 'standard');
+    expect(AppStil.rund, false);
+    var t = buildTheme();
+    expect((t.cardTheme.shape as RoundedRectangleBorder).borderRadius, BorderRadius.circular(10));
+    expect(t.appBarTheme.shape, isNull);
+    c.setRund(true);
+    expect(AppStil.rund, true);
+    t = buildTheme();
+    expect((t.cardTheme.shape as RoundedRectangleBorder).borderRadius, BorderRadius.circular(22));
+    expect(t.appBarTheme.shape, isNotNull);
+    expect(t.filledButtonTheme.style!.shape!.resolve({}), isA<RoundedRectangleBorder>());
+    // Farben bleiben bei jeder Form gleich.
+    expect(t.colorScheme.primary, Palette.standard.petrol);
+    c.setRund(false);
+    expect(AppStil.rund, false);
+    c.dispose();
+  });
+
+  testWidgets('Form-Schalter wechselt Klassisch und Rund und die Karte folgt', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('r3nk_v243');
+    late Repo repo;
+    late AppDatabase db;
+    await tester.runAsync(() async {
+      db = AppDatabase.file(File('${dir.path}/db.sqlite'));
+      repo = await Repo.open(db);
+    });
+    final c = ThemeController(mode: 'w-hell');
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(() => db.close());
+      await tester.pump(const Duration(milliseconds: 50));
+      c.dispose();
+    });
+    await tester.pumpWidget(ListenableBuilder(
+      listenable: c,
+      builder: (_, _) => Services(
+        repo: repo,
+        backup: BackupService(db, File('${dir.path}/db.sqlite')),
+        theme: c,
+        child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: SingleChildScrollView(child: FormCard()))),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SectionCard), findsOneWidget);
+    expect(c.rund, false);
+    await tester.tap(find.text('Rund'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(c.rund, true);
+    expect(AppStil.rund, true);
+    await tester.tap(find.text('Klassisch'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(c.rund, false);
   });
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
 import 'aussehen_card.dart';
+import 'form_card.dart';
 import 'home_layout_card.dart';
 import 'nav_layout_card.dart';
 
@@ -18,6 +19,8 @@ class DesignPage extends StatelessWidget {
     final body = ListView(
       padding: const EdgeInsets.all(12),
       children: const [
+        FormCard(),
+        SizedBox(height: 12),
         AussehenCard(),
         SizedBox(height: 12),
         HomeLayoutCard(),
