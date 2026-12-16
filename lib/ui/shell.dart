@@ -8,6 +8,7 @@ import '../features/sport/sport_page.dart';
 import '../features/haushalt/haushalt_page.dart';
 import '../features/home_page.dart';
 import '../features/reiten/reiten_page.dart';
+import '../features/design_page.dart';
 import '../features/settings_page.dart';
 import '../features/tasks_page.dart';
 import '../features/hilfe_page.dart';
@@ -35,6 +36,9 @@ class Shell extends StatefulWidget {
 
   /// Springt zu einer Rubrik (z. B. aus der Datenprüfung); null, wenn die Shell nicht läuft.
   static void Function(int)? navigate;
+
+  /// Platz des Bereichs „Design“ in der Navigation.
+  static const designIndex = 12;
 
   static String destLabel(int i) => _ShellState.dests[i].label;
   static Widget destIcon(int i) => _ShellState.dests[i].icon;
@@ -65,6 +69,7 @@ class _ShellState extends State<Shell> {
     _Dest('Auswertungen', Icon(Icons.assessment_outlined)), // 9
     _Dest('Hilfe', Icon(Icons.help_outline)), // 10
     _Dest('Notizen', Icon(Icons.sticky_note_2_outlined)), // 11
+    _Dest('Design', Icon(Icons.palette_outlined)), // 12
   ];
 
   // Handy: vier Plätze unten, der Rest im Menü „Mehr“. Reihenfolge und Belegung stellt man in den
@@ -151,6 +156,8 @@ class _ShellState extends State<Shell> {
         return const HilfePage();
       case 11:
         return const NotizenPage();
+      case 12:
+        return const DesignPage();
       default:
         return const HaushaltPage();
     }

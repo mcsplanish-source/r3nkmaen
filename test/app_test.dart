@@ -101,13 +101,13 @@ void main() {
 
   testWidgets('Farbschema wechseln: Dunkel, dann zurück auf Standard', (tester) async {
     await pumpApp(tester, const Size(1366, 768));
-    await tester.tap(find.text('Einstellungen').first);
+    await tester.tap(find.text('Design').first);
     await settle(tester);
     expect(find.text('Aussehen'), findsOneWidget);
     await tester.tap(find.text('Dunkel (dunkelgrau)'));
     await settle(tester);
     expect(AppColors.current.dark, true);
-    // Seite bleibt auf Einstellungen
+    // Seite bleibt auf Design
     expect(find.text('Aussehen'), findsOneWidget);
     await tester.tap(find.text('Standard (hell, creme)'));
     await settle(tester);

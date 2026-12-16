@@ -8,15 +8,15 @@ import 'package:path/path.dart' as p;
 import '../data/db.dart';
 import 'sync_page.dart';
 import '../ui/services.dart';
+import '../ui/shell.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import '../data/closing.dart';
 import '../data/write_guard.dart';
 import 'backup_actions.dart';
+import 'design_page.dart';
 import 'export_card.dart';
-import 'home_layout_card.dart';
 import 'monatsabschluss_page.dart';
-import 'nav_layout_card.dart';
 import 'phone_card.dart';
 import 'lists_page.dart';
 import 'protokoll_page.dart';
@@ -97,11 +97,21 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 12),
           const SchutzCard(),
           const SizedBox(height: 12),
-          const _AussehenCard(),
-          const SizedBox(height: 12),
-          const HomeLayoutCard(),
-          const SizedBox(height: 12),
-          const NavLayoutCard(),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.palette_outlined, color: AppColors.petrol),
+              title: const Text('Design und Anordnung'),
+              subtitle: const Text('Farbschema, Form, Startseite und Navigation stehen jetzt im Bereich „Design“.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                if (Shell.navigate != null) {
+                  Shell.navigate!(Shell.designIndex);
+                } else {
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DesignPage(eigeneSeite: true)));
+                }
+              },
+            ),
+          ),
           const SizedBox(height: 12),
           const PhoneCard(),
           const SizedBox(height: 12),
@@ -170,7 +180,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<String> _deviceInfo(Services s) async {
     final files = await s.backup.list();
-    return 'Version 2.42.0\n'
+    return 'Version 2.43.0\n'
         '${s.portable ? 'Portable Version: Daten liegen im Ordner „daten“ neben dem Programm.\n' : ''}'
         'Gerätekennung: ${s.repo.deviceId.substring(0, 8)}\n'
         'Datenbank: ${s.backup.dbFile.path}\n'
@@ -390,55 +400,6 @@ class _BackupCardState extends State<_BackupCard> {
 
 
 /// Auswahl des Farbschemas (gilt nur für dieses Gerät).
-class _AussehenCard extends StatelessWidget {
-  const _AussehenCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Services.of(context).theme;
-    if (theme == null) return const SizedBox.shrink();
-    return SectionCard(
-      title: 'Aussehen',
-      child: RadioGroup<String>(
-        groupValue: theme.mode,
-        onChanged: (v) {
-          if (v != null) theme.setMode(v);
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final p in Palette.all)
-              RadioListTile<String>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: p.id,
-                title: Text(p.name),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 2),
-              child: Text('Farbschemen aus Kal3nder', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrol)),
-            ),
-            for (final p in Palette.kal3nder)
-              RadioListTile<String>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: p.id,
-                title: Text(p.name),
-              ),
-            const RadioListTile<String>(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              value: ThemeController.systemId,
-              title: Text('System folgen (Dunkel, wenn das Gerät dunkel ist)'),
-            ),
-            Text('Das Schwarz-Schema spart bei OLED-Handys Akku.', style: TextStyle(color: AppColors.textDim)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _WriteProtectCard extends StatelessWidget {
   const _WriteProtectCard();
   @override

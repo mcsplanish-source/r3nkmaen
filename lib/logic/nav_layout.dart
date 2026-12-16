@@ -12,10 +12,10 @@ class NavLayout {
   static const slots = 4;
 
   /// Zahl der Rubriken (siehe Shell).
-  static const count = 12;
+  static const count = 13;
 
-  /// Standard: Start, Finanzen, Arbeit, Sport unten; Einstellungen und Hilfe am Ende.
-  static const standardOrder = [0, 6, 7, 5, 1, 2, 3, 11, 8, 9, 4, 10];
+  /// Standard: Start, Finanzen, Arbeit, Sport unten; Einstellungen, Design und Hilfe am Ende.
+  static const standardOrder = [0, 6, 7, 5, 1, 2, 3, 11, 8, 9, 4, 12, 10];
 
   static const standard = NavLayout(standardOrder);
   static final ValueNotifier<NavLayout> current = ValueNotifier(standard);
@@ -33,6 +33,8 @@ class NavLayout {
       final i = int.tryParse(p.trim());
       if (i != null && i >= 0 && i < count && !order.contains(i)) order.add(i);
     }
+    // „Design“ (12) kam mit 2.43.0 dazu: bei älteren Ordnungen direkt hinter Einstellungen einfügen.
+    if (!order.contains(12) && order.contains(4)) order.insert(order.indexOf(4) + 1, 12);
     for (final i in standardOrder) {
       if (!order.contains(i)) order.add(i);
     }
