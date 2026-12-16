@@ -31,6 +31,17 @@ class AussehenCard extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 2),
+              child: Text('Wolken-Schemen (nach den Bildern)', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrol)),
+            ),
+            for (final p in Palette.wolken)
+              RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: p.id,
+                title: Text(p.name),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 2),
               child: Text('Farbschemen aus Kal3nder', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.petrol)),
             ),
             for (final p in Palette.kal3nder)
@@ -47,6 +58,15 @@ class AussehenCard extends StatelessWidget {
               title: Text('System folgen (Dunkel, wenn das Gerät dunkel ist)'),
             ),
             Text('Das Schwarz-Schema spart bei OLED-Handys Akku.', style: TextStyle(color: AppColors.textDim)),
+            const Divider(),
+            SwitchListTile(
+              key: const ValueKey('figuren'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Figuren aus den Bildern zeigen'),
+              subtitle: const Text('Mädchen, Wolkenmännchen, Bär und Pferd auf der Startseite, in leeren Listen und auf dem Sperrbildschirm. Nur in den Wolken-Schemen.'),
+              value: theme.figuren,
+              onChanged: theme.setFiguren,
+            ),
           ],
         ),
       ),

@@ -37,7 +37,8 @@ Future<void> main() async {
   await BackupService.applyPendingRestore(dbFile);
   final protection = await Protection.load(location.directory, vault: DeviceVault());
   final mode = await _savedTheme();
-  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode));
+  final figuren = await _savedFiguren();
+  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode, figuren: figuren));
 }
 
 /// Das Farbschema wird auch außerhalb der Datenbank gemerkt, damit der
@@ -50,6 +51,15 @@ Future<String?> _savedTheme() async {
   }
 }
 
+/// Auch „Figuren zeigen“ wird außerhalb der Datenbank gemerkt (Sperrbildschirm); Vorgabe: an.
+Future<bool> _savedFiguren() async {
+  try {
+    return (await SharedPreferences.getInstance()).getString('figuren') != '0';
+  } catch (_) {
+    return true;
+  }
+}
+
 /// Startet das Programm: bei eingerichtetem Passwort zuerst der Sperrbildschirm,
 /// dann wird die (verschlüsselte) Datenbank geöffnet.
 class Bootstrap extends StatefulWidget {
@@ -59,11 +69,13 @@ class Bootstrap extends StatefulWidget {
     required this.protection,
     this.portable = false,
     this.themeMode,
+    this.figuren = true,
   });
   final File dbFile;
   final Protection protection;
   final bool portable;
   final String? themeMode;
+  final bool figuren;
 
   @override
   State<Bootstrap> createState() => _BootstrapState();
@@ -79,6 +91,7 @@ class _BootstrapState extends State<Bootstrap> {
   void initState() {
     super.initState();
     final mode = widget.themeMode ?? 'standard';
+    AppStil.figuren = widget.figuren;
     final sys = WidgetsBinding.instance.platformDispatcher.platformBrightness;
     AppColors.use(mode == ThemeController.systemId
         ? (sys == Brightness.dark ? Palette.dunkel : Palette.standard)
@@ -118,12 +131,14 @@ class _BootstrapState extends State<Bootstrap> {
         } catch (_) {}
       }
       final mode = await repo.localValue('theme') ?? widget.themeMode ?? 'standard';
+      final figuren = (await repo.localValue('figuren') ?? (widget.figuren ? '1' : '0')) != '0';
       if (!mounted) return;
       setState(() => app = EigeneApp(
             repo: repo,
             backup: backup,
             portable: widget.portable,
             initialTheme: mode,
+            initialFiguren: figuren,
             protection: prot,
             dbFile: widget.dbFile,
           ));
@@ -165,6 +180,7 @@ class EigeneApp extends StatefulWidget {
     required this.backup,
     this.portable = false,
     this.initialTheme = 'standard',
+    this.initialFiguren = true,
     this.protection,
     this.dbFile,
   });
@@ -172,6 +188,7 @@ class EigeneApp extends StatefulWidget {
   final Repo repo;
   final BackupService backup;
   final String initialTheme;
+  final bool initialFiguren;
   final Protection? protection;
   final File? dbFile;
 
@@ -199,6 +216,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
     Shell.lastIndex = 0;
     theme = ThemeController(
       mode: widget.initialTheme,
+      figuren: widget.initialFiguren,
       systemBrightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
     )..addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
@@ -271,11 +289,16 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
 
   Future<void> _changed() async {
     try {
-      await widget.repo.setLocalValue('theme', theme.mode);
+      await Future.wait([
+        widget.repo.setLocalValue('theme', theme.mode),
+        widget.repo.setLocalValue('figuren', theme.figuren ? '1' : '0'),
+      ]);
     } catch (_) {}
     setState(() => version++);
     try {
-      (await SharedPreferences.getInstance()).setString('theme', theme.mode);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('theme', theme.mode);
+      await prefs.setString('figuren', theme.figuren ? '1' : '0');
     } catch (_) {}
   }
 

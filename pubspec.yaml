@@ -49,3 +49,7 @@ flutter:
     - assets/fonts/Roboto-Bold.ttf
     - assets/doc/anleitung.pdf
     - assets/images/logo.png
+    - assets/figuren/schaukel.webp
+    - assets/figuren/abend.webp
+    - assets/figuren/baer.webp
+    - assets/figuren/pferd.webp
