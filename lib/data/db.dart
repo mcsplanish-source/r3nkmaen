@@ -83,6 +83,7 @@ class Horses extends Table with SyncColumns {
   TextColumn get emergency => text().nullable()();
   TextColumn get goals => text().nullable()();
   TextColumn get photo => text().nullable()(); // ungenutzt; das Bild steht in [HorsePhotos]
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))(); // ab 2.41: oben angepinnt
 }
 
 /// Ein Bild je Pferd (ab 2.40, Schema 15). Kennung „foto-“ plus Pferdekennung, damit zwei
@@ -449,7 +450,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 15;
+  static const currentSchema = 16;
 
   @override
   int get schemaVersion => currentSchema;
@@ -603,6 +604,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 15) {
         // Etappe 2.40: ein Bild je Pferd. Nur eine neue Tabelle.
         await m.createTable(horsePhotos);
+      }
+      if (from < 16) {
+        // Etappe 2.41: Pferde als Favoriten oben anheften. Nur eine neue Spalte.
+        final cols = await customSelect('PRAGMA table_info(horses)').get();
+        if (!cols.any((r) => r.read<String>('name') == 'favorite')) {
+          await m.addColumn(horses, horses.favorite);
+        }
       }
       if (from < 6) {
         await m.createTable(workDays);

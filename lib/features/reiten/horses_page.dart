@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/db.dart';
 import '../../data/reiten_repo.dart';
+import '../../logic/pferde_sortierung.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -39,12 +40,50 @@ class HorsesPage extends StatefulWidget {
 class _HorsesPageState extends State<HorsesPage> {
   String search = '';
   bool withFormer = false;
+  PferdeSortierung sort = PferdeSortierung.name;
+  bool _sortGeladen = false;
+  Stream<List<Horse>>? _pferde;
   Stream<Map<String, Uint8List>>? _bilder;
+  Stream<Map<String, RittInfo>>? _ritte;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_sortGeladen) return;
+    _sortGeladen = true;
+    Services.of(context).repo.setting(pferdeSortierungKey).then((v) {
+      if (mounted && v != null) setState(() => sort = PferdeSortierung.vonKey(v));
+    });
+  }
+
+  Future<void> _sortieren(PferdeSortierung s) async {
+    setState(() => sort = s);
+    await Services.of(context).repo.setSetting(pferdeSortierungKey, s.key);
+  }
+
+  /// Zusatzangabe passend zur Sortierung, damit die Reihenfolge nachvollziehbar ist.
+  String? _sortInfo(Horse h, RittInfo? r) {
+    String d(String? iso) => iso == null ? '' : dateFmt.format(parseIso(iso)!);
+    switch (sort) {
+      case PferdeSortierung.name:
+        return null;
+      case PferdeSortierung.ersterRittAlt:
+      case PferdeSortierung.ersterRittNeu:
+        final e = ersterRitt(h.since, r);
+        return e == null ? 'erster Ritt unbekannt' : 'erster Ritt ${d(e)}';
+      case PferdeSortierung.zuletzt:
+        return r?.letzter == null ? 'noch nicht geritten' : 'zuletzt ${d(r!.letzter)}';
+      case PferdeSortierung.anzahl:
+        final n = r?.anzahl ?? 0;
+        return n == 1 ? '1 Ritt' : '$n Ritte';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final repo = Services.of(context).repo;
     final bilderStream = _bilder ??= repo.watchHorsePhotos();
+    final ritteStream = _ritte ??= repo.watchRittInfo();
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
@@ -53,14 +92,25 @@ class _HorsesPageState extends State<HorsesPage> {
         label: const Text('Pferd'),
       ),
       body: StreamBuilder<List<Horse>>(
-        stream: repo.watchHorses(),
-        builder: (context, snap) {
+        stream: _pferde ??= repo.watchHorses(),
+        builder: (context, snap) => StreamBuilder<Map<String, RittInfo>>(
+          stream: ritteStream,
+          builder: (context, rsnap) {
           final all = snap.data ?? const <Horse>[];
-          final list = all.where((h) {
-            if (!withFormer && h.status == 'ehemalig') return false;
-            if (search.isEmpty) return true;
-            return h.name.toLowerCase().contains(search.toLowerCase());
-          }).toList();
+          final ritte = rsnap.data ?? const <String, RittInfo>{};
+          final list = sortierePferde<Horse>(
+            all.where((h) {
+              if (!withFormer && h.status == 'ehemalig') return false;
+              if (search.isEmpty) return true;
+              return h.name.toLowerCase().contains(search.toLowerCase());
+            }),
+            nach: sort,
+            id: (h) => h.id,
+            name: (h) => h.name,
+            since: (h) => h.since,
+            favorit: (h) => h.favorite,
+            info: ritte,
+          );
           return Column(
             children: [
               Padding(
@@ -83,6 +133,38 @@ class _HorsesPageState extends State<HorsesPage> {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                child: Row(
+                  children: [
+                    Flexible(child: PopupMenuButton<PferdeSortierung>(
+                      key: const ValueKey('pferde-sortierung'),
+                      tooltip: 'Sortieren',
+                      initialValue: sort,
+                      onSelected: _sortieren,
+                      itemBuilder: (_) => [
+                        for (final s in PferdeSortierung.values)
+                          CheckedPopupMenuItem(value: s, checked: s == sort, child: Text(s.label)),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.sort, size: 20),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(sort.label,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                          ),
+                          const Icon(Icons.arrow_drop_down),
+                        ]),
+                      ),
+                    )),
+                    const SizedBox(width: 8),
+                    Text(list.length == 1 ? '1 Pferd' : '${list.length} Pferde'),
+                  ],
+                ),
+              ),
               Expanded(
                 child: list.isEmpty
                     ? const EmptyNote('Noch keine Pferde. Mit „+ Pferd“ anlegen oder die Excel-Datei '
@@ -91,21 +173,35 @@ class _HorsesPageState extends State<HorsesPage> {
                         stream: bilderStream,
                         builder: (context, bsnap) {
                       final bilder = bsnap.data ?? const <String, Uint8List>{};
+                      final breite = '${list.length}'.length * 10.0 + 8;
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
                         itemCount: list.length,
                         itemBuilder: (c, i) {
                           final h = list[i];
+                          final info = _sortInfo(h, ritte[h.id]);
                           return Card(
                             child: ListTile(
-                              leading: PferdAvatar(key: ValueKey('pferdebild-${h.id}'), bild: bilder[h.id], radius: 24),
+                              contentPadding: const EdgeInsets.only(left: 8, right: 4),
+                              leading: Row(mainAxisSize: MainAxisSize.min, children: [
+                                SizedBox(
+                                  width: breite,
+                                  child: Text('${i + 1}',
+                                      key: ValueKey('pferdenummer-${h.id}'),
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(color: AppColors.textDim, fontWeight: FontWeight.w600)),
+                                ),
+                                const SizedBox(width: 8),
+                                PferdAvatar(key: ValueKey('pferdebild-${h.id}'), bild: bilder[h.id], radius: 24),
+                              ]),
                               title: Text(h.name),
                               subtitle: Text([
                                 if ((h.status ?? '').isNotEmpty) h.status!,
                                 if ((h.place ?? '').isNotEmpty) h.place!,
                                 if ((h.level ?? '').isNotEmpty) h.level!,
+                                ?info,
                               ].join(' · ')),
-                              trailing: const Icon(Icons.chevron_right),
+                              trailing: FavoritKnopf(horse: h),
                               onTap: () => openHorse(context, h),
                             ),
                           );
@@ -116,8 +212,28 @@ class _HorsesPageState extends State<HorsesPage> {
               ),
             ],
           );
-        },
+          },
+        ),
       ),
+    );
+  }
+}
+
+/// Stern zum An- und Abheften eines Pferdes; Favoriten stehen oben in der Liste.
+class FavoritKnopf extends StatelessWidget {
+  const FavoritKnopf({super.key, required this.horse, this.color});
+  final Horse horse;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final fav = horse.favorite;
+    return IconButton(
+      key: ValueKey('favorit-${horse.id}'),
+      tooltip: fav ? 'Nicht mehr oben anheften' : 'Als Favorit oben anheften',
+      icon: Icon(fav ? Icons.star : Icons.star_border,
+          color: fav ? const Color(0xFFF2B01E) : color),
+      onPressed: () => Services.of(context).repo.setHorseFavorite(horse.id, !fav),
     );
   }
 }
@@ -160,6 +276,7 @@ class _HorsePageState extends State<HorsePage> {
           child: Scaffold(
             appBar: AppBar(
               title: Text(horse?.name ?? 'Neues Pferd'),
+              actions: [if (horse != null) FavoritKnopf(horse: horse, color: Colors.white)],
               bottom: const TabBar(
                 labelColor: Colors.white,
                 unselectedLabelColor: Color(0xB3FFFFFF),

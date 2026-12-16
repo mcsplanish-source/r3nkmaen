@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'dart:convert';
 
+import '../logic/pferde_sortierung.dart';
 import 'closing.dart';
 import 'db.dart';
 import 'repo.dart';
@@ -77,6 +78,31 @@ extension ReitenRepo on Repo {
         ..where((t) => t.deleted.equals(false))
         ..orderBy([(t) => OrderingTerm.asc(t.name)]))
       .get();
+
+  /// Erster und letzter Ritt sowie Anzahl Ritte je Pferd, aus den erfassten Einheiten.
+  /// Aktualisiert sich bei jeder Änderung an den Einheiten.
+  Stream<Map<String, RittInfo>> watchRittInfo() => db
+      .customSelect(
+        'SELECT horse_id, MIN(date) AS erster, MAX(date) AS letzter, COUNT(*) AS anzahl '
+        'FROM rides WHERE deleted = 0 GROUP BY horse_id',
+        readsFrom: {db.rides},
+      )
+      .watch()
+      .map((rows) => {
+            for (final r in rows)
+              r.read<String>('horse_id'): RittInfo(
+                erster: r.readNullable<String>('erster'),
+                letzter: r.readNullable<String>('letzter'),
+                anzahl: r.read<int>('anzahl'),
+              ),
+          });
+
+  /// Heftet ein Pferd als Favorit oben an die Liste oder löst es wieder.
+  Future<void> setHorseFavorite(String id, bool favorit) async {
+    final s = await stamp();
+    await (db.update(db.horses)..where((t) => t.id.equals(id))).write(HorsesCompanion(
+        favorite: Value(favorit), updatedAt: Value(s), updatedBy: Value(deviceId)));
+  }
 
   Future<String> saveHorse({String? id, required HorsesCompanion data}) async {
     final s = await stamp();
