@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/protection.dart';
+import '../ui/figuren.dart';
 import '../ui/theme.dart';
 
 /// Mindestlänge für das Passwort.
@@ -86,7 +87,10 @@ class _LockScreenState extends State<LockScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock_outline, size: 56, color: AppColors.petrol),
+                  if (AppStil.figurenSichtbar)
+                    const Center(child: FigurBild(Figur.pferd, hoehe: 150, radius: 28))
+                  else
+                    Icon(Icons.lock_outline, size: 56, color: AppColors.petrol),
                   const SizedBox(height: 12),
                   Text('R3nkMän',
                       textAlign: TextAlign.center,

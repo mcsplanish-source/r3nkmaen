@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.42.0'
+VERSION = '2.43.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -286,6 +286,14 @@ INHALT = [
     ('b', 'Liegen betroffene Einträge vor dem <b>Abschlusstag</b>, fragt die App vorher. Nur der Name ändert sich, nie Betrag oder Datum. Danach gilt die Sperre wieder.'),
     ('b', 'Die Listen „Ausgaben-Kategorie“ und „Themenbereich (Grundsätze)“ wurden nicht mehr verwendet und stehen nicht mehr in der Übersicht.'),
     ('b', 'Umbenennungen werden wie jede Änderung zwischen Handy und PC abgeglichen. Für den Abgleich sollten beide Geräte auf 2.42.0 sein.'),
+    ('h2', f'{KAPITEL}.28 Design: Form, Wolken-Schemen, Figuren (ab 2.43.0)'),
+    ('p', 'Farbschema, Form, Startseite und Navigation stehen jetzt im eigenen Bereich <b>Design</b> direkt hinter den Einstellungen '
+          '(am Handy im Menü „Mehr“). Die Einstellungen sind dadurch kürzer. Alle bisherigen Werte bleiben erhalten.'),
+    ('b', '<b>Form:</b> „Klassisch“ ist die bisherige Darstellung. „Rund“ nutzt größere Rundungen, weiche Titelzeilen statt farbiger Balken und mehr Luft. '
+          'Die Form gilt für alle Farbschemen und nur für das Gerät, an dem sie eingestellt wird.'),
+    ('b', '<b>Wolken-Schemen:</b> Wolke (hell), Wolke (dunkel) und Wolke (Gold) mit den Farben der Bilder: Himmelblau, Lavendel, Wolkenrosa, Creme, Mondgelb und Gold.'),
+    ('b', '<b>Figuren:</b> Nur in den Wolken-Schemen erscheinen Mädchen, Wolkenmännchen, Bär und Pferd als Bilder auf der Startseite, in leeren Listen und auf dem '
+          'Sperrbildschirm. Unter Design → Aussehen lassen sie sich abschalten. Es sind nur Bilder, Daten ändern sich nicht.'),
 ]
 
 

@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_initializing_formals
 import 'package:material_ui/material_ui.dart';
 
 /// Eine Farbpalette (Farbschema) der App.
@@ -31,6 +32,7 @@ class Palette {
     required this.dienstNacht,
     required this.dienstUrlaub,
     required this.dienstSonst,
+    this.wolke = false,
   });
   final String id, name;
   final bool dark;
@@ -38,6 +40,9 @@ class Palette {
   final Color green, greenText, yellow, yellowText, orange, orangeText, red, redText;
   final Color text, textDim, positive;
   final Color dienstFrueh, dienstSpaet, dienstNacht, dienstUrlaub, dienstSonst;
+
+  /// Wolken-Schemen: nur hier erscheinen auf Wunsch die Figuren aus den Bildern.
+  final bool wolke;
 
   /// Wie bisher: Cremeweiß und Petrol (Standard).
   static const standard = Palette(
@@ -91,6 +96,47 @@ class Palette {
 
   static const all = [standard, kuehl, dunkel, schwarz];
 
+  /// Wolken-Schemen nach den Bildern mit Mädchen, Wolkenmännchen, Bär und Pferd (Kennung „w-…“).
+  /// Hintergründe wie der Himmel auf den Bildern, Knöpfe und Kopfleiste etwas kräftiger, damit Schrift lesbar bleibt.
+  static const wolkeHell = Palette(
+    id: 'w-hell', name: 'Wolke (hell, Himmelblau und Lavendel)', dark: false, wolke: true,
+    cream: Color(0xFFF2F1FA), creamDark: Color(0xFFE3E2F3), card: Color(0xFFFFFDFA), border: Color(0xFFD5D3EA),
+    petrol: Color(0xFF5D6CB0), petrolDark: Color(0xFF454E82), railDim: Color(0xFFC5CAEA),
+    input: Color(0xFFFFF3D9), inputText: Color(0xFF2F3E9A),
+    green: Color(0xFFE2EFDA), greenText: Color(0xFF375623), yellow: Color(0xFFFFEB9C), yellowText: Color(0xFF9C5700),
+    orange: Color(0xFFF8CBAD), orangeText: Color(0xFF843C0C), red: Color(0xFFFFC7CE), redText: Color(0xFF9C0006),
+    text: Color(0xFF2D3047), textDim: Color(0xFF6A6D89), positive: Color(0xFF2E7D32),
+    dienstFrueh: Color(0xFFF6E6A6), dienstSpaet: Color(0xFFF5D8D0), dienstNacht: Color(0xFFC6D4F0),
+    dienstUrlaub: Color(0xFFCDE8C4), dienstSonst: Color(0xFFD9D4EC),
+  );
+
+  static const wolkeDunkel = Palette(
+    id: 'w-dunkel', name: 'Wolke (dunkel, Nachthimmel)', dark: true, wolke: true,
+    cream: Color(0xFF1D1F33), creamDark: Color(0xFF272A42), card: Color(0xFF2A2D47), border: Color(0xFF3E4262),
+    petrol: Color(0xFF6875BE), petrolDark: Color(0xFF14162A), railDim: Color(0xFFA9ABC8),
+    input: Color(0xFF33365A), inputText: Color(0xFFC9D4FF),
+    green: Color(0xFF223A2A), greenText: Color(0xFFA9D8B0), yellow: Color(0xFF47401F), yellowText: Color(0xFFF1D77A),
+    orange: Color(0xFF4A3426), orangeText: Color(0xFFF3B58C), red: Color(0xFF4A2429), redText: Color(0xFFFF9DA7),
+    text: Color(0xFFECEAF6), textDim: Color(0xFFA9ABC8), positive: Color(0xFF7CCB86),
+    dienstFrueh: Color(0xFF4C4524), dienstSpaet: Color(0xFF55392A), dienstNacht: Color(0xFF283B5E),
+    dienstUrlaub: Color(0xFF28483A), dienstSonst: Color(0xFF3A3452),
+  );
+
+  static const wolkeGold = Palette(
+    id: 'w-gold', name: 'Wolke (hell, Gold und Abendlicht)', dark: false, wolke: true,
+    cream: Color(0xFFFBF1DC), creamDark: Color(0xFFF0E0BE), card: Color(0xFFFFFAF0), border: Color(0xFFE2CFA6),
+    petrol: Color(0xFF9A6A2E), petrolDark: Color(0xFF5A3F1E), railDim: Color(0xFFE5CFA3),
+    input: Color(0xFFFFF8E6), inputText: Color(0xFF2F3E9A),
+    green: Color(0xFFE2EFDA), greenText: Color(0xFF375623), yellow: Color(0xFFFFEB9C), yellowText: Color(0xFF9C5700),
+    orange: Color(0xFFF8CBAD), orangeText: Color(0xFF843C0C), red: Color(0xFFFFC7CE), redText: Color(0xFF9C0006),
+    text: Color(0xFF3A2C1A), textDim: Color(0xFF75654F), positive: Color(0xFF2E7D32),
+    dienstFrueh: Color(0xFFFFF2B8), dienstSpaet: Color(0xFFFBD5B0), dienstNacht: Color(0xFFC9D6F2),
+    dienstUrlaub: Color(0xFFCDE8C4), dienstSonst: Color(0xFFE6E0F0),
+  );
+
+  static const wolken = [wolkeHell, wolkeDunkel, wolkeGold];
+
+
   /// Farbschemen aus Kal3nder (Kennung „k-…“): aus einer Grundfarbe berechnet, siehe [fromSeed].
   static final kal3nder = <Palette>[
     fromSeed('k-hell', 'Kal3nder: Hell (grün-türkis)', const Color(0xFF00796B), Brightness.light),
@@ -106,7 +152,7 @@ class Palette {
     fromSeed('k-kontrast-dunkel', 'Kal3nder: Kontrast dunkel', const Color(0xFF00796B), Brightness.dark, highContrast: true),
   ];
 
-  static List<Palette> get alle => [...all, ...kal3nder];
+  static List<Palette> get alle => [...all, ...wolken, ...kal3nder];
 
   static Palette byId(String? id) => alle.firstWhere((p) => p.id == id, orElse: () => standard);
 
@@ -171,6 +217,22 @@ double _kontrast(Color a, Color b) {
   return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
 }
 
+/// Darstellung unabhängig vom Farbschema: Figuren aus den Bildern (nur in Wolken-Schemen) ein/aus.
+/// Wird vom [ThemeController] gesetzt.
+class AppStil {
+  AppStil._();
+  static bool figuren = true;
+
+  /// Form „Rund“ (große Rundungen, mehr Luft, weiche Titelzeilen) statt „Klassisch“. Gilt für alle Farbschemen.
+  static bool rund = false;
+
+  /// Rundung: erster Wert klassisch, zweiter rund.
+  static double radius(double klassisch, double rundWert) => rund ? rundWert : klassisch;
+
+  /// Figuren erscheinen nur im Wolken-Schema und nur, wenn sie nicht abgeschaltet sind.
+  static bool get figurenSichtbar => figuren && AppColors.current.wolke;
+}
+
 /// Die aktuell benutzten Farben. Alle Bildschirme lesen sie hier; ein Wechsel des
 /// Farbschemas baut die Oberfläche neu auf.
 class AppColors {
@@ -233,8 +295,8 @@ ThemeData buildTheme([Palette? palette]) {
   final outlined = OutlinedButton.styleFrom(
     foregroundColor: p.petrol,
     side: BorderSide(color: p.petrol, width: 1.4),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 24))),
+    padding: EdgeInsets.symmetric(horizontal: AppStil.rund ? 20 : 16, vertical: AppStil.rund ? 14 : 12),
   );
   return ThemeData(
     useMaterial3: true,
@@ -243,15 +305,33 @@ ThemeData buildTheme([Palette? palette]) {
     scaffoldBackgroundColor: p.cream,
     canvasColor: p.cream,
     fontFamily: 'Arial',
-    appBarTheme: AppBarTheme(backgroundColor: p.petrolDark, foregroundColor: Colors.white, elevation: 0),
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.petrolDark,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      shape: AppStil.rund
+          ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)))
+          : null,
+    ),
     cardTheme: CardThemeData(
       color: p.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: p.border)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStil.radius(10, 22)),
+        side: BorderSide(color: AppStil.rund ? p.border.withValues(alpha: 0.7) : p.border),
+      ),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: p.card),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.cream),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      shape: AppStil.rund ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)) : null,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.cream,
+      shape: AppStil.rund
+          ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))
+          : null,
+    ),
     dataTableTheme: DataTableThemeData(dividerThickness: 0.6),
     outlinedButtonTheme: OutlinedButtonThemeData(style: outlined),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: p.petrol)),
@@ -259,14 +339,14 @@ ThemeData buildTheme([Palette? palette]) {
       style: FilledButton.styleFrom(
         backgroundColor: p.petrol,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 24))),
+        padding: EdgeInsets.symmetric(horizontal: AppStil.rund ? 22 : 16, vertical: AppStil.rund ? 14 : 12),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.input,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: p.border)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppStil.radius(8, 16)), borderSide: BorderSide(color: p.border)),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: p.petrolDark,
@@ -275,10 +355,13 @@ ThemeData buildTheme([Palette? palette]) {
       selectedLabelTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
       unselectedLabelTextStyle: TextStyle(color: p.railDim),
       indicatorColor: p.petrol,
+      indicatorShape: AppStil.rund ? const StadiumBorder() : null,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.creamDark,
       indicatorColor: p.petrol.withValues(alpha: 0.25),
+      indicatorShape: AppStil.rund ? const StadiumBorder() : null,
+      height: AppStil.rund ? 74 : null,
     ),
     dividerColor: p.border,
   );
@@ -290,14 +373,38 @@ TextStyle get inputTextStyle => TextStyle(color: AppColors.inputText);
 
 /// Wählt das Farbschema: eines der festen Schemen oder „System folgen“.
 class ThemeController extends ChangeNotifier {
-  ThemeController({String? mode, Brightness systemBrightness = Brightness.light})
+  ThemeController({String? mode, Brightness systemBrightness = Brightness.light, bool figuren = true, bool rund = false})
       : _mode = mode ?? 'standard',
-        _system = systemBrightness {
+        _system = systemBrightness,
+        _figuren = figuren,
+        _rund = rund {
     _apply();
   }
 
   String _mode;
   Brightness _system;
+  bool _figuren;
+  bool _rund;
+
+  /// Form „Rund“ statt „Klassisch“.
+  bool get rund => _rund;
+
+  void setRund(bool an) {
+    if (an == _rund) return;
+    _rund = an;
+    _apply();
+    notifyListeners();
+  }
+
+  /// Figuren aus den Bildern im Wolken-Schema zeigen.
+  bool get figuren => _figuren;
+
+  void setFiguren(bool an) {
+    if (an == _figuren) return;
+    _figuren = an;
+    _apply();
+    notifyListeners();
+  }
 
   static const systemId = 'system';
 
@@ -311,7 +418,11 @@ class ThemeController extends ChangeNotifier {
     return Palette.byId(_mode);
   }
 
-  void _apply() => AppColors.use(palette);
+  void _apply() {
+    AppColors.use(palette);
+    AppStil.figuren = _figuren;
+    AppStil.rund = _rund;
+  }
 
   void setMode(String m) {
     if (m == _mode) return;

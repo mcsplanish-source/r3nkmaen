@@ -24,6 +24,7 @@ import '../logic/plan_anzeige.dart';
 import 'sport/sport_overview.dart' show PlanEintrag, PlanScope;
 import '../logic/work.dart' show hhmm;
 import '../ui/services.dart';
+import '../ui/figuren.dart';
 import '../ui/theme.dart';
 import '../ui/horseshoe.dart';
 import '../ui/widgets.dart';
@@ -131,6 +132,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SearchPage())),
             ),
           ),
+          if (AppStil.figurenSichtbar)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: FigurBanner(Figur.start, hoehe: 130),
+            ),
           Expanded(child: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth > 760;

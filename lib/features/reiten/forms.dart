@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/db.dart';
 import '../../ui/services.dart';
+import '../../ui/figuren.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 
@@ -190,9 +191,15 @@ class EmptyNote extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textDim)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (AppStil.figurenSichtbar) ...[
+              const FigurBild(Figur.baer, hoehe: 96),
+              const SizedBox(height: 12),
+            ],
+            Text(text, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textDim)),
+          ]),
         ),
       );
 }
