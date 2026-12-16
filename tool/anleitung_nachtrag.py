@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.41.0'
+VERSION = '2.42.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -268,6 +268,24 @@ INHALT = [
     ('b', 'Ehemalige Pferde erscheinen mit „mit ehemaligen“ und werden dann ganz normal mitsortiert und mitgezählt.'),
     ('b', 'Der Favorit ist in den Sicherungen enthalten und wird beim Abgleich übertragen. Vor dem Update auf 2.41.0 legt die App wie immer eine Sicherung an. '
           'Für den Abgleich sollten Handy und PC beide auf 2.41.0 sein.'),
+    ('h2', f'{KAPITEL}.27 Auswahllisten: Umbenennen, Zusammenführen, Löschen (ab 2.42.0)'),
+    ('p', 'Unter <b>Einstellungen → Auswahllisten und Personen bearbeiten</b> steht unter jedem Begriff, in wie vielen Einträgen er vorkommt. '
+          'Rechts gibt es Ausblenden, Umbenennen und das Menü „⋮“ mit weiteren Aktionen.'),
+    ('b', '<b>Umbenennen</b> ändert den Namen auch in allen bisherigen Einträgen: Buchungen, wiederkehrende Buchungen, Budgets und Fixkosten, '
+          'Reiteinheiten, Pferdekalender, Pferde, Aufgaben und die Wissenslisten (Bücher, Links, Turnierorte, Stallungen). Gelöscht wird dabei nichts.'),
+    ('b', 'Gibt es den neuen Namen schon, fragt die App und <b>führt beide zusammen</b>: Alle Einträge tragen danach den gemeinsamen Namen.'),
+    ('b', '<b>Löschen</b> (über „⋮“ oder langes Drücken) bietet zwei Wege: „Nur aus der Auswahl entfernen“ lässt alle bisherigen Einträge unverändert, '
+          'der Name steht nur nicht mehr zur Wahl. „Umhängen“ gibt allen bisherigen Einträgen einen anderen Begriff der Liste. '
+          '<b>Ausblenden</b> ist der einfachste Weg, wenn ein Begriff nicht mehr gebraucht wird.'),
+    ('b', 'Begriffe, die nur noch in alten Einträgen stehen, erscheinen unten unter „Nur in bisherigen Einträgen“. Dort lassen sie sich umbenennen, '
+          'mit einem anderen Begriff zusammenführen oder wieder in die Auswahl aufnehmen.'),
+    ('p', '<b>Finanzen:</b> In „Kategorien (Finanzen)“ öffnet ein Tipp auf eine Kategorie ihre <b>Unterkategorien</b>. Eine Unterkategorie umbenennen ändert sie in allen '
+          'Buchungen dieser Kategorie, in wiederkehrenden Buchungen und Fixkosten. „In andere Kategorie verschieben“ hängt alle ihre Buchungen in eine andere Kategorie um. '
+          'Eine Kategorie umbenennen nimmt Budget, Fixkosten, wiederkehrende Buchungen und ihre Unterkategorien mit. Ein Konto umbenennen nimmt Startsaldo und Abstimmung mit.'),
+    ('b', 'Auswertungen und Berichte rechnen immer aus den Buchungen. Sie zeigen den neuen Namen deshalb auch für vergangene Monate und Jahre; die Beträge bleiben gleich.'),
+    ('b', 'Liegen betroffene Einträge vor dem <b>Abschlusstag</b>, fragt die App vorher. Nur der Name ändert sich, nie Betrag oder Datum. Danach gilt die Sperre wieder.'),
+    ('b', 'Die Listen „Ausgaben-Kategorie“ und „Themenbereich (Grundsätze)“ wurden nicht mehr verwendet und stehen nicht mehr in der Übersicht.'),
+    ('b', 'Umbenennungen werden wie jede Änderung zwischen Handy und PC abgeglichen. Für den Abgleich sollten beide Geräte auf 2.42.0 sein.'),
 ]
 
 
