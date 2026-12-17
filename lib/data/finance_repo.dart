@@ -27,6 +27,20 @@ class FixDef {
   final String? from, to;
 }
 
+/// Ausgang einer Sammeländerung von Buchungen.
+class BulkResult {
+  const BulkResult(this.done, this.closed, this.skipped);
+
+  /// Geändert beziehungsweise gelöscht.
+  final int done;
+
+  /// Nicht angefasst, weil vor dem Abschlusstag.
+  final int closed;
+
+  /// Nicht angefasst, weil nicht passend (z. B. Transfer bei Umkategorisieren).
+  final int skipped;
+}
+
 /// Lese- und Schreibzugriffe für den Bereich Finanzen.
 extension FinanzenRepo on Repo {
   Stream<List<Booking>> watchAllBookings() => (db.select(db.bookings)
@@ -46,6 +60,48 @@ extension FinanzenRepo on Repo {
     await (db.update(db.bookings)..where((t) => t.id.equals(id)))
         .write(data.copyWith(updatedAt: Value(s), updatedBy: Value(deviceId)));
     return id;
+  }
+
+  /// Mehrere Buchungen auf einmal löschen. Buchungen vor dem Abschlusstag bleiben unangetastet.
+  Future<BulkResult> bulkDeleteBookings(Iterable<String> ids) async {
+    final closing = await closingDate();
+    final rows = await (db.select(db.bookings)..where((t) => t.id.isIn(ids.toList()) & t.deleted.equals(false))).get();
+    var done = 0, closed = 0;
+    for (final b in rows) {
+      if (closing != null && (b.date ?? '').isNotEmpty && b.date!.compareTo(closing) <= 0) {
+        closed++;
+        continue;
+      }
+      await softDelete(db.bookings, b.id);
+      done++;
+    }
+    return BulkResult(done, closed, 0);
+  }
+
+  /// Mehrere Buchungen auf eine Kategorie (und Unterkategorie) umstellen. Transfers haben keine
+  /// Kategorie und werden übersprungen; Buchungen vor dem Abschlusstag bleiben unangetastet.
+  Future<BulkResult> bulkRecategorize(Iterable<String> ids, {required String category, String? sub}) async {
+    final closing = await closingDate();
+    final rows = await (db.select(db.bookings)..where((t) => t.id.isIn(ids.toList()) & t.deleted.equals(false))).get();
+    var done = 0, closed = 0, skipped = 0;
+    for (final b in rows) {
+      if (b.kind == kindTransfer) {
+        skipped++;
+        continue;
+      }
+      if (closing != null && (b.date ?? '').isNotEmpty && b.date!.compareTo(closing) <= 0) {
+        closed++;
+        continue;
+      }
+      final st = await stamp();
+      await (db.update(db.bookings)..where((t) => t.id.equals(b.id))).write(BookingsCompanion(
+          category: Value(category),
+          subcategory: Value((sub ?? '').isEmpty ? null : sub),
+          updatedAt: Value(st),
+          updatedBy: Value(deviceId)));
+      done++;
+    }
+    return BulkResult(done, closed, skipped);
   }
 
   // ------------------------------------------------------------------ Startsalden
@@ -333,6 +389,7 @@ extension FinanzenRepo on Repo {
     for (final t in tpls) {
       final d = jsonDecode(t.data) as Map;
       final ver = (d['ver'] as num?)?.toInt() ?? 1;
+      final skip = {for (final x in (d['skip'] as List?) ?? const []) x.toString()};
       // Aufräumen: unveränderte Buchungen späterer Monate oder alter Fassungen der Vorlage zurückstellen.
       final live = await (db.select(db.bookings)
             ..where((x) => x.deleted.equals(false) & x.source.equals(sourceRecurring) & x.id.like('rec:${t.id}:%')))
@@ -340,6 +397,10 @@ extension FinanzenRepo on Repo {
       for (final b in live) {
         if (recEdited(b)) continue;
         final rule = recRuleDate(b)!;
+        if (skip.contains(rule)) {
+          await _deferBooking(b.id); // ausgelassener Termin: unveränderte Buchung verschwindet
+          continue;
+        }
         final oldVer = !b.id.startsWith('rec:${t.id}:$ver:');
         if (rule.compareTo(toIso) > 0 || (oldVer && rule.compareTo(todayIso) > 0)) await _deferBooking(b.id);
       }
@@ -358,6 +419,7 @@ extension FinanzenRepo on Repo {
       );
       for (final day in dates) {
         final iso = isoOf(day);
+        if (skip.contains(iso)) continue;
         if (closing != null && iso.compareTo(closing) <= 0) continue;
         // Gibt es diesen Regeltermin schon (jede Fassung, auch gelöscht oder verschoben)? Dann nichts tun.
         final same = await (db.select(db.bookings)..where((x) => x.id.like('rec:${t.id}:%:$iso'))).get();
