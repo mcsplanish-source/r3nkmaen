@@ -91,6 +91,8 @@ void main() {
       }
       expect(find.byType(SportJahrTab), findsOneWidget);
       expect(find.text('Übernahme', skipOffstage: false), findsNothing);
+      await tester.ensureVisible(tabText('Wissen'));
+      await tester.pump();
       await tester.tap(tabText('Wissen'));
       await settle(tester);
       await tester.tap(find.text('Lektionen & Übungen'));

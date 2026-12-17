@@ -10,6 +10,8 @@ import '../data/sport_repo.dart';
 import '../data/work_repo.dart';
 import '../logic/finance.dart';
 import '../logic/leistung.dart';
+import '../logic/dates.dart';
+import '../logic/work.dart';
 import 'xlsx_sheets.dart';
 
 DateTime? _dt(String? date, [String? time]) {
@@ -69,6 +71,7 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
   final sets = await repo.watchSets().first;
   final others = await repo.watchOtherSport().first;
   final days = await repo.watchWorkDays().first;
+  final workEntries = await repo.watchWorkEntries().first;
   final tasks = await repo.watchTasks().first;
   final recurring = await repo.watchRecurring().first;
   final termine = await repo.termine();
@@ -113,9 +116,7 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
       for (final o in others.where((o) => _inYear(o.date, year)))
         [_dt(o.date), o.sport, o.km, o.seconds, o.pulseAvg, o.pulseMax, o.weather, o.cost, o.watch, o.note]
     ]),
-    SheetData('Arbeitstage', ['Datum', 'Änderung (Dienstart)', 'Urlaub geplant', 'Abweichende Minuten', 'Abweichende Nachtminuten', 'Notiz'], [
-      for (final d in days.where((d) => _inYear(d.date, year))) [_dt(d.date), d.change, d.planned, d.hours, d.nightMin, d.note]
-    ]),
+    arbeitstageSheet(workEntries, days, year: year),
     SheetData('Notizen', ['Titel', 'Art', 'Text / Punkte', 'Angeheftet', 'Archiviert'], [
       for (final n in notes)
         [
@@ -139,6 +140,44 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
       for (final c in calCats) [c.name, '#${(c.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}', c.inStats ? 'ja' : 'nein']
     ]),
   ];
+}
+
+/// Blatt „Arbeitstage“: jeder Tag des Zeitraums mit dem Dienst laut Plan, dazu die
+/// eigenen Änderungen des Tages. Zeitraum: das gewählte Jahr, sonst vom ersten
+/// geänderten Tag (spätestens 1. Januar dieses Jahres) bis Ende dieses Jahres.
+/// Ist Arbeit noch nicht eingerichtet, stehen nur die geänderten Tage darin.
+SheetData arbeitstageSheet(List<Entry> workEntries, List<WorkDay> days, {int? year, DateTime? now}) {
+  const header = ['Datum', 'Dienst laut Plan', 'Änderung (Dienstart)', 'Urlaub geplant', 'Abweichende Minuten', 'Abweichende Nachtminuten', 'Notiz'];
+  final byDate = {for (final d in days) if (!d.deleted && _inYear(d.date, year)) d.date: d};
+  List<Object?> row(DateTime date, String iso, String? plan) {
+    final w = byDate[iso];
+    return [date, plan, w?.change, w?.planned, w?.hours, w?.nightMin, w?.note];
+  }
+
+  if (workEntries.isEmpty) {
+    final keys = byDate.keys.toList()..sort();
+    return SheetData('Arbeitstage', header, [for (final k in keys) row(_dt(k)!, k, null)]);
+  }
+  final cfg = buildWorkConfig(workEntries);
+  final n = now ?? DateTime.now();
+  DateTime from, to;
+  if (year != null) {
+    from = DateTime(year);
+    to = DateTime(year, 12, 31);
+  } else {
+    from = DateTime(n.year);
+    for (final k in byDate.keys) {
+      final d = dayOfIso(k);
+      if (d != null && d.isBefore(from)) from = d;
+    }
+    to = DateTime(n.year, 12, 31);
+  }
+  final rows = <List<Object?>>[];
+  for (var d = from; !d.isAfter(to); d = addDays(d, 1)) {
+    final iso = isoOfDay(d);
+    rows.add(row(d, iso, calcDay(cfg, d, null).plan.dienst));
+  }
+  return SheetData('Arbeitstage', header, rows);
 }
 
 /// Geplante und ausgefallene Einheiten, getrennt von den zählenden Blättern.

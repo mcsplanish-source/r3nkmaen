@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../import/haushalt_import.dart';
+import '../../ui/ordered_tabs.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -11,38 +12,18 @@ import '../tasks_page.dart';
 import 'car_page.dart';
 import 'med_page.dart';
 
-/// Bereich Haushalt: PKW, Arzt & Versicherung, Aufgaben.
+/// Bereich Haushalt: PKW, Arzt & Versicherung, Aufgaben (Reihenfolge einstellbar).
 /// Die Excel-Übernahme (HaushaltImportPage) steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class HaushaltPage extends StatelessWidget {
   const HaushaltPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Column(
-        children: [
-          Material(
-            color: AppColors.card,
-            child: const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'PKW'),
-                Tab(text: 'Arzt & Versicherung'),
-                Tab(text: 'Aufgaben'),
-              ],
-            ),
-          ),
-          const Expanded(
-            child: TabBarView(
-              physics: NeverScrollableScrollPhysics(),
-              children: [CarPage(), MedPage(), TasksPage()],
-            ),
-          ),
-        ],
-      ),
-    );
+    return const OrderedTabs(area: 'haushalt', specs: [
+      TabSpec('pkw', 'PKW', CarPage()),
+      TabSpec('arzt', 'Arzt & Versicherung', MedPage()),
+      TabSpec('aufgaben', 'Aufgaben', TasksPage()),
+    ]);
   }
 }
 

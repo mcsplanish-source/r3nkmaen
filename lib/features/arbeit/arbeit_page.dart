@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/work_repo.dart';
 import '../../import/work_import.dart';
+import '../../ui/ordered_tabs.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -37,33 +38,13 @@ class _ArbeitPageState extends State<ArbeitPage> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 5,
-      child: Column(
-        children: [
-          Material(
-            color: AppColors.card,
-            child: const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'Heute'),
-                Tab(text: 'Kalender'),
-                Tab(text: 'Urlaub & Konten'),
-                Tab(text: 'Auswertung'),
-                Tab(text: 'Dienste & Einstellungen'),
-              ],
-            ),
-          ),
-          const Expanded(
-            child: TabBarView(
-              physics: NeverScrollableScrollPhysics(),
-              children: [WorkTodayTab(), WorkCalendarTab(), WorkLeaveTab(), WorkReportTab(), WorkSettingsTab()],
-            ),
-          ),
-        ],
-      ),
-    );
+    return const OrderedTabs(area: 'arbeit', specs: [
+      TabSpec('heute', 'Heute', WorkTodayTab()),
+      TabSpec('kalender', 'Kalender', WorkCalendarTab()),
+      TabSpec('urlaub', 'Urlaub & Konten', WorkLeaveTab()),
+      TabSpec('auswertung', 'Auswertung', WorkReportTab()),
+      TabSpec('dienste', 'Dienste & Einstellungen', WorkSettingsTab()),
+    ]);
   }
 }
 

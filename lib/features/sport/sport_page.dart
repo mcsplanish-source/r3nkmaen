@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../import/sport_import.dart';
+import '../../ui/ordered_tabs.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -13,42 +14,22 @@ import 'sport_overview.dart';
 import 'sportjahr_page.dart';
 import 'vergleich_page.dart';
 
-/// Bereich Sport: Übersicht, Jahr, Vergleich, Leistungen, Laufen, Kraft, Anderer Sport.
+/// Bereich Sport: Übersicht, Laufen, Kraft, Anderer Sport, Leistungen, Jahr, Vergleich (Reihenfolge einstellbar).
 /// Die Excel-Übernahme steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class SportPage extends StatelessWidget {
   const SportPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 7,
-      child: Column(
-        children: [
-          Material(
-            color: AppColors.card,
-            child: const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'Übersicht'),
-                Tab(text: 'Jahr'),
-                Tab(text: 'Vergleich'),
-                Tab(text: 'Leistungen'),
-                Tab(text: 'Laufen'),
-                Tab(text: 'Kraft'),
-                Tab(text: 'Anderer Sport'),
-              ],
-            ),
-          ),
-          const Expanded(
-            child: TabBarView(
-              physics: NeverScrollableScrollPhysics(),
-              children: [SportOverviewTab(), SportJahrTab(), SportVergleichTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab()],
-            ),
-          ),
-        ],
-      ),
-    );
+    return const OrderedTabs(area: 'sport', specs: [
+      TabSpec('uebersicht', 'Übersicht', SportOverviewTab()),
+      TabSpec('laufen', 'Laufen', RunsTab()),
+      TabSpec('kraft', 'Kraft', KraftTab()),
+      TabSpec('anderer', 'Anderer Sport', OtherSportTab()),
+      TabSpec('leistungen', 'Leistungen', LeistungenTab()),
+      TabSpec('jahr', 'Jahr', SportJahrTab()),
+      TabSpec('vergleich', 'Vergleich', SportVergleichTab()),
+    ]);
   }
 }
 

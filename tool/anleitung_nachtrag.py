@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.53.0'
+VERSION = '2.54.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -388,6 +388,20 @@ INHALT = [
     ('p', 'Wie bisher wird vor jedem Einlesen automatisch gesichert, und was schon übernommen ist, wird weder doppelt angelegt noch überschrieben. '
           'Für einen kompletten Neuaufbau ist die <b>Sicherung</b> (Einstellungen → Sicherung → Wiederherstellen) der bessere Weg, weil sie auch alles enthält, was Sie seit der Übernahme eingetragen haben. '
           'Wo bisher ein Hinweis auf „Übernahme“ stand (zum Beispiel bei leeren Listen), steht jetzt der neue Weg.'),
+    ('h2', f'{KAPITEL}.36 Reiter anordnen, Excel-Blatt Arbeitstage, Vorgaben (ab 2.54.0)'),
+    ('p', '<b>Reiter anordnen.</b> In <b>Finanzen, Arbeit, Sport, Haushalt und Reiten</b> steht am Ende der Reiterleiste (dort, wo früher „Übernahme“ stand) der Reiter <b>Reiter anordnen</b>. '
+          'Er zeigt alle Reiter der Rubrik in ihrer Reihenfolge. Mit den <b>Pfeilen</b> verschieben Sie einen Reiter nach vorn oder hinten, mit dem <b>Schalter</b> blenden Sie ihn aus oder wieder ein. '
+          'Ausgeblendete Reiter verlieren keine Daten; sie sind nur nicht mehr in der Leiste. Mindestens ein Reiter bleibt immer sichtbar, und „Reiter anordnen“ selbst steht immer am Ende und lässt sich nicht ausblenden. '
+          '<b>Zurücksetzen</b> stellt die Standardreihenfolge her.'),
+    ('b', 'Die Einstellung gilt nur für das Gerät, an dem Sie sie vornehmen, und geht nicht in den Abgleich. Am PC und am Handy können Sie also verschiedene Reihenfolgen wählen.'),
+    ('b', '<b>Neue Standardreihenfolge in Sport:</b> Übersicht, Laufen, Kraft, Anderer Sport, Leistungen, Jahr, Vergleich.'),
+    ('b', 'Springt die App von außen zu einem Reiter (zum Beispiel aus der Suche zu „Budget“), wird er angezeigt, sofern er nicht ausgeblendet ist.'),
+    ('p', '<b>Excel-Blatt „Arbeitstage“.</b> Der Export (Einstellungen → Daten exportieren) hat im Blatt „Arbeitstage“ eine neue zweite Spalte <b>Dienst laut Plan</b>. '
+          'Sie steht für <b>jeden Tag</b> des Zeitraums, nicht nur für geänderte Tage. Wählen Sie ein Jahr, stehen alle Tage dieses Jahres darin, sonst alle Tage ab 1. Januar des laufenden Jahres (oder ab dem ersten geänderten Tag, wenn der früher liegt) bis zum Jahresende. '
+          'Daneben stehen wie bisher Ihre Änderungen (Dienstart, Urlaub geplant, abweichende Minuten, Nachtminuten, Notiz). Die Spalte rechnet den Dienst aus Zyklus, Rhythmus und Feiertagen, wie der Kalender in Arbeit.'),
+    ('p', '<b>Vorgaben und Abgleich.</b> Die Standardwerte der Arbeit (Dienstarten, Zyklus, Einstellungen, Feiertage) werden auf einem frischen Gerät jetzt so angelegt, dass <b>Ihre echten Daten immer gewinnen</b>, wenn Sie eine Abgleich-Datei einlesen. '
+          'Früher konnten die Vorgaben eines frisch geöffneten Geräts die eingelesenen Werte überschreiben. Bereits eingerichtete Geräte sind nicht betroffen.'),
+    ('p', '<b>Fahrzeuge.</b> Unter Haushalt → PKW lassen sich beliebig viele Fahrzeuge anlegen (Chip „Fahrzeug“); es gibt keine Obergrenze.'),
 ]
 
 def hinweis():
