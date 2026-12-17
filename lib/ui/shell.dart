@@ -17,6 +17,7 @@ import '../features/notizen/notizen_page.dart';
 import '../data/write_guard.dart';
 import '../logic/finance.dart';
 import '../logic/nav_layout.dart';
+import 'figuren.dart';
 import 'horseshoe.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -297,6 +298,8 @@ class _SideMenu extends StatelessWidget {
                   ),
                 ),
               ),
+            if (AppStil.figurenSichtbar)
+              const Padding(padding: EdgeInsets.only(top: 16), child: Center(child: FigurBild(Figur.baer, hoehe: 90, radius: 24))),
           ],
         ),
       ),

@@ -285,14 +285,7 @@ class _NotizenPageState extends State<NotizenPage> {
             ),
             Expanded(
               child: shown.isEmpty
-                  ? Center(
-                      child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                          all.isEmpty ? 'Noch keine Einträge. Über „Neu“ legen Sie eine Notiz oder Checkliste an.' : 'Nichts gefunden.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textDim)),
-                    ))
+                  ? EmptyNote(all.isEmpty ? 'Noch keine Einträge. Über „Neu“ legen Sie eine Notiz oder Checkliste an.' : 'Nichts gefunden.')
                   : tiles
                       ? LayoutBuilder(builder: (context, c) {
                           final cols = c.maxWidth < 600 ? 3 : (c.maxWidth / 170).floor().clamp(3, 8);

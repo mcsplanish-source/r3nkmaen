@@ -5,6 +5,7 @@ import '../../data/kalender_repo.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../reiten/forms.dart';
 
 /// Terminkategorien: Name und Farbe, anlegen, ändern, löschen.
 class KategorienPage extends StatelessWidget {
@@ -24,7 +25,7 @@ class KategorienPage extends StatelessWidget {
         stream: repo.watchCalCategories(),
         builder: (context, snap) {
           final cats = snap.data ?? const <CalCategory>[];
-          if (cats.isEmpty) return const Center(child: Text('Noch keine Kategorien.'));
+          if (cats.isEmpty) return const EmptyNote('Noch keine Kategorien.');
           return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
             for (final k in cats)
               Card(

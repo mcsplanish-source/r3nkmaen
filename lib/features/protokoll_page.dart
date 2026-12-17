@@ -7,6 +7,7 @@ import '../data/sync.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'reiten/forms.dart';
 
 /// Änderungsprotokoll: was wurde wann geändert (180 Tage), mit Wiederherstellen.
 class ProtokollPage extends StatefulWidget {
@@ -56,7 +57,7 @@ class _ProtokollPageState extends State<ProtokollPage> {
               builder: (context, snap) {
                 final list = snap.data ?? const <ChangeLogData>[];
                 if (list.isEmpty) {
-                  return const Center(child: Text('Noch keine Änderungen protokolliert.'));
+                  return const EmptyNote('Noch keine Änderungen protokolliert.');
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),

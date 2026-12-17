@@ -10,6 +10,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
+import '../../ui/figuren.dart';
 
 const _suggest = <String, List<String>>{
   'rate': ['Anzahlung', 'Rate', 'Sondertilgung', 'Schlussrate'],
@@ -42,6 +43,7 @@ class _CarPageState extends State<CarPage> {
         if (vs.connectionState == ConnectionState.waiting) return const SizedBox();
         if (vehicles.isEmpty) {
           return ListView(padding: const EdgeInsets.all(12), children: [
+            FigurBanner(Figur.start, maxHoehe: 120),
             const SectionCard(
               title: 'PKW',
               child: Text('Noch kein Fahrzeug. Legen Sie eines an oder lesen Sie unter „Übernahme“ Ihre Excel-Datei ein.'),

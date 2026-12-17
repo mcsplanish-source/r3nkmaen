@@ -6,6 +6,7 @@ import '../data/defaults.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'reiten/forms.dart';
 
 /// Listen, die in der App nicht mehr verwendet werden (bleiben in der Datenbank, stehen aber
 /// nicht mehr in der Übersicht).
@@ -231,7 +232,7 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
             final inList = {for (final c in items) c.label};
             final orphans = (uses.keys.where((v) => !inList.contains(v)).toList()..sort());
             if (items.isEmpty && orphans.isEmpty) {
-              return const Center(child: Text('Noch keine Einträge. Unten rechts hinzufügen.'));
+              return const EmptyNote('Noch keine Einträge. Unten rechts hinzufügen.');
             }
             return ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
