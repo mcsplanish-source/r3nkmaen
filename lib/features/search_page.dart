@@ -13,7 +13,8 @@ import '../ui/shell.dart';
 import 'entry_open.dart';
 import 'hilfe_page.dart';
 import 'notizen/notizen_page.dart';
-import 'reiten/wissen_page.dart' show editEntry;
+import 'reiten/wissen_page.dart' show editEntry, ChecklistViewPage;
+import 'reiten/calendar_page.dart';
 import 'reiten/forms.dart' show EmptyNote;
 import 'sport/exercise_page.dart';
 
@@ -76,6 +77,14 @@ class _SearchPageState extends State<SearchPage> {
     final vehicles = await db.select(db.vehicles).get();
     final bills = await db.select(db.medBills).get();
     final carItems = await db.select(db.carItems).get();
+    final health = await db.select(db.horseHealth).get();
+    final horseDays = await db.select(db.horseDays).get();
+    final calDays = await db.select(db.calendarDays).get();
+    final details = await db.select(db.rideDetails).get();
+    final checklists = await (db.select(db.entries)
+          ..where((t) => t.type.equals(checklistType))
+          ..where((t) => t.deleted.equals(false)))
+        .get();
     final termine = await (db.select(db.appointments)..where((t) => t.deleted.equals(false))).get();
     final raw = await repo.localValue('suchverlauf');
     recent = raw == null ? [] : (jsonDecode(raw) as List).cast<String>();
@@ -119,6 +128,32 @@ class _SearchPageState extends State<SearchPage> {
       } catch (_) {}
       docs.add(SearchDoc('Wissen', e.title, entrySpecs.firstWhere((x) => x.type == e.type).singular, 'wissen:${e.type}', e.id,
           '${e.title} $vals'));
+    }
+    final hname = {for (final h in horses) h.id: h.name};
+    for (final x in health.where((x) => !x.deleted)) {
+      docs.add(SearchDoc('Pferde-Gesundheit', '${hname[x.horseId] ?? 'Pferd'} · ${x.kind}',
+          x.lastOn == null ? (x.note ?? '') : 'zuletzt ${_dmy(x.lastOn)}', 'horse_open', x.horseId, j([x.kind, x.note]), date: x.lastOn));
+    }
+    for (final x in horseDays.where((x) => !x.deleted)) {
+      docs.add(SearchDoc('Pferdekalender', '${hname[x.horseId] ?? 'Pferd'} · ${x.activity ?? 'Eintrag'}',
+          '${_dmy(x.date)}${(x.who ?? '').isEmpty ? '' : ' · ${x.who}'}', 'horse_open', x.horseId, j([x.activity, x.who, x.note, hname[x.horseId]]),
+          date: x.date));
+    }
+    for (final x in calDays.where((x) => !x.deleted && (x.note ?? '').isNotEmpty)) {
+      docs.add(SearchDoc('Tagesnotizen', _dmy(x.date), x.note!, 'cal_day', x.id, j([x.note]), date: x.date));
+    }
+    final rideOf = {for (final r in rides) r.id: r};
+    for (final x in details.where((x) => !x.deleted && rideOf[x.rideId]?.deleted == false)) {
+      final r = rideOf[x.rideId]!;
+      docs.add(SearchDoc('Reiteinheiten', '${hname[r.horseId] ?? 'Pferd'} · ${x.exercise ?? x.section ?? 'Übung'}', _dmy(r.date), 'rides', r.id,
+          j([x.section, x.area, x.exercise, x.reps, x.reaction, x.wentWell, x.wasHard, x.nextHint])));
+    }
+    for (final e in checklists) {
+      String vals = '';
+      try {
+        vals = jsonEncode((jsonDecode(e.data) as Map)['groups']);
+      } catch (_) {}
+      docs.add(SearchDoc('Checklisten', e.title, 'Checkliste (Reiten)', 'checkliste', e.id, '${e.title} $vals'));
     }
     for (final t in helpTopics) {
       docs.add(SearchDoc('Hilfe', t.title, t.intro, 'help', t.title, '${t.title} ${t.intro} ${t.points.join(' ')}'));
@@ -178,6 +213,14 @@ class _SearchPageState extends State<SearchPage> {
       if (e != null && spec != null) await editEntry(context, spec, e);
       return;
     }
+    if (h.table == 'checkliste') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ChecklistViewPage(entryId: h.id)));
+      return;
+    }
+    if (h.table == 'cal_day') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HorseCalendarPage()));
+      return;
+    }
     if (h.table == 'help') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => Scaffold(appBar: AppBar(title: const Text('Hilfe')), body: HilfePage(initialQuery: h.title))));
@@ -210,8 +253,14 @@ class _SearchPageState extends State<SearchPage> {
           autofocus: true,
           style: const TextStyle(color: Colors.white),
           cursorColor: Colors.white,
+          // Die Kopfleiste ist dunkel; der helle Eingabegrund des Farbschemas würde weiße Schrift unlesbar machen.
           decoration: const InputDecoration(
-              hintText: 'Suchen …', hintStyle: TextStyle(color: Color(0xB3FFFFFF)), border: InputBorder.none),
+              hintText: 'Suchen …',
+              hintStyle: TextStyle(color: Color(0xB3FFFFFF)),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none),
           onChanged: (_) {
             area = 'Alle';
             _search();
@@ -223,7 +272,7 @@ class _SearchPageState extends State<SearchPage> {
           ? const Center(child: CircularProgressIndicator())
           : empty
               ? ListView(padding: const EdgeInsets.all(12), children: [
-                  const EmptyNote('Suche in Buchungen, Notizen, Pferden, Reiteinheiten, Sport, Arbeitstagen, Haushalt, Wissen, Aufgaben und der Hilfe. '
+                  const EmptyNote('Suche in Buchungen, Notizen, Pferden (auch Gesundheit und Pferdekalender), Reiteinheiten (auch Übungen), Checklisten, Sport, Arbeitstagen, Haushalt, Wissen, Aufgaben und der Hilfe. '
                       'Auch Datum („12.03.2026“, „März 2026“) und Beträge („45,90“) werden gefunden.'),
                   if (recent.isNotEmpty) ...[
                     const SizedBox(height: 8),

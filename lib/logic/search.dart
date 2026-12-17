@@ -6,6 +6,10 @@ const searchAreas = ['Kalender', 'Finanzen', 'Reiten', 'Sport', 'Arbeit', 'Haush
 const _areaOfGroup = {
   'Buchungen': 'Finanzen',
   'Pferde': 'Reiten',
+  'Pferde-Gesundheit': 'Reiten',
+  'Pferdekalender': 'Reiten',
+  'Tagesnotizen': 'Reiten',
+  'Checklisten': 'Reiten',
   'Reiteinheiten': 'Reiten',
   'Wissen': 'Reiten',
   'Aufgaben': 'Aufgaben',
@@ -96,7 +100,9 @@ List<SearchHit> searchAll(
         '${b.date ?? 'ohne Datum'} · ${b.amount.toStringAsFixed(2)} €', 'bookings', b.id));
   }
   for (final h in horses.where((h) => !h.deleted).where((h) =>
-      _has(h.name, q) || _has(h.owner, q) || _has(h.place, q) || _has(h.stable, q) || _has(h.quirks, q)).take(perGroup)) {
+      _has(h.name, q) || _has(h.owner, q) || _has(h.place, q) || _has(h.stable, q) || _has(h.quirks, q) ||
+      _has(h.breedingName, q) || _has(h.breed, q) || _has(h.father, q) || _has(h.mother, q) || _has(h.vet, q) || _has(h.farrier, q) ||
+      _has(h.insurance, q) || _has(h.chip, q) || _has(h.goals, q) || _has(h.level, q)).take(perGroup)) {
     out.add(SearchHit('Pferde', h.name, [h.place, h.owner].where((x) => (x ?? '').isNotEmpty).join(' · '), 'horses', h.id));
   }
   for (final t in tasks.where((t) => !t.deleted).where((t) => _has(t.title, q) || _has(t.note, q)).take(perGroup)) {
@@ -111,7 +117,8 @@ List<SearchHit> searchAll(
   }
   for (final r in rides
       .where((r) => !r.deleted)
-      .where((r) => dateHit(r.date) || _has(r.remark, q) || _has(r.focus, q) || _has(r.nextFocus, q) || _has(r.trainer, q) || _has(horseName[r.horseId], q))
+      .where((r) => dateHit(r.date) || _has(r.remark, q) || _has(r.focus, q) || _has(r.nextFocus, q) || _has(r.trainer, q) || _has(horseName[r.horseId], q) ||
+          _has(r.place, q) || _has(r.rider, q) || _has(r.tournamentPlace, q) || _has(r.exam, q) || _has(r.weather, q) || _has(r.feeling, q) || _has(r.kind, q))
       .take(perGroup)) {
     out.add(SearchHit('Reiteinheiten', '${horseName[r.horseId] ?? 'Pferd'} · ${r.kind ?? ''}', '${r.date}${(r.remark ?? '').isEmpty ? '' : ' · ${r.remark}'}', 'rides', r.id));
   }
