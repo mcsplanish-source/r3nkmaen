@@ -39,7 +39,9 @@ Future<void> main() async {
   final mode = await _savedTheme();
   final figuren = await _savedFiguren();
   final rund = await _savedRund();
-  runApp(Bootstrap(dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode, figuren: figuren, rund: rund));
+  final schrift = await _savedSchrift();
+  runApp(Bootstrap(
+      dbFile: dbFile, portable: location.portable, protection: protection, themeMode: mode, figuren: figuren, rund: rund, schrift: schrift));
 }
 
 /// Das Farbschema wird auch außerhalb der Datenbank gemerkt, damit der
@@ -70,6 +72,15 @@ Future<bool> _savedRund() async {
   }
 }
 
+/// Die Schriftgröße wird ebenfalls außerhalb der Datenbank gemerkt (Sperrbildschirm); Vorgabe: Normal.
+Future<double> _savedSchrift() async {
+  try {
+    return AppStil.schriftStufe(double.tryParse((await SharedPreferences.getInstance()).getString('schrift') ?? ''));
+  } catch (_) {
+    return 1.0;
+  }
+}
+
 /// Startet das Programm: bei eingerichtetem Passwort zuerst der Sperrbildschirm,
 /// dann wird die (verschlüsselte) Datenbank geöffnet.
 class Bootstrap extends StatefulWidget {
@@ -81,6 +92,7 @@ class Bootstrap extends StatefulWidget {
     this.themeMode,
     this.figuren = true,
     this.rund = false,
+    this.schrift = 1.0,
   });
   final File dbFile;
   final Protection protection;
@@ -88,6 +100,7 @@ class Bootstrap extends StatefulWidget {
   final String? themeMode;
   final bool figuren;
   final bool rund;
+  final double schrift;
 
   @override
   State<Bootstrap> createState() => _BootstrapState();
@@ -105,6 +118,7 @@ class _BootstrapState extends State<Bootstrap> {
     final mode = widget.themeMode ?? 'standard';
     AppStil.figuren = widget.figuren;
     AppStil.rund = widget.rund;
+    AppStil.schrift = widget.schrift;
     final sys = WidgetsBinding.instance.platformDispatcher.platformBrightness;
     AppColors.use(mode == ThemeController.systemId
         ? (sys == Brightness.dark ? Palette.dunkel : Palette.standard)
@@ -146,6 +160,7 @@ class _BootstrapState extends State<Bootstrap> {
       final mode = await repo.localValue('theme') ?? widget.themeMode ?? 'standard';
       final figuren = (await repo.localValue('figuren') ?? (widget.figuren ? '1' : '0')) != '0';
       final rund = (await repo.localValue('form') ?? (widget.rund ? 'rund' : 'klassisch')) == 'rund';
+      final schrift = AppStil.schriftStufe(double.tryParse(await repo.localValue('schrift') ?? '') ?? widget.schrift);
       if (!mounted) return;
       setState(() => app = EigeneApp(
             repo: repo,
@@ -154,6 +169,7 @@ class _BootstrapState extends State<Bootstrap> {
             initialTheme: mode,
             initialFiguren: figuren,
             initialRund: rund,
+            initialSchrift: schrift,
             protection: prot,
             dbFile: widget.dbFile,
           ));
@@ -172,6 +188,7 @@ class _BootstrapState extends State<Bootstrap> {
       locale: const Locale('de', 'DE'),
       supportedLocales: const [Locale('de', 'DE')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => AppStil.mitSchrift(context, child!),
       home: failure != null
           ? Scaffold(
               body: Center(
@@ -197,6 +214,7 @@ class EigeneApp extends StatefulWidget {
     this.initialTheme = 'standard',
     this.initialFiguren = true,
     this.initialRund = false,
+    this.initialSchrift = 1.0,
     this.protection,
     this.dbFile,
   });
@@ -206,6 +224,7 @@ class EigeneApp extends StatefulWidget {
   final String initialTheme;
   final bool initialFiguren;
   final bool initialRund;
+  final double initialSchrift;
   final Protection? protection;
   final File? dbFile;
 
@@ -235,6 +254,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       mode: widget.initialTheme,
       figuren: widget.initialFiguren,
       rund: widget.initialRund,
+      schrift: widget.initialSchrift,
       systemBrightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
     )..addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
@@ -311,6 +331,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
         widget.repo.setLocalValue('theme', theme.mode),
         widget.repo.setLocalValue('figuren', theme.figuren ? '1' : '0'),
         widget.repo.setLocalValue('form', theme.rund ? 'rund' : 'klassisch'),
+        widget.repo.setLocalValue('schrift', '${theme.schrift}'),
       ]);
     } catch (_) {}
     if (!mounted) return;
@@ -320,6 +341,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       await prefs.setString('theme', theme.mode);
       await prefs.setString('figuren', theme.figuren ? '1' : '0');
       await prefs.setString('form', theme.rund ? 'rund' : 'klassisch');
+      await prefs.setString('schrift', '${theme.schrift}');
     } catch (_) {}
   }
 
@@ -369,9 +391,8 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
         locale: const Locale('de', 'DE'),
         supportedLocales: const [Locale('de', 'DE')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: prot == null
-            ? null
-            : (context, child) => LockGate(protection: prot, dbFile: widget.dbFile, child: child!),
+        builder: (context, child) => AppStil.mitSchrift(
+            context, prot == null ? child! : LockGate(protection: prot, dbFile: widget.dbFile, child: child!)),
         home: const Shell(),
       ),
     );

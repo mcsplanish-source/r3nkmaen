@@ -198,7 +198,7 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
       Widget timeField(TextEditingController ctl, TimeOfDay Function() get, void Function(TimeOfDay) set, {Key? key, VoidCallback? done}) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
+              SchriftBreite(
                 width: 84,
                 child: TextField(
                   key: key,
@@ -322,7 +322,7 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
                 const SizedBox(height: 8),
                 Row(children: [
                   const Text('alle '),
-                  SizedBox(
+                  SchriftBreite(
                     width: 56,
                     child: TextFormField(
                       initialValue: '$interval',

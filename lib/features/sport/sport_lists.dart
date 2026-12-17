@@ -157,7 +157,7 @@ class _RunsTabState extends State<RunsTab> {
                       _ZustandFilter(f.state, (v) => _set(f.copyWith(state: () => v))),
                       FilterDrop<String>(label: 'Einheit', value: f.kind, items: kinds, show: (v) => v, width: 190,
                           onChanged: (v) => _set(f.copyWith(kind: () => v))),
-                      SizedBox(
+                      SchriftBreite(
                         width: 95,
                         child: TextField(
                           controller: kmFrom,
@@ -166,7 +166,7 @@ class _RunsTabState extends State<RunsTab> {
                           onChanged: (v) => _set(f.copyWith(kmFrom: () => _num(v))),
                         ),
                       ),
-                      SizedBox(
+                      SchriftBreite(
                         width: 95,
                         child: TextField(
                           controller: kmTo,

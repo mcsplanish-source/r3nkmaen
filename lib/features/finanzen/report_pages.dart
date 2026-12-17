@@ -130,7 +130,12 @@ class _YearReportPageState extends State<YearReportPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(children: [
-                    Expanded(flex: 2, child: Text(monthNames[m])),
+                    // Schmal (Handy, große Schrift): Monat abgekürzt, damit „September“ nicht umbricht.
+                    Expanded(
+                        flex: 2,
+                        child: Text(MediaQuery.sizeOf(context).width < 360 * MediaQuery.textScalerOf(context).scale(1)
+                            ? monthNames[m].substring(0, 3)
+                            : monthNames[m])),
                     Expanded(flex: 2, child: Text(fmtEur(inc[m]), textAlign: TextAlign.right)),
                     Expanded(flex: 2, child: Text(fmtEur(exp[m]), textAlign: TextAlign.right)),
                     Expanded(

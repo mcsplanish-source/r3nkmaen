@@ -154,3 +154,20 @@ class PassendeBreite extends StatelessWidget {
     );
   }
 }
+
+/// Feste Breite, die mit der Schriftgröße wächst (für Eingabefelder mit Beschriftung wie „km von“).
+/// Bei Schrift ×1,0 genau [width]; nie breiter als die Zeile.
+class SchriftBreite extends StatelessWidget {
+  const SchriftBreite({super.key, required this.width, required this.child});
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    return ConstrainedBox(
+      constraints: BoxConstraints.tightFor(width: width * scale),
+      child: child,
+    );
+  }
+}

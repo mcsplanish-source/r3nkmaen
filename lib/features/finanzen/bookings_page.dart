@@ -134,7 +134,7 @@ class _BookingsPageState extends State<BookingsPage> {
                       onChanged: (v) => setState(() { category = v; shown = 100; })),
                   FilterDrop<String>(label: 'Art', value: kind, items: const [kindExpense, kindIncome, kindTransfer],
                       show: (v) => v, width: 140, onChanged: (v) => setState(() { kind = v; shown = 100; })),
-                  SizedBox(
+                  SchriftBreite(
                     width: 190,
                     child: TextField(
                       decoration: const InputDecoration(labelText: 'Suchen (Notiz)', prefixIcon: Icon(Icons.search), isDense: true),

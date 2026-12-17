@@ -674,7 +674,7 @@ class _LeistungenTabState extends State<LeistungenTab> {
         children: [
           Table(
             columnWidths: const {
-              0: FlexColumnWidth(1.3),
+              0: IntrinsicColumnWidth(), // Streckennamen wie „Halbmarathon“ nie mitten im Wort trennen
               1: FlexColumnWidth(1.6),
               2: FlexColumnWidth(1.6),
               3: FlexColumnWidth(1.3),
@@ -686,9 +686,14 @@ class _LeistungenTabState extends State<LeistungenTab> {
                   for (final t in const ['Wettkampf', 'Training', 'Prognose'])
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        t,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      // Bei großer Schrift am Handy verkleinert statt mitten im Wort getrennt.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          t,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                 ],
@@ -969,8 +974,8 @@ class _LeistungenTabState extends State<LeistungenTab> {
             style: TextStyle(color: AppColors.textDim, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: 260,
+          PassendeBreite(
+            minWidth: 260,
             child: DropdownButtonFormField<String?>(
               initialValue: verlaufArt,
               isExpanded: true,
@@ -1076,27 +1081,21 @@ class _LeistungenTabState extends State<LeistungenTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: DateField(
-                  label: 'Früher',
-                  value: vergleichA,
-                  onChanged: (d) =>
-                      setState(() => vergleichA = d ?? vergleichA),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DateField(
-                  label: 'Später',
-                  value: vergleichB,
-                  onChanged: (d) =>
-                      setState(() => vergleichB = d ?? vergleichB),
-                ),
-              ),
-            ],
-          ),
+          // Am Handy untereinander, damit „Früher: 17.12.2025“ ganz lesbar bleibt.
+          LayoutBuilder(builder: (context, c) {
+            final frueher = DateField(
+              label: 'Früher',
+              value: vergleichA,
+              onChanged: (d) => setState(() => vergleichA = d ?? vergleichA),
+            );
+            final spaeter = DateField(
+              label: 'Später',
+              value: vergleichB,
+              onChanged: (d) => setState(() => vergleichB = d ?? vergleichB),
+            );
+            if (c.maxWidth < 520) return Column(children: [frueher, const SizedBox(height: 6), spaeter]);
+            return Row(children: [Expanded(child: frueher), const SizedBox(width: 8), Expanded(child: spaeter)]);
+          }),
           const SizedBox(height: 8),
           Table(
             columnWidths: const {

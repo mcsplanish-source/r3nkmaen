@@ -200,7 +200,7 @@ class _RhythmPageState extends State<RhythmPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  SizedBox(
+                  SchriftBreite(
                     width: 84,
                     child: TextField(
                       controller: rows[i].min,
