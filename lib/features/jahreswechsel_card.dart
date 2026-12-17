@@ -64,7 +64,7 @@ class _JahreswechselCardState extends State<JahreswechselCard> {
                   icon: const Icon(Icons.checklist),
                   label: const Text('Checkliste öffnen'),
                   onPressed: () {
-                    AuswertungenPage.startTab = 3;
+                    AuswertungenPage.startTab = 4;
                     AuswertungenPage.startYear = y;
                     Shell.navigate?.call(9);
                   },

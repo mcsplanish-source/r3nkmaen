@@ -180,7 +180,7 @@ void main() {
     await repo.setHorseFavorite(hid, true);
     expect((await repo.horses()).single.favorite, isTrue);
     expect(await db.customSelect('PRAGMA user_version').getSingle().then((r) => r.read<int>('user_version')),
-        16);
+        AppDatabase.currentSchema);
     await db.close();
   });
 }

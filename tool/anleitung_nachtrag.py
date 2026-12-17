@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.49.0'
+VERSION = '2.50.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -326,6 +326,23 @@ INHALT = [
     ('b', 'Der Bereich <b>Design</b> und „Noch kein Fahrzeug“ haben ein Kopfbild, die Hilfe und das Seitenmenü am PC zeigen den Bären.'),
     ('b', '<b>Größe am PC:</b> Das Kopfbild ist am PC nicht mehr über die ganze Breite gezogen, sondern höchstens 480 Punkte breit und mittig. '
           'Seine Höhe folgt der Breite, so bleiben die Figuren ganz im Bild und es sieht nicht mehr nur ihren Rücken. Am Handy füllt es die Breite.'),
+    ('h2', f'{KAPITEL}.32 Rückblick, Sparziele und Beleg-Fotos (ab 2.50.0)'),
+    ('p', '<b>Rückblick.</b> Die Seite „Rückblick“ zeigt eine Woche oder einen Monat auf einen Blick. Sie öffnen sie über die Karte „Rückblick“ auf der Startseite, den Knopf unter „Schnell“ oder in <b>Auswertungen</b> (erster Reiter). '
+          'Oben wählen Sie Woche oder Monat und blättern mit den Pfeilen. Vier Kacheln fassen den Zeitraum zusammen und nennen den Vergleich mit der Vorwoche bzw. dem Vormonat:'),
+    ('b', '<b>Überschuss:</b> Einnahmen, Ausgaben und größter Ausgabenposten nach denselben Regeln wie die Finanz-Übersicht.'),
+    ('b', '<b>Sport:</b> Einheiten, Läufe mit Kilometern und Ø Pace, Krafttage, anderer Sport und Trainingszeit (nur erledigte Einheiten).'),
+    ('b', '<b>Ritte:</b> Zahl, Stunden im Sattel und Ritte je Pferd.'),
+    ('b', '<b>Arbeitsstunden:</b> Ist, Soll und Saldo nach Dienstplan und Eingaben, bis heute.'),
+    ('p', 'Darunter stehen die offenen Sparziele. Gezählt wird nur bis heute. Am PC stehen die vier Kacheln nebeneinander, am Handy zwei mal zwei; Texte brechen um und werden nicht abgeschnitten. Der Rückblick verändert keine Daten.'),
+    ('p', '<b>Sparziele.</b> In <b>Finanzen → Sparziele</b> legen Sie ein Ziel mit Betrag und Datum an. Der Stand wird entweder als <b>Überschuss seit dem Start</b> gemessen '
+          '(auf Wunsch nur für ein Konto, mit einem Startbetrag) oder als <b>Kontostand eines Sparkontos</b>. Die Karte zeigt Balken, gespart und fehlend, die Restzeit, den nötigen und den bisherigen Betrag je Monat sowie eine Ampel '
+          '(auf Kurs, knapp, hinter dem Plan, erreicht, Zieldatum vorbei). Ziele lassen sich ändern, ablegen und löschen; die Buchungen bleiben unberührt. Ziele werden wie alles andere abgeglichen.'),
+    ('p', '<b>Beleg-Fotos.</b> Beim Bearbeiten einer Buchung hängen Sie bis zu <b>drei</b> Belege an (Kassenbon, Rechnung): aus der Galerie, am PC über die Dateiauswahl, am Handy auch mit der Kamera. '
+          'Ein Tipp auf das Vorschaubild zeigt den Beleg groß mit Zoom; das Kreuz entfernt ihn; gespeichert wird mit „Speichern“. In der Buchungsliste zeigt eine Büroklammer die Belege, der Filter „Mit Beleg“ zeigt nur diese Buchungen.'),
+    ('b', 'Jedes Bild wird auf höchstens 1600 Pixel verkleinert und ohne Ort, Aufnahmezeit und Kameradaten in der verschlüsselten Datenbank gespeichert.'),
+    ('b', 'Belege sind in den Sicherungen enthalten und gehen beim Abgleich mit, wenn sie neu oder geändert sind. Beim Löschen einer Buchung fallen ihre Belege weg. Der Excel-Export enthält keine Bilder.'),
+    ('b', 'Beim Money-Manager-Import wandern die Belege auf die neue Fassung einer ersetzten Buchung (gleicher Tag, Betrag und Art).'),
+    ('b', '<b>Beide Geräte aktualisieren:</b> Die Datenbank bekommt eine neue Tabelle (Schema 17). Vor dem Update legt die App wie immer eine Sicherung an; eine ältere Version lehnt Abgleich-Dateien dieser Version mit einem Hinweis ab.'),
 ]
 
 def hinweis():

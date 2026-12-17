@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
+import 'belege.dart';
 import 'fin_widgets.dart';
 
 Future<void> openBooking(BuildContext context, {Booking? booking}) =>
@@ -27,7 +30,9 @@ class _BookingsPageState extends State<BookingsPage> {
   String search = '';
   int shown = 100;
   bool selecting = false;
+  bool nurMitBeleg = false;
   final sel = <String>{};
+  Stream<Map<String, int>>? _belege;
 
   void _toggle(String id) => setState(() {
         if (!sel.remove(id)) sel.add(id);
@@ -100,9 +105,12 @@ class _BookingsPageState extends State<BookingsPage> {
         icon: const Icon(Icons.add),
         label: const Text('Buchung'),
       ),
-      body: StreamBuilder<List<Booking>>(
+      body: StreamBuilder<Map<String, int>>(
+        stream: _belege ??= repo.watchReceiptCounts(),
+        builder: (context, belegSnap) => StreamBuilder<List<Booking>>(
         stream: repo.watchAllBookings(),
         builder: (context, snap) {
+          final belege = belegSnap.data ?? const <String, int>{};
           final all = (snap.data ?? const <Booking>[]).where((b) => b.source != sourceRideBookAfter2024).toList();
           final years = {for (final b in all) b.year}.toList()..sort((a, b) => b.compareTo(a));
           final accounts = {for (final b in all) if ((b.account ?? '').isNotEmpty) b.account!}.toList()..sort();
@@ -112,6 +120,7 @@ class _BookingsPageState extends State<BookingsPage> {
             if (account != null && b.account != account) return false;
             if (category != null && catOf(b) != category) return false;
             if (kind != null && b.kind != kind) return false;
+            if (nurMitBeleg && !belege.containsKey(b.id)) return false;
             if (search.isNotEmpty) {
               final hay = '${b.note} ${b.description} ${b.subcategory} ${catOf(b)} ${b.toAccount}'.toLowerCase();
               if (!hay.contains(search.toLowerCase())) return false;
@@ -141,6 +150,13 @@ class _BookingsPageState extends State<BookingsPage> {
                       onChanged: (v) => setState(() { search = v; shown = 100; }),
                     ),
                   ),
+                  if (belege.isNotEmpty || nurMitBeleg)
+                    FilterChip(
+                      avatar: const Icon(Icons.attach_file, size: 16),
+                      label: const Text('Mit Beleg'),
+                      selected: nurMitBeleg,
+                      onSelected: (v) => setState(() { nurMitBeleg = v; shown = 100; }),
+                    ),
                 ]),
               ),
               if (selecting)
@@ -192,6 +208,7 @@ class _BookingsPageState extends State<BookingsPage> {
                           return BookingTile(
                             booking: list[i],
                             today: today,
+                            belege: belege[list[i].id] ?? 0,
                             selecting: selecting,
                             selected: sel.contains(list[i].id),
                             onToggle: () => selecting
@@ -208,14 +225,18 @@ class _BookingsPageState extends State<BookingsPage> {
           );
         },
       ),
+      ),
     );
   }
 }
 
 class BookingTile extends StatelessWidget {
-  const BookingTile({super.key, required this.booking, required this.today, this.selecting = false, this.selected = false, this.onToggle});
+  const BookingTile({super.key, required this.booking, required this.today, this.selecting = false, this.selected = false, this.onToggle, this.belege = 0});
   final Booking booking;
   final DateTime today;
+
+  /// Zahl der Beleg-Fotos (zeigt eine Büroklammer).
+  final int belege;
 
   /// Auswahlmodus der Liste: Tippen wählt, statt die Buchung zu öffnen; langes Drücken startet ihn.
   final bool selecting, selected;
@@ -234,7 +255,16 @@ class BookingTile extends StatelessWidget {
       child: ListTile(
         dense: true,
         leading: selecting ? Icon(selected ? Icons.check_box : Icons.check_box_outline_blank) : null,
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: belege == 0
+            ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
+            : Row(children: [
+                Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: belege == 1 ? '1 Beleg' : '$belege Belege',
+                  child: Icon(Icons.attach_file, size: 16, color: AppColors.textDim, semanticLabel: 'mit Beleg'),
+                ),
+              ]),
         subtitle: Text([
           d == null ? '${b.year}' : dateFmt.format(d),
           if (FinanceRepoRec.ruleDate(b) != null) FinanceRepoRec.ruleLabel(b),
@@ -283,6 +313,10 @@ class _BookingEditPageState extends State<BookingEditPage> {
   List<Horse> horses = [];
   bool loaded = false;
 
+  /// Beleg-Fotos; geschrieben wird erst beim Speichern und nur, wenn sie sich geändert haben.
+  List<Uint8List> belege = [];
+  bool belegeGeaendert = false;
+
   Booking? get b => widget.booking;
 
   @override
@@ -307,9 +341,15 @@ class _BookingEditPageState extends State<BookingEditPage> {
     super.didChangeDependencies();
     if (loaded) return;
     loaded = true;
-    Services.of(context).repo.horses().then((h) {
+    final repo = Services.of(context).repo;
+    repo.horses().then((h) {
       if (mounted) setState(() => horses = h);
     });
+    if (b != null) {
+      repo.receipts(b!.id).then((r) {
+        if (mounted && !belegeGeaendert) setState(() => belege = r);
+      });
+    }
   }
 
   @override
@@ -340,7 +380,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
     }
     final repo = Services.of(context).repo;
     final isTransfer = kind == kindTransfer;
-    await repo.saveBooking(
+    final id = await repo.saveBooking(
       id: b?.id,
       data: BookingsCompanion(
         date: Value(date),
@@ -358,6 +398,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
         oneOff: Value(oneOff),
       ),
     );
+    if (belegeGeaendert) await repo.setReceipts(id, belege);
     if (mounted) Navigator.pop(context);
   }
 
@@ -381,7 +422,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
             'Die Serie läuft weiter: Der nächste Termin entsteht wie gewohnt. '
             'Soll die Serie enden, löschen Sie die Vorlage unter Budget > Wiederkehrende Buchungen.';
     if (!await confirm(context, text, ok: 'Löschen')) return;
-    await repo.softDelete(repo.db.bookings, b!.id);
+    await repo.deleteBooking(b!.id);
     if (mounted) Navigator.pop(context);
   }
 
@@ -460,6 +501,13 @@ class _BookingEditPageState extends State<BookingEditPage> {
               onChanged: (v) => setState(() => oneOff = v ?? false),
             ),
           gap(TextBox(desc, 'Beschreibung', lines: 2)),
+          gap(BelegeFeld(
+            belege: belege,
+            onChanged: (v) => setState(() {
+              belege = v;
+              belegeGeaendert = true;
+            }),
+          )),
           Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: const Text('Speichern')),
             if (b != null)

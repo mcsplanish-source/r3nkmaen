@@ -6,6 +6,7 @@ import 'mm_import_page.dart';
 import '../../ui/theme.dart';
 import 'overview_page.dart';
 import 'report_pages.dart';
+import 'sparziele_page.dart';
 import 'vergleich_page.dart';
 
 /// Bereich Finanzen mit Reitern.
@@ -15,6 +16,9 @@ class FinanzenPage extends StatefulWidget {
   /// Reiter „Budget“ (Budgets, Regelbuchungen, Fixkosten).
   static const budgetTab = 5;
 
+  /// Reiter „Sparziele“ (ab 2.50).
+  static const sparzieleTab = 6;
+
   /// Wunsch von außen (z. B. Suche), einen Reiter zu öffnen; wird nach dem Wechsel zurückgesetzt.
   static final tab = ValueNotifier<int?>(null);
 
@@ -23,7 +27,7 @@ class FinanzenPage extends StatefulWidget {
 }
 
 class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderStateMixin {
-  late final TabController _tc = TabController(length: 9, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
+  late final TabController _tc = TabController(length: 10, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
 
   @override
   void initState() {
@@ -64,6 +68,7 @@ class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderSt
                 Tab(text: 'Verlauf'),
                 Tab(text: 'Vergleich'),
                 Tab(text: 'Budget'),
+                Tab(text: 'Sparziele'),
                 Tab(text: 'Konten'),
                 Tab(text: 'Prüfung'),
                 Tab(text: 'Übernahme'),
@@ -81,6 +86,7 @@ class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderSt
                 TrendPage(),
                 FinVergleichPage(),
                 BudgetPage(),
+                SparzielePage(),
                 AccountsPage(),
                 CheckPage(),
                 FinImportPage(),

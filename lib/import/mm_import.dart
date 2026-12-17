@@ -131,7 +131,9 @@ class MoneyManagerImporter {
           fresh.add(r);
         }
       }
-      for (final b in pool.values.expand((x) => x)) {
+      final removed = pool.values.expand((x) => x).toList();
+      final freshIds = [for (final _ in fresh) repo.newId()];
+      for (final b in removed) {
         final s = repo.stampFast();
         await db.customUpdate(
           'UPDATE bookings SET deleted = 1, updated_at = ?, updated_by = ? WHERE id = ?',
@@ -143,11 +145,12 @@ class MoneyManagerImporter {
       }
       await db.batch((batch) {
         batch.insertAll(db.bookings, [
-          for (final r in fresh)
+          for (var i = 0; i < fresh.length; i++)
             () {
+              final r = fresh[i];
               final s = repo.stampFast();
               return BookingsCompanion.insert(
-                id: repo.newId(),
+                id: freshIds[i],
                 updatedAt: s,
                 updatedBy: repo.deviceId,
                 createdAt: s,
@@ -168,6 +171,26 @@ class MoneyManagerImporter {
         ]);
       });
       report.added = fresh.length;
+
+      // Beleg-Fotos wandern mit: Ersetzt der Import eine Buchung, die in der App geändert wurde,
+      // bekommt die neue Fassung (gleicher Tag, gleicher Betrag, gleiche Art) ihre Belege.
+      final used = <int>{};
+      for (final b in removed) {
+        final belege = await repo.receipts(b.id);
+        if (belege.isEmpty) continue;
+        final i = [
+          for (var k = 0; k < fresh.length; k++)
+            if (!used.contains(k) && fresh[k].date == b.date && (fresh[k].amount - b.amount).abs() < 0.005 && fresh[k].kind == b.kind) k
+        ].firstOrNull;
+        if (i == null) {
+          report.problems.add('Buchung vom ${b.date} (${b.amount.toStringAsFixed(2)} €) mit Beleg-Fotos fehlt im Export; '
+              'die Belege sind nicht mehr zugeordnet.');
+          continue;
+        }
+        used.add(i);
+        await repo.setReceipts(freshIds[i], belege);
+        await repo.removeReceipts(b.id);
+      }
 
       // Auswahllisten für Eingabe und Filter
       final accounts = <String>{...rows.map((e) => e.account), ...rows.map((e) => e.toAccount).whereType<String>()};

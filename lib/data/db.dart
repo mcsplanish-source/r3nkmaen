@@ -95,6 +95,16 @@ class HorsePhotos extends Table with SyncColumns {
   TextColumn get image => text()();
 }
 
+/// Beleg-Fotos zu Buchungen (ab 2.50, Schema 17): bis zu drei je Buchung ([slot] 1 bis 3).
+/// Kennung „beleg-Buchung-Platz“, damit zwei Geräte beim Abgleich dieselbe Zeile treffen.
+/// Wie die Pferdebilder ein verkleinertes JPEG ohne Metadaten als Base64-Text in der
+/// verschlüsselten Datenbank.
+class BookingReceipts extends Table with SyncColumns {
+  TextColumn get bookingId => text()();
+  IntColumn get slot => integer()();
+  TextColumn get image => text()();
+}
+
 /// Gesundheitstermine mit Intervall (Impfung, Wurmkur, Hufschmied ...).
 class HorseHealth extends Table with SyncColumns {
   TextColumn get horseId => text()();
@@ -409,6 +419,7 @@ class ChangeLog extends Table {
     CalendarDays,
     Entries,
     Bookings,
+    BookingReceipts,
     Vehicles,
     CarItems,
     MedBills,
@@ -450,7 +461,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Aktuelle Schemaversion. Vor jedem Anheben sichert [BackupService.beforeSchemaUpgrade]
   /// die Datei (siehe main.dart).
-  static const currentSchema = 16;
+  static const currentSchema = 17;
 
   @override
   int get schemaVersion => currentSchema;
@@ -486,6 +497,7 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportother_date ON sport_other (date)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments (start_at)');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_sportmetrics_kind ON sport_metrics (kind, date)');
+      await customStatement('CREATE INDEX IF NOT EXISTS idx_receipts_booking ON booking_receipts (booking_id)');
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -612,6 +624,11 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(horses, horses.favorite);
         }
       }
+      if (from < 17) {
+        // Etappe 2.50: Beleg-Fotos an Buchungen. Nur eine neue Tabelle und ein Index.
+        await m.createTable(bookingReceipts);
+        await customStatement('CREATE INDEX IF NOT EXISTS idx_receipts_booking ON booking_receipts (booking_id)');
+      }
       if (from < 6) {
         await m.createTable(workDays);
         await customStatement(
@@ -627,7 +644,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// Tabellen, die NICHT ins Änderungsprotokoll kommen.
-  static const _notLogged = {'app_settings', 'horse_photos'}; // Bilder: zu groß fürs Protokoll
+  static const _notLogged = {'app_settings', 'horse_photos', 'booking_receipts'}; // Bilder: zu groß fürs Protokoll
 
   /// Legt je Datentabelle zwei Trigger an, die Anlegen und Ändern protokollieren.
   /// Gelöscht wird nur markiert (deleted = 1), das ist eine Änderung.

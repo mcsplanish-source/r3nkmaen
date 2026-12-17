@@ -45,3 +45,13 @@ Uint8List? pferdebildVerkleinern(Uint8List roh, {int maxPx = pferdebildMaxPx, in
 
 /// Argument für `compute`: verkleinert im Hintergrund, damit die Oberfläche nicht ruckelt.
 Uint8List? pferdebildVerkleinernIsolate(Uint8List roh) => pferdebildVerkleinern(roh);
+
+/// Längste Seite eines Beleg-Fotos: groß genug, dass ein Kassenbon lesbar bleibt.
+const belegMaxPx = 1600;
+
+/// JPEG-Qualität der Beleg-Fotos.
+const belegQualitaet = 78;
+
+/// Verkleinert ein Beleg-Foto (Kassenbon, Rechnung) wie [pferdebildVerkleinern], nur größer,
+/// damit Beträge und Kleingedrucktes lesbar bleiben. Metadaten (GPS ...) fallen weg.
+Uint8List? belegVerkleinern(Uint8List roh) => pferdebildVerkleinern(roh, maxPx: belegMaxPx, qualitaet: belegQualitaet);

@@ -7,6 +7,7 @@ import 'package:eigene_app/data/db.dart';
 import 'package:eigene_app/data/repo.dart';
 import 'package:eigene_app/data/sport_repo.dart';
 import 'package:eigene_app/data/work_repo.dart';
+import 'package:eigene_app/features/rueckblick_page.dart';
 import 'package:eigene_app/main.dart';
 import 'package:flutter/widgets.dart' show Scrollable, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,13 @@ void main() {
         await settle();
       }
       await tester.tap(find.text('Auswertungen').last);
+      await settle();
+      await settle();
+      // Erster Reiter ist seit 2.50 der Rückblick; der Monatsdruck folgt.
+      expect(find.byType(RueckblickAnsicht), findsOneWidget);
+      await tester.ensureVisible(tab('Monatsdruck'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(tab('Monatsdruck'));
       await settle();
       await settle();
       expect(find.textContaining('Monatsansicht'), findsOneWidget);
