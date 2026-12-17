@@ -25,24 +25,26 @@ const _defaultKinds = ['lockerer Dauerlauf', 'Dauerlauf', 'Intervalllauf', 'Lang
 
 // ============================================================================ Laufen
 
-Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {String? date, bool plan = false}) async {
+/// [copy]: [r] dient nur als Vorlage (Einheit, Strecke, Schuhe, Uhr); neuer Eintrag mit Datum heute,
+/// Dauer, Puls, Anstrengung, Wetter und Bemerkung bleiben leer.
+Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {String? date, bool plan = false, bool copy = false}) async {
   final repo = Services.of(context).repo;
-  String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  String? dt = copy ? isoDate(DateTime.now()) : (r?.date ?? date ?? isoDate(DateTime.now()));
   var st = r?.state ?? (plan ? 'geplant' : 'erledigt');
   final kind = TextEditingController(text: r?.kind ?? '');
   final km = TextEditingController(text: _txt(r?.km));
-  final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
-  final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
-  final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
-  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
-  final weather = TextEditingController(text: r?.weather ?? '');
+  final dur = TextEditingController(text: copy || r?.seconds == null ? '' : durText(r!.seconds!));
+  final hr = TextEditingController(text: copy ? '' : r?.pulseAvg?.toString() ?? '');
+  final hrMax = TextEditingController(text: copy ? '' : r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: copy ? '' : r?.effort?.toString() ?? '');
+  final weather = TextEditingController(text: copy ? '' : r?.weather ?? '');
   final shoes = TextEditingController(text: r?.shoes ?? (all.isEmpty ? '' : all.first.shoes ?? ''));
   final watch = TextEditingController(text: r?.watch ?? (all.isEmpty ? '' : all.first.watch ?? ''));
-  final note = TextEditingController(text: r?.note ?? '');
+  final note = TextEditingController(text: copy ? '' : r?.note ?? '');
   final kinds = {...topValues(all.map((e) => e.kind)), ..._defaultKinds}.toList();
   await showForm(
     context,
-    r == null ? (plan ? 'Lauf planen' : 'Lauf eintragen') : (r.state == 'geplant' ? 'Geplanten Lauf bearbeiten' : 'Lauf bearbeiten'),
+    copy ? 'Lauf kopieren' : r == null ? (plan ? 'Lauf planen' : 'Lauf eintragen') : (r.state == 'geplant' ? 'Geplanten Lauf bearbeiten' : 'Lauf bearbeiten'),
     (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ZustandWahl(value: st, onChanged: (v) => setS(() => st = v)),
       const SizedBox(height: 10),
@@ -79,7 +81,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       final eff = _int(effort.text);
       if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveRun(
-        id: r?.id,
+        id: copy ? null : r?.id,
         data: SportRunsCompanion(
           date: Value(dt!), state: Value(st), kind: Value(nullIfEmpty(kind.text)), km: Value(_num(km.text)), seconds: Value(s),
           pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), weather: Value(nullIfEmpty(weather.text)),
@@ -88,7 +90,8 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       );
       return null;
     },
-    delete: r == null ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
+    delete: r == null || copy ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
+    onCopy: r == null || copy ? null : () => editRun(context, r, all, copy: true),
   );
   for (final c in [kind, km, dur, hr, hrMax, effort, weather, shoes, watch, note]) {
     c.dispose();
@@ -264,22 +267,23 @@ class SportFilterBar extends StatelessWidget {
 
 // ============================================================================ Anderer Sport
 
-Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherData> all, {String? date, bool plan = false}) async {
+/// [copy]: wie bei [editRun]; Sportart, Strecke und Kosten werden übernommen.
+Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherData> all, {String? date, bool plan = false, bool copy = false}) async {
   final repo = Services.of(context).repo;
-  String? dt = r?.date ?? date ?? isoDate(DateTime.now());
+  String? dt = copy ? isoDate(DateTime.now()) : (r?.date ?? date ?? isoDate(DateTime.now()));
   var st = r?.state ?? (plan ? 'geplant' : 'erledigt');
   final sport = TextEditingController(text: r?.sport ?? '');
   final km = TextEditingController(text: _txt(r?.km));
-  final dur = TextEditingController(text: r?.seconds == null ? '' : durText(r!.seconds!));
-  final hr = TextEditingController(text: r?.pulseAvg?.toString() ?? '');
-  final hrMax = TextEditingController(text: r?.pulseMax?.toString() ?? '');
-  final effort = TextEditingController(text: r?.effort?.toString() ?? '');
-  final weather = TextEditingController(text: r?.weather ?? '');
+  final dur = TextEditingController(text: copy || r?.seconds == null ? '' : durText(r!.seconds!));
+  final hr = TextEditingController(text: copy ? '' : r?.pulseAvg?.toString() ?? '');
+  final hrMax = TextEditingController(text: copy ? '' : r?.pulseMax?.toString() ?? '');
+  final effort = TextEditingController(text: copy ? '' : r?.effort?.toString() ?? '');
+  final weather = TextEditingController(text: copy ? '' : r?.weather ?? '');
   final cost = TextEditingController(text: _txt(r?.cost));
-  final note = TextEditingController(text: r?.note ?? '');
+  final note = TextEditingController(text: copy ? '' : r?.note ?? '');
   await showForm(
     context,
-    r == null ? (plan ? 'Sport planen' : 'Sport eintragen') : (r.state == 'geplant' ? 'Geplanten Sport bearbeiten' : 'Sport bearbeiten'),
+    copy ? 'Sport kopieren' : r == null ? (plan ? 'Sport planen' : 'Sport eintragen') : (r.state == 'geplant' ? 'Geplanten Sport bearbeiten' : 'Sport bearbeiten'),
     (setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ZustandWahl(value: st, onChanged: (v) => setS(() => st = v)),
       const SizedBox(height: 10),
@@ -319,7 +323,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       final eff = _int(effort.text);
       if (effort.text.trim().isNotEmpty && (eff == null || eff < 1 || eff > 10)) return 'Anstrengung bitte als Zahl von 1 bis 10.';
       await repo.saveOtherSport(
-        id: r?.id,
+        id: copy ? null : r?.id,
         data: SportOtherCompanion(
           date: Value(dt!), state: Value(st), sport: Value(sport.text.trim()), km: Value(_num(km.text)), seconds: Value(s),
           pulseAvg: Value(_int(hr.text)), pulseMax: Value(_int(hrMax.text)), effort: Value(_int(effort.text)), cost: Value(_num(cost.text)),
@@ -328,7 +332,8 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       );
       return null;
     },
-    delete: r == null ? null : () => repo.softDelete(repo.db.sportOther, r.id),
+    delete: r == null || copy ? null : () => repo.softDelete(repo.db.sportOther, r.id),
+    onCopy: r == null || copy ? null : () => editOther(context, r, all, copy: true),
   );
   for (final c in [sport, km, dur, hr, hrMax, effort, weather, cost, note]) {
     c.dispose();

@@ -86,10 +86,13 @@ Future<SeriesScope?> askSeriesScope(BuildContext context, {required bool delete}
 /// Neuer Termin (optional am Tag [date]) oder Bearbeiten von [termin].
 /// Bei Serien ist [termin] der Termin an einem Tag (aus [termineBetween]); die Serie selbst
 /// wird aus der Datenbank geholt.
-Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, DateTime? at}) async {
+///
+/// [copy]: [termin] dient nur als Vorlage; es entsteht ein neuer Einzeltermin am heutigen Tag
+/// (Uhrzeit, Dauer, Kategorie, Ort, Notiz und Erinnerung werden übernommen).
+Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, DateTime? at, bool copy = false}) async {
   final repo = Services.of(context).repo;
   final cats = await repo.calCategories();
-  final master = termin == null ? null : await repo.termin(termin.id);
+  final master = termin == null || copy ? null : await repo.termin(termin.id);
   if (!context.mounted) return;
   final occurrence = termin?.firstDay;
 
@@ -99,18 +102,25 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
   final location = TextEditingController(text: termin?.location ?? '');
   final note = TextEditingController(text: termin?.note ?? '');
   var allDay = termin?.allDay ?? false;
-  var startDay = termin == null ? DateTime(base.year, base.month, base.day) : DateTime(termin.start.year, termin.start.month, termin.start.day);
+  var startDay = termin == null || copy
+      ? DateTime(base.year, base.month, base.day)
+      : DateTime(termin.start.year, termin.start.month, termin.start.day);
   var startTime = termin == null
       ? (at != null ? TimeOfDay.fromDateTime(at) : TimeOfDay(hour: now.hour + 1 > 23 ? 9 : now.hour + 1, minute: 0))
       : TimeOfDay.fromDateTime(termin.start);
-  var endDay = termin == null ? startDay : DateTime(termin.end.year, termin.end.month, termin.end.day);
+  var endDay = termin == null
+      ? startDay
+      : (copy
+          ? startDay.add(Duration(days: DateTime(termin.end.year, termin.end.month, termin.end.day)
+              .difference(DateTime(termin.start.year, termin.start.month, termin.start.day)).inDays))
+          : DateTime(termin.end.year, termin.end.month, termin.end.day));
   var endTime = termin == null
       ? (startTime.hour < 23 ? TimeOfDay(hour: startTime.hour + 1, minute: 0) : const TimeOfDay(hour: 23, minute: 59))
       : TimeOfDay.fromDateTime(termin.end);
   if (termin != null && !termin.allDay && termin.end.hour == 0 && termin.end.minute == 0 && termin.end.isAfter(termin.start)) {
     // endet um Mitternacht: als 24:00 des Vortags zeigen wäre verwirrend, also 23:59 am Starttag
     final last = termin.lastDay;
-    endDay = DateTime(last.year, last.month, last.day);
+    endDay = copy ? startDay : DateTime(last.year, last.month, last.day);
     endTime = const TimeOfDay(hour: 23, minute: 59);
   }
   final startCtl = TextEditingController(text: _hm(startTime));
@@ -237,7 +247,7 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
           );
 
       return AlertDialog(
-        title: Text(termin == null ? 'Neuer Termin' : 'Termin bearbeiten'),
+        title: Text(termin == null ? 'Neuer Termin' : (copy ? 'Termin kopieren' : 'Termin bearbeiten')),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
@@ -390,6 +400,17 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
                 close();
               },
               child: Text('Löschen', style: TextStyle(color: AppColors.redText)),
+            ),
+          if (master != null)
+            TextButton(
+              onPressed: () {
+                if (busy) return;
+                busy = true;
+                final src = termin!;
+                Navigator.pop(c);
+                editTermin(context, termin: src, copy: true);
+              },
+              child: const Text('Kopieren'),
             ),
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
           FilledButton(
