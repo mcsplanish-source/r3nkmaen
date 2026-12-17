@@ -159,7 +159,7 @@ class _RunsTabState extends State<RunsTab> {
                       _ZustandFilter(f.state, (v) => _set(f.copyWith(state: () => v))),
                       FilterDrop<String>(label: 'Einheit', value: f.kind, items: kinds, show: (v) => v, width: 190,
                           onChanged: (v) => _set(f.copyWith(kind: () => v))),
-                      SizedBox(
+                      SchriftBreite(
                         width: 95,
                         child: TextField(
                           controller: kmFrom,
@@ -168,7 +168,7 @@ class _RunsTabState extends State<RunsTab> {
                           onChanged: (v) => _set(f.copyWith(kmFrom: () => _num(v))),
                         ),
                       ),
-                      SizedBox(
+                      SchriftBreite(
                         width: 95,
                         child: TextField(
                           controller: kmTo,
@@ -223,7 +223,7 @@ class _ZustandFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilterDrop<String>(
-      label: 'Zustand', value: value, items: zustandNamen.keys.toList(), show: (v) => zustandNamen[v]!, width: 140, onChanged: onChanged);
+      label: 'Zustand', value: value, items: zustandNamen.keys.toList(), show: (v) => zustandNamen[v]!, width: 150, onChanged: onChanged);
 }
 
 /// Filterleiste der Sportlisten: Jahr, Monat, dazu je Bereich weitere Felder ([extra]).
@@ -255,7 +255,7 @@ class SportFilterBar extends StatelessWidget {
           FilterDrop<int>(label: 'Jahr', value: filter.year, items: years, show: (v) => '$v', width: 105,
               onChanged: (v) => onChanged(filter.copyWith(year: () => v))),
           FilterDrop<int>(label: 'Monat', value: filter.month, items: List.generate(12, (i) => i + 1),
-              show: (v) => monthNames[v - 1], width: 130, onChanged: (v) => onChanged(filter.copyWith(month: () => v))),
+              show: (v) => monthNames[v - 1], width: 145, onChanged: (v) => onChanged(filter.copyWith(month: () => v))),
           ...extra,
           if (!filter.isEmpty)
             TextButton.icon(onPressed: onReset, icon: const Icon(Icons.filter_alt_off_outlined), label: const Text('Filter zurücksetzen')),

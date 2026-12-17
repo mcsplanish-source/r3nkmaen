@@ -24,7 +24,7 @@ void main() {
   test('Wolken-Schemen: eindeutig, lesbar, Theme baubar', () {
     final ids = Palette.alle.map((p) => p.id).toList();
     expect(ids.toSet().length, ids.length);
-    expect(Palette.wolken, hasLength(3));
+    expect(Palette.wolken, hasLength(7));
     for (final p in Palette.wolken) {
       expect(p.wolke, true);
       expect(Palette.byId(p.id).id, p.id);

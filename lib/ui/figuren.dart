@@ -26,8 +26,12 @@ enum Figur {
   /// Breite durch Höhe.
   final double verhaeltnis;
 
-  /// Bild der Startseite: im goldenen Schema das Abendlicht, sonst die Schaukel.
-  static Figur get start => AppColors.current.id == 'w-gold' ? abend : schaukel;
+  /// Bild der Startseite: in den goldenen Schemen das Abendlicht, im Lavendel-Schema das Pferd, sonst die Schaukel.
+  static Figur get start => switch (AppColors.current.id) {
+        'w-gold' || 'w-mond' => abend,
+        'w-pferd' => pferd,
+        _ => schaukel,
+      };
 }
 
 /// Zeigt eine Figur mit weichen Ecken; ohne Wolken-Schema oder bei abgeschalteten Figuren nichts.

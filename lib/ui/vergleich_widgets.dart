@@ -94,8 +94,8 @@ class VergleichKopf extends StatelessWidget {
       Text(titel, style: const TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(width: 8),
       if (monate) ...[
-        SizedBox(
-          width: 86,
+        PassendeBreite(
+          minWidth: 86,
           child: DropdownButtonFormField<int>(
             key: ValueKey('$titel-m-${z.month}'),
             initialValue: z.month,
@@ -107,8 +107,8 @@ class VergleichKopf extends StatelessWidget {
         ),
         const SizedBox(width: 6),
       ],
-      SizedBox(
-        width: 92,
+      PassendeBreite(
+        minWidth: 92,
         child: DropdownButtonFormField<int>(
           key: ValueKey('$titel-y-${z.year}'),
           initialValue: z.year,

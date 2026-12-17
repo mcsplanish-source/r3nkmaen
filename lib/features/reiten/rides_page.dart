@@ -114,7 +114,7 @@ class _RidesPageState extends State<RidesPage> {
                         _drop<String>('Pferd', horseId, [for (final h in horses) h.id],
                             (v) => setState(() { horseId = v; shown = 100; }), (v) => names[v] ?? '?'),
                         _drop<String>('Art', kind, kinds, (v) => setState(() { kind = v; shown = 100; }), (v) => v),
-                        SizedBox(
+                        SchriftBreite(
                           width: 180,
                           child: TextField(
                             decoration: const InputDecoration(
@@ -213,8 +213,8 @@ class _RidesPageState extends State<RidesPage> {
   }
 
   Widget _drop<T>(String label, T? value, List<T> items, ValueChanged<T?> on, String Function(T) show) {
-    return SizedBox(
-      width: 170,
+    return PassendeBreite(
+      minWidth: 170,
       child: DropdownButtonFormField<T>(
         initialValue: value,
         isExpanded: true,

@@ -183,8 +183,8 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               IconButton(tooltip: 'Vorheriger Monat', icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
-              SizedBox(
-                width: 130,
+              PassendeBreite(
+                minWidth: 130,
                 child: DropdownButtonFormField<int>(
                   key: ValueKey('m$month'),
                   isExpanded: true,
@@ -194,8 +194,8 @@ class _WorkCalendarTabState extends State<WorkCalendarTab> {
                   onChanged: (v) => _setMonth(year, v ?? month),
                 ),
               ),
-              SizedBox(
-                width: 92,
+              PassendeBreite(
+                minWidth: 92,
                 child: DropdownButtonFormField<int>(
                   key: ValueKey('y$year'),
                   isExpanded: true,

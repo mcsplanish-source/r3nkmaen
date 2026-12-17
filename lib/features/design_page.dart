@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ui/theme.dart';
 import 'aussehen_card.dart';
 import 'form_card.dart';
+import 'schrift_card.dart';
 import 'home_layout_card.dart';
 import 'nav_layout_card.dart';
 import '../ui/figuren.dart';
@@ -23,6 +24,8 @@ class DesignPage extends StatelessWidget {
         FigurBanner(Figur.start),
         const SizedBox(height: 12),
         const FormCard(),
+        const SizedBox(height: 12),
+        const SchriftCard(),
         const SizedBox(height: 12),
         const AussehenCard(),
         const SizedBox(height: 12),

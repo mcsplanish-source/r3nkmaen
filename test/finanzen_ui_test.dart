@@ -87,6 +87,7 @@ void main() {
       await tester.ensureVisible(find.text('Speichern'));
       await tester.pump();
       await tester.tap(find.text('Speichern'));
+      // Speichern läuft in echter Zeit: auf das Schließen des Dialogs warten (CI ist manchmal langsam).
       for (var i = 0; i < 20 && find.text('Buchung kopieren').evaluate().isNotEmpty; i++) {
         await settle();
       }

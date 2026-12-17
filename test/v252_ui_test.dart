@@ -39,7 +39,7 @@ void main() {
     await initializeDateFormatting('de_DE');
     late Repo repo;
     late AppDatabase db;
-    final dir = Directory.systemTemp.createTempSync('eigene_app_v251');
+    final dir = Directory.systemTemp.createTempSync('eigene_app_v252');
     await tester.runAsync(() async {
       db = AppDatabase.file(File('${dir.path}/db.sqlite'));
       repo = await Repo.open(db);

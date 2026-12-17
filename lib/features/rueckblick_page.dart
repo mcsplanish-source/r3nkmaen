@@ -207,7 +207,7 @@ class _RueckblickAnsichtState extends State<RueckblickAnsicht> {
               ),
               RbKachel(
                 key: const ValueKey('rb-arbeit'),
-                titel: 'Arbeitsstunden',
+                titel: 'Arbeitszeit',
                 icon: const Icon(Icons.work_outline),
                 wert: r.arbeitDa ? hhmm(r.istMin) : '–',
                 zeilen: r.arbeitDa
@@ -403,7 +403,7 @@ class RueckblickKarte extends StatelessWidget {
               farbe: r.buchungen == 0 ? null : (r.ueberschuss >= 0 ? AppColors.positive : AppColors.redText)),
           wert('Sport', '${r.sportEinheiten} ×'),
           wert('Ritte', '${r.ritte}'),
-          wert('Arbeitsstunden', r.arbeitDa ? '${hhmm(r.istMin)} Std.' : '–'),
+          wert('Arbeitszeit', r.arbeitDa ? '${hhmm(r.istMin)} Std.' : '–'),
         ];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Diese Woche bisher (${RbZeitraum.woche(today).label})', style: const TextStyle(fontWeight: FontWeight.w600)),
