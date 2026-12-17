@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.52.0'
+VERSION = '2.53.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -235,7 +235,7 @@ INHALT = [
     ('b', 'Bei einer Terminserie gilt die Wahl für jeden Termin der Serie. Die Ruhezeit gilt weiter: Was hineinfällt, kommt am Ende der Ruhezeit. '
           'Die Wahl wird mit dem Eintrag gespeichert und beim Abgleich auf die anderen Geräte übernommen; ältere Versionen auf anderen Geräten sollten vorher ebenfalls aktualisiert werden.'),
     ('h2', f'{KAPITEL}.23 Alte Laufliste einlesen (ab 2.39.0)'),
-    ('p', 'Unter <b>Sport → Import → Excel-Datei wählen</b> lässt sich auch die Laufliste der Jahre vor 2026 einlesen (Blatt <b>Laufen</b> mit den Spalten '
+    ('p', 'Unter <b>Sport → Übernahme → Excel-Datei wählen</b> (ab 2.53.0: <b>Einstellungen → Datenübernahme → Sport</b>, siehe 32.35) lässt sich auch die Laufliste der Jahre vor 2026 einlesen (Blatt <b>Laufen</b> mit den Spalten '
           'Datum, Strecke, Zeit, Bemerkung, Wetter, Ø HF, HF max, Schuhe und Uhr). Vorher sichert die App automatisch.'),
     ('b', 'Der <b>Lauftyp</b> ergibt sich aus der Bemerkung: Intervall → Intervalllauf, Regeneration → Regenerationslauf, langsam, gemütlich, Zone 1-2 oder Zone 2 → lockerer Dauerlauf, '
           'schnell, zügig oder Tempoläufe → Tempolauf, Testlauf → Wettkampf Testlauf. Alles andere und Läufe ohne Bemerkung werden Dauerlauf.'),
@@ -365,6 +365,29 @@ INHALT = [
     ('b', 'Belege sind in den Sicherungen enthalten und gehen beim Abgleich mit, wenn sie neu oder geändert sind. Löscht man eine Buchung, bleiben ihre Belege erhalten, damit „Rückgängig“ alles zurückholt. Der Excel-Export enthält keine Bilder.'),
     ('b', 'Beim Money-Manager-Import wandern die Belege auf die neue Fassung einer ersetzten Buchung (gleicher Tag, Betrag und Art).'),
     ('b', '<b>Beide Geräte aktualisieren:</b> Die Datenbank bekommt eine neue Tabelle (Schema 17). Vor dem Update legt die App wie immer eine Sicherung an; eine ältere Version lehnt Abgleich-Dateien dieser Version mit einem Hinweis ab.'),
+    ('h2', f'{KAPITEL}.35 Sportjahr und Datenübernahme in den Einstellungen (ab 2.53.0)'),
+    ('p', '<b>Sportjahr.</b> In <b>Sport</b> und in <b>Reiten</b> gibt es den neuen Reiter <b>Jahr</b>. Er zeigt ein Kästchen je Tag des Jahres. '
+          'Die Farbe richtet sich nach der Dauer an diesem Tag: blass ohne Sport, dann vier Stufen (unter 30 Minuten oder ohne eingetragene Dauer, ab 30 Minuten, ab 1 Stunde, ab 1,5 Stunden). '
+          'Die Farben kommen aus dem gewählten Farbschema, auch in den Wolken-Schemen und den dunklen Schemen. Eine Legende steht unter den Kästchen.'),
+    ('b', 'Oben wählen Sie das <b>Jahr</b> (Pfeile) und die <b>Art</b>: Alles, Laufen, Kraft, Reiten oder Anderer Sport. In Reiten startet der Reiter mit „Reiten“, in Sport mit „Alles“.'),
+    ('b', '<b>Am PC</b> steht das ganze Jahr in einer Fläche: eine Spalte je Woche, Montag oben, Monatsnamen darüber. <b>Am Handy</b> stehen die Monate untereinander (zwei nebeneinander), '
+          'jeder als kleine Wochenansicht mit der Zahl der aktiven Tage. Der heutige Tag ist orange umrandet.'),
+    ('b', 'Ein <b>Tipp auf ein Kästchen</b> öffnet den Eintrag (Lauf, Krafttag, Reiteinheit, anderer Sport). Gibt es an dem Tag mehrere Einheiten, wählen Sie ihn aus einer kurzen Liste. Am PC zeigt das Darüberfahren mit der Maus Datum, Einheit und Dauer.'),
+    ('b', 'Darunter vier Kacheln: <b>aktive Tage</b> (mit Anteil an den bisherigen Tagen), <b>längste Serie</b> (Tage in Folge mit Sport, dazu die laufende Serie), '
+          '<b>längste Pause</b> (Tage in Folge ohne Sport, im laufenden Jahr nur bis heute) und <b>Gesamtzeit</b> der Einheiten mit Dauer.'),
+    ('b', 'Gezählt werden nur erledigte Einheiten, keine geplanten oder ausgefallenen. Kraft zählt je Tag als eine Einheit. Das Sportjahr rechnet nur und ändert keine Daten; die Datenbank bleibt unverändert.'),
+    ('p', '<b>Datenübernahme in den Einstellungen.</b> Die Reiter <b>Übernahme</b> aus Finanzen, Arbeit, Sport, Reiten und Haushalt sind aus den Bereichen verschwunden. '
+          'Sie stehen jetzt gesammelt unter <b>Einstellungen → Datenübernahme</b>, damit sie bei einem Neuaufbau weiter zur Verfügung stehen. '
+          'Jeder Bereich hat eine kurze Erklärung, welche Datei er einliest; ein Tipp öffnet die bekannte Übernahme-Seite. Funktion und Daten sind unverändert:'),
+    ('b', '<b>Finanzen:</b> Money-Manager-Export (Buchungen mit Vergleich Datei gegen Programm), Budgets und Fixkosten aus der Auswertung, und die <b>Pferd-Zuordnung</b> (Stichwörter, die Reiten-Buchungen einem Pferd zuordnen).'),
+    ('b', '<b>Arbeit:</b> Einstellungen, Dienstarten, Urlaubskonto, Feiertage und Kalender aus „Haushalt 2026 NEU“.'),
+    ('b', '<b>Sport:</b> Lauftraining, Krafttraining, Anderer Sport und die alte Laufliste (Blatt „Laufen“).'),
+    ('b', '<b>Reiten:</b> das Reittagebuch mit Pferden, Einheiten, Pferdekalender, Ausgaben, Aufgaben, Checklisten und Wissen.'),
+    ('b', '<b>Haushalt:</b> PKW, „Arzt &amp; Vers.“ und Aufgaben.'),
+    ('b', '<b>Kalender aus Kal3nder:</b> dieselbe Übernahme wie unter Kalender → Import, die dort auch bleibt.'),
+    ('p', 'Wie bisher wird vor jedem Einlesen automatisch gesichert, und was schon übernommen ist, wird weder doppelt angelegt noch überschrieben. '
+          'Für einen kompletten Neuaufbau ist die <b>Sicherung</b> (Einstellungen → Sicherung → Wiederherstellen) der bessere Weg, weil sie auch alles enthält, was Sie seit der Übernahme eingetragen haben. '
+          'Wo bisher ein Hinweis auf „Übernahme“ stand (zum Beispiel bei leeren Listen), steht jetzt der neue Weg.'),
 ]
 
 def hinweis():

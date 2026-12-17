@@ -14,7 +14,8 @@ import 'report_tab.dart';
 import 'settings_tab.dart';
 import 'today_tab.dart';
 
-/// Bereich Arbeit: Heute, Kalender, Urlaub & Konten, Auswertung, Dienste & Einstellungen, Übernahme.
+/// Bereich Arbeit: Heute, Kalender, Urlaub & Konten, Auswertung, Dienste & Einstellungen.
+/// Die Excel-Übernahme (WorkImportPage) steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class ArbeitPage extends StatefulWidget {
   const ArbeitPage({super.key});
   @override
@@ -37,7 +38,7 @@ class _ArbeitPageState extends State<ArbeitPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 5,
       child: Column(
         children: [
           Material(
@@ -51,14 +52,13 @@ class _ArbeitPageState extends State<ArbeitPage> {
                 Tab(text: 'Urlaub & Konten'),
                 Tab(text: 'Auswertung'),
                 Tab(text: 'Dienste & Einstellungen'),
-                Tab(text: 'Übernahme'),
               ],
             ),
           ),
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [WorkTodayTab(), WorkCalendarTab(), WorkLeaveTab(), WorkReportTab(), WorkSettingsTab(), WorkImportPage()],
+              children: [WorkTodayTab(), WorkCalendarTab(), WorkLeaveTab(), WorkReportTab(), WorkSettingsTab()],
             ),
           ),
         ],

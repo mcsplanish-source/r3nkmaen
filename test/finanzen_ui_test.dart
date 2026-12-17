@@ -135,9 +135,8 @@ void main() {
       await openTab('Konten');
       expect(find.text('Girokonto'), findsOneWidget);
       expect(find.textContaining('900,00 €'), findsWidgets); // 3000 - 800 - 800 (Kopie) - 500
-      await openTab('Übernahme');
-      expect(find.text('Money-Manager-Export einlesen'), findsOneWidget);
-      expect(find.textContaining('Einstellungen aus der Auswertung'), findsOneWidget);
+      // Seit 2.53.0 steht die Übernahme unter Einstellungen → Datenübernahme.
+      expect(find.text('Übernahme', skipOffstage: false), findsNothing);
     });
   }
 }

@@ -27,7 +27,7 @@ Widget _bookingsBuilder(Widget Function(BuildContext, List<Booking>) build) => B
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) return const SizedBox();
           final all = snap.data ?? const <Booking>[];
-          if (all.isEmpty) return const EmptyNote('Noch keine Buchungen. Unter „Übernahme“ den Excel-Export einlesen.');
+          if (all.isEmpty) return const EmptyNote('Noch keine Buchungen. Unter Einstellungen → Datenübernahme den Excel-Export einlesen.');
           return build(context, all);
         },
       );
@@ -323,7 +323,7 @@ class _BudgetPageState extends State<BudgetPage> {
                         style: TextStyle(color: AppColors.textDim, fontSize: 12)),
                     const SizedBox(height: 6),
                     if (rows.isEmpty)
-                      const Text('Noch keine Monatsbudgets. Unten „Bearbeiten“ oder unter „Übernahme“ die Einstellungen aus der Auswertung einlesen.'),
+                      const Text('Noch keine Monatsbudgets. Unten „Bearbeiten“ oder unter Einstellungen → Datenübernahme → Finanzen die Einstellungen aus der Auswertung einlesen.'),
                     for (final r in rows)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
@@ -350,7 +350,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   title: 'Fixkosten',
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     if (fr.isEmpty)
-                      const Text('Noch keine Fixkostenliste. Unter „Übernahme“ die Einstellungen aus der Auswertung einlesen.')
+                      const Text('Noch keine Fixkostenliste. Unter Einstellungen → Datenübernahme → Finanzen die Einstellungen aus der Auswertung einlesen.')
                     else ...[
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,

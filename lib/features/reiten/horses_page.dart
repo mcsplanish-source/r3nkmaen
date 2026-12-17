@@ -170,7 +170,7 @@ class _HorsesPageState extends State<HorsesPage> {
               Expanded(
                 child: list.isEmpty
                     ? const EmptyNote('Noch keine Pferde. Mit „+ Pferd“ anlegen oder die Excel-Datei '
-                        'unter „Übernahme“ einlesen.', figur: Figur.pferd)
+                        'unter Einstellungen → Datenübernahme einlesen.', figur: Figur.pferd)
                     : StreamBuilder<Map<String, Uint8List>>(
                         stream: bilderStream,
                         builder: (context, bsnap) {

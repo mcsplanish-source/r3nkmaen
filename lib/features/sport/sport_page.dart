@@ -10,9 +10,11 @@ import '../../ui/widgets.dart';
 import 'leistungen_page.dart';
 import 'sport_lists.dart';
 import 'sport_overview.dart';
+import 'sportjahr_page.dart';
 import 'vergleich_page.dart';
 
-/// Bereich Sport: Übersicht, Laufen, Kraft, Anderer Sport, Übernahme.
+/// Bereich Sport: Übersicht, Jahr, Vergleich, Leistungen, Laufen, Kraft, Anderer Sport.
+/// Die Excel-Übernahme steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class SportPage extends StatelessWidget {
   const SportPage({super.key});
 
@@ -29,19 +31,19 @@ class SportPage extends StatelessWidget {
               tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(text: 'Übersicht'),
+                Tab(text: 'Jahr'),
                 Tab(text: 'Vergleich'),
                 Tab(text: 'Leistungen'),
                 Tab(text: 'Laufen'),
                 Tab(text: 'Kraft'),
                 Tab(text: 'Anderer Sport'),
-                Tab(text: 'Übernahme'),
               ],
             ),
           ),
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [SportOverviewTab(), SportVergleichTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab(), SportImportPage()],
+              children: [SportOverviewTab(), SportJahrTab(), SportVergleichTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab()],
             ),
           ),
         ],

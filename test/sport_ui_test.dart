@@ -124,8 +124,8 @@ void main() {
       await settle();
       await openTab('Anderer Sport');
       expect(find.textContaining('Radfahren'), findsWidgets);
-      await openTab('Übernahme');
-      expect(find.text('Sport aus Excel einlesen'), findsOneWidget);
+      // Seit 2.53.0 steht die Übernahme unter Einstellungen → Datenübernahme.
+      expect(find.text('Übernahme', skipOffstage: false), findsNothing);
     });
   }
 }

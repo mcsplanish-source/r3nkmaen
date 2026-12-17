@@ -2,13 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'calendar_page.dart';
 import 'horses_page.dart';
-import 'import_page.dart';
 import 'rides_page.dart';
+import '../../logic/sportjahr.dart';
 import '../../ui/theme.dart';
+import '../sport/sportjahr_page.dart';
 import 'stats_page.dart';
 import 'wissen_page.dart';
 
-/// Bereich Reiten mit Reitern: Tagebuch, Pferde, Kalender, Turniere, Wissen, Auswertung, Übernahme.
+/// Bereich Reiten mit Reitern: Tagebuch, Pferde, Kalender, Turniere, Wissen, Auswertung, Jahr.
+/// Die Excel-Übernahme steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class ReitenPage extends StatelessWidget {
   const ReitenPage({super.key});
 
@@ -30,7 +32,7 @@ class ReitenPage extends StatelessWidget {
                 Tab(text: 'Turniere'),
                 Tab(text: 'Wissen'),
                 Tab(text: 'Auswertung'),
-                Tab(text: 'Übernahme'),
+                Tab(text: 'Jahr'),
               ],
             ),
           ),
@@ -44,7 +46,7 @@ class ReitenPage extends StatelessWidget {
                 TournamentsPage(),
                 WissenPage(),
                 ReitenStatsPage(),
-                ReitenImportPage(),
+                SportJahrTab(startArt: SjArt.reiten),
               ],
             ),
           ),

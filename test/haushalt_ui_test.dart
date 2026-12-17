@@ -96,8 +96,8 @@ void main() {
       await settle();
       await openTab('Aufgaben');
       expect(find.textContaining('Erledigt diesen Monat'), findsOneWidget);
-      await openTab('Übernahme');
-      expect(find.text('Haushalt-Excel einlesen'), findsOneWidget);
+      // Seit 2.53.0 steht die Übernahme unter Einstellungen → Datenübernahme.
+      expect(find.text('Übernahme', skipOffstage: false), findsNothing);
     });
   }
 }

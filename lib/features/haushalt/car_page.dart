@@ -47,7 +47,7 @@ class _CarPageState extends State<CarPage> {
             FigurBanner(Figur.start, maxHoehe: 120),
             const SectionCard(
               title: 'PKW',
-              child: Text('Noch kein Fahrzeug. Legen Sie eines an oder lesen Sie unter „Übernahme“ Ihre Excel-Datei ein.'),
+              child: Text('Noch kein Fahrzeug. Legen Sie eines an oder lesen Sie unter Einstellungen → Datenübernahme Ihre Excel-Datei ein.'),
             ),
             FilledButton.icon(onPressed: () => editVehicle(context), icon: const Icon(Icons.add), label: const Text('Fahrzeug anlegen')),
           ]);

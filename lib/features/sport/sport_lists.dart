@@ -143,7 +143,7 @@ class _RunsTabState extends State<RunsTab> {
             onPlan: () => editRun(context, null, runs, plan: true),
           ),
           body: every.isEmpty
-              ? const EmptyNote('Noch keine Läufe. Mit „Lauf“ den ersten eintragen oder unter Übernahme aus Excel einlesen.')
+              ? const EmptyNote('Noch keine Läufe. Mit „Lauf“ den ersten eintragen oder unter Einstellungen → Datenübernahme aus Excel einlesen.')
               : Column(children: [
                   SportFilterBar(
                     filter: f,

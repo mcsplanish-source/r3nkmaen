@@ -11,14 +11,15 @@ import '../tasks_page.dart';
 import 'car_page.dart';
 import 'med_page.dart';
 
-/// Bereich Haushalt: PKW, Arzt & Versicherung, Aufgaben, Übernahme.
+/// Bereich Haushalt: PKW, Arzt & Versicherung, Aufgaben.
+/// Die Excel-Übernahme (HaushaltImportPage) steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class HaushaltPage extends StatelessWidget {
   const HaushaltPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 3,
       child: Column(
         children: [
           Material(
@@ -30,14 +31,13 @@ class HaushaltPage extends StatelessWidget {
                 Tab(text: 'PKW'),
                 Tab(text: 'Arzt & Versicherung'),
                 Tab(text: 'Aufgaben'),
-                Tab(text: 'Übernahme'),
               ],
             ),
           ),
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [CarPage(), MedPage(), TasksPage(), HaushaltImportPage()],
+              children: [CarPage(), MedPage(), TasksPage()],
             ),
           ),
         ],
