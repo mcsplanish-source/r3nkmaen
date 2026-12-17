@@ -69,6 +69,7 @@ Future<void> showForm(
   Widget Function(StateSetter setS) body, {
   required Future<String?> Function() save,
   Future<void> Function()? delete,
+  VoidCallback? onCopy,
 }) {
   return showDialog<void>(
     context: context,
@@ -84,6 +85,14 @@ Future<void> showForm(
                 if (c.mounted) Navigator.pop(c);
               },
               child: const Text('Löschen'),
+            ),
+          if (onCopy != null)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(c);
+                onCopy();
+              },
+              child: const Text('Kopieren'),
             ),
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
           FilledButton(

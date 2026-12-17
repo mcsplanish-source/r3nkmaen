@@ -301,25 +301,26 @@ Future<void> editVehicle(BuildContext context, {Vehicle? vehicle}) async {
   }
 }
 
-Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, required String kind}) async {
+/// [copy]: [item] dient nur als Vorlage; neuer Eintrag mit Datum heute, Kilometerstand leer.
+Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, required String kind, bool copy = false}) async {
   final repo = Services.of(context).repo;
   final existing = await repo.db.customSelect(
       'SELECT DISTINCT category AS c FROM car_items WHERE kind = ? AND deleted = 0 AND category IS NOT NULL',
       variables: [Variable(kind)]).get();
   final cats = <String>{..._suggest[kind]!, for (final r in existing) r.read<String>('c')}.toList();
-  var date = item?.date ?? isoDate(DateTime.now());
+  var date = copy ? isoDate(DateTime.now()) : (item?.date ?? isoDate(DateTime.now()));
   String? cat = item?.category ?? (kind == 'kraftstoff' ? 'Benzin' : (kind == 'km' ? 'Monatsstand' : null));
   if (cat != null && !cats.contains(cat)) cats.add(cat);
   final comment = TextEditingController(text: item?.comment ?? '');
   final amount = TextEditingController(text: item == null || kind == 'km' ? '' : fmtNum(item.amount, digits: 2));
   final liters = TextEditingController(text: item?.liters == null ? '' : fmtNum(item!.liters, digits: 2));
-  final km = TextEditingController(text: item?.km?.toString() ?? '');
+  final km = TextEditingController(text: copy ? '' : item?.km?.toString() ?? '');
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setS) => AlertDialog(
-        title: Text('${_kindLabels[kind]}${item == null ? '' : ' bearbeiten'}'),
+        title: Text('${_kindLabels[kind]}${item == null ? '' : (copy ? ' kopieren' : ' bearbeiten')}'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -335,9 +336,9 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
               ),
               const SizedBox(height: 10),
               if (kind == 'km')
-                TextBox(km, 'Kilometerstand', number: true, autofocus: item == null)
+                TextBox(km, 'Kilometerstand', number: true, autofocus: item == null || copy)
               else
-                TextBox(amount, 'Kosten (€)', number: true, autofocus: item == null),
+                TextBox(amount, 'Kosten (€)', number: true, autofocus: item == null || copy),
               if (kind == 'kraftstoff') ...[
                 const SizedBox(height: 10),
                 TextBox(liters, 'Liter (optional)', number: true),
@@ -348,7 +349,15 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
           ),
         ),
         actions: [
-          if (item != null)
+          if (item != null && !copy)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(c);
+                editCarItem(context, v, item: item, kind: kind, copy: true);
+              },
+              child: const Text('Kopieren'),
+            ),
+          if (item != null && !copy)
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Eintrag wirklich löschen?', ok: 'Löschen')) {
@@ -368,7 +377,7 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
                 return;
               }
               await repo.saveCarItem(
-                id: item?.id,
+                id: copy ? null : item?.id,
                 data: CarItemsCompanion(
                   vehicleId: Value(v.id),
                   kind: Value(kind),

@@ -13,9 +13,9 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
 
-Future<void> openRide(BuildContext context, {Ride? ride, String? horseId, String? date, Map<String, dynamic>? template}) =>
+Future<void> openRide(BuildContext context, {Ride? ride, String? horseId, String? date, Map<String, dynamic>? template, Ride? copyOf}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => RideEditPage(ride: ride, horseId: horseId, date: date, template: template)));
+        builder: (_) => RideEditPage(ride: ride, horseId: horseId, date: date, template: template, copyOf: copyOf)));
 
 /// Reittagebuch: alle Einheiten mit Filtern.
 class RidesPage extends StatefulWidget {
@@ -303,8 +303,12 @@ class _Det {
 }
 
 class RideEditPage extends StatefulWidget {
-  const RideEditPage({super.key, this.ride, this.horseId, this.date, this.template});
+  const RideEditPage({super.key, this.ride, this.horseId, this.date, this.template, this.copyOf});
   final Ride? ride;
+
+  /// Kopie: Pferd, Art, Ort, Dauer, Schwerpunkt, Übungen usw. werden übernommen, Datum ist heute;
+  /// Bewertungen, Bemerkung und Turnierergebnis bleiben leer.
+  final Ride? copyOf;
 
   /// Vorbelegung aus einer Vorlage: horseId, kind, minutes, focus.
   final Map<String, dynamic>? template;
@@ -363,6 +367,19 @@ class _RideEditPageState extends State<RideEditPage> {
       t[k] = TextEditingController(text: v[k] ?? '');
     }
     lessonC.text = r?.lessonNo?.toString() ?? '';
+    final c = widget.copyOf;
+    if (r == null && c != null) {
+      horseId = c.horseId;
+      rider = c.rider;
+      kind = c.kind;
+      frame = c.frame;
+      trainer = c.trainer;
+      place = c.place;
+      intensity = c.intensity;
+      t['minutes']!.text = c.minutes?.toString() ?? '';
+      t['cost']!.text = c.cost == null ? '' : fmtNum(c.cost!, digits: 2);
+      t['focus']!.text = c.focus ?? '';
+    }
     final tpl = widget.template;
     if (r == null && tpl != null) {
       horseId = tpl['horseId'] as String? ?? horseId;
@@ -405,6 +422,16 @@ class _RideEditPageState extends State<RideEditPage> {
                     wentWell: d.wentWell, wasHard: d.wasHard, nextHint: d.nextHint),
             ]);
       });
+    } else if (widget.copyOf != null) {
+      repo.watchDetails(widget.copyOf!.id).first.then((rows) {
+        if (!mounted) return;
+        setState(() => details = [
+              for (final d in rows)
+                _Det(section: d.section, area: d.area, exercise: d.exercise, minutes: d.minutes,
+                    reps: d.reps, difficulty: d.difficulty),
+            ]);
+      });
+      if (horseId != null) _horseChosen(horseId!);
     } else if (horseId != null) {
       _horseChosen(horseId!);
     }
@@ -567,7 +594,7 @@ class _RideEditPageState extends State<RideEditPage> {
     Widget gap(Widget w) => Padding(padding: const EdgeInsets.only(bottom: 12), child: w);
     return Scaffold(
       appBar: AppBar(
-        title: Text(ride == null ? 'Neue Reiteinheit' : 'Einheit bearbeiten'),
+        title: Text(ride == null ? (widget.copyOf == null ? 'Neue Reiteinheit' : 'Einheit kopieren') : 'Einheit bearbeiten'),
         actions: [
           if (horseId != null)
             IconButton(
@@ -700,10 +727,19 @@ class _RideEditPageState extends State<RideEditPage> {
               ),
             ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: const Text('Speichern')),
-              const SizedBox(width: 12),
+              if (ride != null)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+                      builder: (_) => RideEditPage(copyOf: ride, date: isoDate(DateTime.now())))),
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Kopieren'),
+                ),
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
             ],
           ),

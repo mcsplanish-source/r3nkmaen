@@ -7,7 +7,7 @@ import 'package:eigene_app/data/db.dart';
 import 'package:eigene_app/data/finance_repo.dart';
 import 'package:eigene_app/data/repo.dart';
 import 'package:eigene_app/main.dart';
-import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:flutter/widgets.dart' show EditableText, SizedBox;
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -76,6 +76,21 @@ void main() {
       await tester.tap(find.text('Miete'));
       await settle();
       expect(find.text('Buchung bearbeiten'), findsOneWidget);
+      // Kopieren: neue Buchung mit denselben Werten, Datum heute; Speichern legt eine zweite Miete an.
+      await tester.ensureVisible(find.text('Kopieren'));
+      await tester.pump();
+      await tester.tap(find.text('Kopieren'));
+      await settle();
+      expect(find.text('Buchung kopieren'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is EditableText && w.controller.text.startsWith('800')), findsOneWidget);
+      await tester.ensureVisible(find.text('Speichern'));
+      await tester.pump();
+      await tester.tap(find.text('Speichern'));
+      await settle();
+      expect(find.text('Miete'), findsAtLeastNWidgets(2));
+      await tester.tap(find.text('Miete').first);
+      await settle();
+      expect(find.text('Buchung bearbeiten'), findsOneWidget);
       await tester.tap(find.byTooltip('Zurück'));
       await settle();
       Future<void> openTab(String t) async {
@@ -99,7 +114,7 @@ void main() {
       expect(find.textContaining('Anzahl Buchungen'), findsOneWidget);
       await openTab('Konten');
       expect(find.text('Girokonto'), findsOneWidget);
-      expect(find.textContaining('1.700,00 €'), findsWidgets); // 3000 - 800 - 500
+      expect(find.textContaining('900,00 €'), findsWidgets); // 3000 - 800 - 800 (Kopie) - 500
       await openTab('Übernahme');
       expect(find.text('Money-Manager-Export einlesen'), findsOneWidget);
       expect(find.textContaining('Einstellungen aus der Auswertung'), findsOneWidget);

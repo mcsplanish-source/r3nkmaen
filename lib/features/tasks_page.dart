@@ -176,7 +176,9 @@ class _TaskTile extends StatelessWidget {
 }
 
 /// Dialog zum Anlegen und Bearbeiten einer Aufgabe.
-Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
+///
+/// [copy]: [task] dient nur als Vorlage; neue, offene Aufgabe (Fälligkeit heute, falls die Vorlage eine hatte).
+Future<void> editTask(BuildContext context, {Task? task, String? area, bool copy = false}) async {
   final repo = Services.of(context).repo;
   final prios = await repo.choiceLabels('prioritaet');
   final stati = await repo.choiceLabels('aufgabenStatus');
@@ -185,8 +187,8 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
   final note = TextEditingController(text: task?.note ?? '');
   var selArea = task?.area ?? area ?? 'Allgemein';
   var prio = task?.priority ?? 'mittel';
-  var status = task?.status ?? 'offen';
-  DateTime? due = parseIso(task?.dueOn);
+  var status = copy ? 'offen' : (task?.status ?? 'offen');
+  DateTime? due = copy ? (task?.dueOn == null ? null : parseIso(isoDate(DateTime.now()))) : parseIso(task?.dueOn);
   String repeat = task?.repeat ?? 'einmalig';
   var erinnerung = ErinnerungWahl.parse(task?.reminder);
 
@@ -194,7 +196,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, setS) => AlertDialog(
-        title: Text(task == null ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'),
+        title: Text(task == null ? 'Neue Aufgabe' : (copy ? 'Aufgabe kopieren' : 'Aufgabe bearbeiten')),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -290,7 +292,15 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
           ),
         ),
         actions: [
-          if (task != null)
+          if (task != null && !copy)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(c);
+                editTask(context, task: task, copy: true);
+              },
+              child: const Text('Kopieren'),
+            ),
+          if (task != null && !copy)
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Aufgabe wirklich löschen?', ok: 'Löschen')) {
@@ -305,7 +315,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
             onPressed: () async {
               if (title.text.trim().isEmpty) return;
               await repo.saveTask(
-                id: task?.id,
+                id: copy ? null : task?.id,
                 title: title.text,
                 area: selArea,
                 priority: prio,
@@ -317,7 +327,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area}) async {
                 dueDay: repeat == 'einmalig' ? null : due?.day,
                 startMonth: task?.startMonth,
                 reminder: erinnerung.encoded,
-                doneOnKeep: task?.doneOn,
+                doneOnKeep: copy ? null : task?.doneOn,
               );
               if (c.mounted) Navigator.pop(c);
             },

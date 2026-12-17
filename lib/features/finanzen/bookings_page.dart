@@ -159,8 +159,11 @@ class BookingTile extends StatelessWidget {
 // ------------------------------------------------------------------ Bearbeiten
 
 class BookingEditPage extends StatefulWidget {
-  const BookingEditPage({super.key, this.booking});
+  const BookingEditPage({super.key, this.booking, this.copyOf});
   final Booking? booking;
+
+  /// Kopie: Felder werden übernommen, gespeichert wird eine neue Buchung (Datum heute).
+  final Booking? copyOf;
   @override
   State<BookingEditPage> createState() => _BookingEditPageState();
 }
@@ -181,8 +184,8 @@ class _BookingEditPageState extends State<BookingEditPage> {
   @override
   void initState() {
     super.initState();
-    final x = b;
-    date = x?.date ?? isoDate(DateTime.now());
+    final x = b ?? widget.copyOf;
+    date = b?.date ?? isoDate(DateTime.now());
     kind = x?.kind ?? kindExpense;
     account = x?.account;
     toAccount = x?.toAccount;
@@ -254,6 +257,17 @@ class _BookingEditPageState extends State<BookingEditPage> {
     if (mounted) Navigator.pop(context);
   }
 
+  /// Öffnet eine neue Buchung mit den aktuellen Werten des Formulars (Datum heute).
+  void _copy() {
+    final x = b!;
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => BookingEditPage(copyOf: x.copyWith(
+              kind: kind, account: Value(account), toAccount: Value(toAccount), category: Value(category),
+              subcategory: Value(sub), horseId: Value(horseId), oneOff: oneOff,
+              note: Value(nullIfEmpty(note.text)), description: Value(nullIfEmpty(desc.text)),
+              amount: parseNum(amount.text) ?? x.amount))));
+  }
+
   Future<void> _delete() async {
     final repo = Services.of(context).repo;
     if (!await confirm(context, 'Diese Buchung wirklich löschen?', ok: 'Löschen')) return;
@@ -268,7 +282,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
     final showHorse = !isTransfer && (category ?? '').contains('Reiten');
     return Scaffold(
       appBar: AppBar(
-        title: Text(b == null ? 'Neue Buchung' : 'Buchung bearbeiten'),
+        title: Text(b == null ? (widget.copyOf == null ? 'Neue Buchung' : 'Buchung kopieren') : 'Buchung bearbeiten'),
         actions: [
           if (b != null) IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Löschen', onPressed: _delete),
         ],
@@ -336,9 +350,10 @@ class _BookingEditPageState extends State<BookingEditPage> {
               onChanged: (v) => setState(() => oneOff = v ?? false),
             ),
           gap(TextBox(desc, 'Beschreibung', lines: 2)),
-          Row(children: [
+          Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: const Text('Speichern')),
-            const SizedBox(width: 12),
+            if (b != null)
+              OutlinedButton.icon(onPressed: _copy, icon: const Icon(Icons.copy_outlined), label: const Text('Kopieren')),
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
           ]),
           const SizedBox(height: 40),
