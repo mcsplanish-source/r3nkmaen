@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.47.0'
+VERSION = '2.48.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -305,6 +305,20 @@ INHALT = [
           'Ausgelassene Termine stehen als Chips in der Vorlage; mit dem Kreuz am Chip kommt der Termin wieder. Die Serie beenden Sie mit „Löschen“ in der Vorlage.'),
     ('b', '<b>Suche:</b> Die Suche findet zusätzlich Körperwerte (Gewicht, Ruhepuls, Schwellen und weitere; Filter „Sport“) sowie Regelbuchungen, Fixkosten und Budgets '
           '(Filter „Finanzen“). Ein Tipp auf einen Körperwert öffnet ihn zum Bearbeiten, ein Tipp auf Regelbuchung, Fixkosten oder Budget öffnet Finanzen → Budget.'),
+    ('h2', f'{KAPITEL}.30 Vergleiche in Finanzen und Sport (ab 2.48.0)'),
+    ('p', 'In <b>Finanzen</b> und in <b>Sport</b> gibt es einen neuen Reiter <b>Vergleich</b>. Er stellt zwei Jahre oder zwei Monate nebeneinander. '
+          'Es werden keine Daten verändert; die Rechenregeln sind dieselben wie in Übersicht und Jahresbericht.'),
+    ('b', 'Oben wählen Sie „Jahre“ oder „Monate“ und mit <b>A</b> und <b>B</b> die beiden Zeiträume. Zuerst steht das laufende Jahr gegen das Vorjahr, '
+          'bei Monaten der laufende Monat gegen denselben Monat des Vorjahres. Die Farbpunkte vor A und B sind die Farben im Diagramm; '
+          'sie passen sich dem gewählten Farbschema an und bleiben in hellen und dunklen Schemen lesbar.'),
+    ('b', '<b>Finanzen:</b> Tabelle mit Einnahmen, Ausgaben, Überschuss, Sparquote und Buchungen, mit Unterschied und Prozent. ▲ und ▼ zeigen die Richtung, '
+          'grün heißt besser, rot schlechter (mehr Ausgaben sind schlechter, mehr Überschuss besser). Optional ein Konto wählen und einmalige Posten ein- oder ausschalten. '
+          'Das Diagramm zeigt bei Jahren die zwölf Monate beider Jahre (Ausgaben, Einnahmen oder Überschuss), bei Monaten Einnahmen, Ausgaben und Überschuss. '
+          'Darunter stehen die Ausgaben oder Einnahmen je Kategorie als Doppelbalken, mit Tabelle.'),
+    ('b', '<b>Sport:</b> Einheiten, Sporttage, Stunden, Läufe, Laufkilometer, Ø Pace (schneller ist besser), Krafttage, Sätze, Volumen, Reiten und anderer Sport. '
+          'Bei Jahren zeigt das Diagramm die Monate beider Jahre für ein wählbares Maß, bei Monaten die Einheiten nach Art. '
+          'Die Tabelle „Alle Jahre“ fasst jedes Jahr mit Daten in einer Zeile zusammen. Es zählen nur erledigte Einheiten.'),
+    ('b', 'Fehlen Daten in einem der Zeiträume, steht „–“ und es gibt keine Veränderung; ein Prozentwert erscheint nur, wenn der Vergleichswert B nicht 0 ist.'),
 ]
 
 def hinweis():
