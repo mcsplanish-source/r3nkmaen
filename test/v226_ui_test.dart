@@ -78,6 +78,9 @@ void main() {
     await settle(tester);
     expect(find.text('Geplanten Lauf bearbeiten'), findsOneWidget);
     await tester.tap(find.text('Löschen'));
+    await settle(tester);
+    expect(find.text('Wirklich löschen?'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.widgetWithText(AlertDialog, 'Wirklich löschen?'), matching: find.text('Löschen')));
     await bis(tester, () => find.text('GEPLANT').evaluate().isEmpty);
     expect(find.text('GEPLANT'), findsNothing);
   });

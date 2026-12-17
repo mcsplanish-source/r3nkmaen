@@ -102,19 +102,31 @@ class ComingSoonPage extends StatelessWidget {
   }
 }
 
+/// Ja/Nein-Abfrage. Löschabfragen (Knopf „Löschen“ oder „Entfernen“) sehen überall gleich aus:
+/// Titel „Wirklich löschen?“, Knopf in Warnfarbe.
 Future<bool> confirm(BuildContext context, String question, {String ok = 'Ja'}) async {
+  final del = ok == 'Löschen' || ok == 'Entfernen';
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
+      title: del ? Text(ok == 'Löschen' ? 'Wirklich löschen?' : 'Wirklich entfernen?') : null,
       content: Text(question),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
+        FilledButton(
+          style: del ? FilledButton.styleFrom(backgroundColor: AppColors.redText, foregroundColor: Colors.white) : null,
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(ok),
+        ),
       ],
     ),
   );
   return r ?? false;
 }
+
+/// Sicherheitsabfrage vor dem Löschen. [was] z. B. „Diese Buchung“; [detail] ersetzt den Standardtext.
+Future<bool> confirmDelete(BuildContext context, String was, {String? detail}) =>
+    confirm(context, detail ?? '$was wirklich löschen?', ok: 'Löschen');
 
 void toast(BuildContext context, String text) {
   ScaffoldMessenger.of(context)

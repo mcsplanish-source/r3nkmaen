@@ -29,6 +29,8 @@ class RecurringCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 'Aus jeder Vorlage legt die App die Buchungen des laufenden Monats ab dem Monatsersten als geplante Buchungen an. '
+                'Eine einzelne Regelbuchung löschen Sie in der Buchung selbst: Dann fällt nur dieser Termin weg, die Serie läuft weiter. '
+                'Künftige Termine lassen Sie in der Vorlage mit „Termin auslassen“ aus. '
                 'Den echten Buchungstag können Sie in der Buchung selbst ändern; die nächsten Termine bleiben nach der Regel. '
                 'Ob geplante Buchungen schon zählen, stellen Sie unter Übersicht oder Konten ein.',
                 style: TextStyle(color: AppColors.textDim, fontSize: 12)),
@@ -81,6 +83,9 @@ class RecurringCard extends StatelessWidget {
     String? category = d['category'] as String?, sub = d['sub'] as String?;
     String? start = d['start'] as String? ?? isoDate(DateTime.now());
     String? end = (d['end'] ?? '').toString().isEmpty ? null : d['end'].toString();
+    final skips = <String>[
+      for (final x in (d['skip'] as List?) ?? const []) x.toString(),
+    ]..sort();
     String? error;
     await showDialog<void>(
       context: context,
@@ -123,6 +128,57 @@ class RecurringCard extends StatelessWidget {
                   if (every == RecEvery.weeks) gap(TextBox(weeks, 'Alle wie viele Wochen?', number: true)),
                   gap(DateField(label: 'Erster Termin', value: start, onChanged: (v) => setS(() => start = v ?? start))),
                   gap(DateField(label: 'Ende (leer: unbefristet)', value: end, onChanged: (v) => setS(() => end = v))),
+                  gap(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Ausgelassene Termine', style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+                    if (skips.isEmpty)
+                      Text('Keine. Einen künftigen Termin können Sie hier auslassen; die Serie läuft danach normal weiter.',
+                          style: TextStyle(color: AppColors.textDim, fontSize: 12))
+                    else
+                      Wrap(spacing: 6, children: [
+                        for (final x in skips)
+                          InputChip(
+                            label: Text(dateFmt.format(DateTime.parse(x))),
+                            onDeleted: () => setS(() => skips.remove(x)),
+                          ),
+                      ]),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.event_busy, size: 18),
+                        label: const Text('Termin auslassen …'),
+                        onPressed: () async {
+                          final st = DateTime.tryParse(start ?? '');
+                          if (st == null) return setS(() => error = 'Bitte zuerst den ersten Termin eintragen.');
+                          final n = DateTime.now();
+                          final from = DateTime(n.year, n.month, n.day);
+                          final next = [
+                            for (final x in recOccurrences(
+                              start: st,
+                              end: DateTime.tryParse(end ?? ''),
+                              every: every,
+                              weeks: int.tryParse(weeks.text.trim()) ?? 1,
+                              from: from,
+                              to: DateTime(n.year + 4, n.month, n.day),
+                            ))
+                              if (!skips.contains(isoDate(x))) isoDate(x)
+                          ].take(12).toList();
+                          final pick = await showDialog<String>(
+                            context: ctx,
+                            builder: (c) => SimpleDialog(
+                              title: const Text('Welchen Termin auslassen?'),
+                              children: [
+                                if (next.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Keine kommenden Termine.')),
+                                for (final x in next)
+                                  SimpleDialogOption(onPressed: () => Navigator.pop(c, x), child: Text(dateFmt.format(DateTime.parse(x)))),
+                                SimpleDialogOption(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
+                              ],
+                            ),
+                          );
+                          if (pick != null) setS(() => skips..add(pick)..sort());
+                        },
+                      ),
+                    ),
+                  ])),
                   if (error != null) Text(error!, style: TextStyle(color: AppColors.redText)),
                 ]),
               ),
@@ -131,7 +187,7 @@ class RecurringCard extends StatelessWidget {
               if (e != null)
                 TextButton(
                   onPressed: () async {
-                    if (await confirm(ctx, 'Vorlage löschen? Künftige, noch nicht fällige Buchungen daraus werden entfernt.', ok: 'Löschen')) {
+                    if (await confirm(ctx, 'Die ganze Serie „${e.title}“ löschen? Künftige, noch nicht fällige Buchungen daraus werden entfernt und es entstehen keine neuen. Schon vorhandene Buchungen bleiben.', ok: 'Löschen')) {
                       await repo.deleteRecurring(e.id);
                       if (ctx.mounted) Navigator.pop(ctx);
                     }
@@ -159,6 +215,7 @@ class RecurringCard extends StatelessWidget {
                     'weeks': int.tryParse(weeks.text.trim()) ?? 1,
                     'start': start,
                     'end': end,
+                    'skip': skips,
                   });
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
