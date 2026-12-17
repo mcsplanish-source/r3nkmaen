@@ -271,10 +271,12 @@ extension ArbeitRepo on Repo {
   Stream<List<WorkDay>> watchWorkDays() => (db.select(db.workDays)..where((t) => t.deleted.equals(false))).watch();
 
   /// Legt einen Eintrag mit fester Kennung an, wenn es ihn (auch gelöscht) noch nicht gibt.
-  Future<bool> ensureEntry(String id, String type, String title, Map<String, Object?> data) async {
+  /// [vorgabe]: Standardwert mit Zeitstempel 0 anlegen, damit echte Daten aus einer
+  /// Abgleich-Datei beim Einlesen immer gewinnen (auch auf einem frisch eingerichteten Gerät).
+  Future<bool> ensureEntry(String id, String type, String title, Map<String, Object?> data, {bool vorgabe = false}) async {
     final ex = await db.customSelect('SELECT 1 FROM entries WHERE id = ?', variables: [Variable(id)]).get();
     if (ex.isNotEmpty) return false;
-    final s = await stamp();
+    final s = vorgabe ? 0 : await stamp();
     await db.into(db.entries).insert(EntriesCompanion.insert(
         id: id, updatedAt: s, updatedBy: deviceId, createdAt: s, type: type, title: title, data: Value(jsonEncode(data))));
     return true;
@@ -306,12 +308,12 @@ extension ArbeitRepo on Repo {
     if (done.isNotEmpty) return;
     for (var i = 0; i < defaultDienste.length; i++) {
       final d = defaultDienste[i];
-      await ensureEntry('wk-dienst-${d.name}', dienstType, d.name, dienstData(d, i));
+      await ensureEntry('wk-dienst-${d.name}', dienstType, d.name, dienstData(d, i), vorgabe: true);
     }
     for (final z in defaultZyklus) {
-      await ensureEntry('wk-zyklus-${z.n}', zyklusType, z.label, {'n': z.n, 'dienst': z.dienst, 'min': z.minutes});
+      await ensureEntry('wk-zyklus-${z.n}', zyklusType, z.label, {'n': z.n, 'dienst': z.dienst, 'min': z.minutes}, vorgabe: true);
     }
-    await ensureEntry('wk-einst', einstType, 'Einstellungen', {'tagessoll': 480, 'refYear': defaultRefYear, 'refDay': defaultRefDay});
+    await ensureEntry('wk-einst', einstType, 'Einstellungen', {'tagessoll': 480, 'refYear': defaultRefYear, 'refDay': defaultRefDay}, vorgabe: true);
   }
 
   /// Ergänzt beim Start Dienstarten, die es in älteren Fassungen noch nicht gab (Krank).
@@ -323,9 +325,9 @@ extension ArbeitRepo on Repo {
     final eingerichtet = await db.customSelect('SELECT 1 FROM entries WHERE id = ?', variables: [Variable(feiertagMarker)]).get();
     if (eingerichtet.isEmpty) {
       for (final r in defaultHolidayRules) {
-        await ensureEntry(r.id, feiertagType, r.name, holidayData(r));
+        await ensureEntry(r.id, feiertagType, r.name, holidayData(r), vorgabe: true);
       }
-      await ensureEntry(feiertagMarker, feiertagType, 'Feiertage eingerichtet', {'marker': true});
+      await ensureEntry(feiertagMarker, feiertagType, 'Feiertage eingerichtet', {'marker': true}, vorgabe: true);
     }
     final byName = await db
         .customSelect("SELECT 1 FROM entries WHERE type = ? AND deleted = 0 AND lower(title) IN ('krank', 'krankheit')",
@@ -334,7 +336,7 @@ extension ArbeitRepo on Repo {
     if (byName.isNotEmpty) return;
     final order = await db.customSelect(
         "SELECT COUNT(*) AS n FROM entries WHERE type = ? AND deleted = 0", variables: [Variable(dienstType)]).getSingle();
-    await ensureEntry('wk-dienst-Krank', dienstType, krankheit.name, dienstData(krankheit, order.read<int>('n')));
+    await ensureEntry('wk-dienst-Krank', dienstType, krankheit.name, dienstData(krankheit, order.read<int>('n')), vorgabe: true);
   }
 
   /// Ändert, löscht oder ergänzt eine Feiertagsregel für [year].

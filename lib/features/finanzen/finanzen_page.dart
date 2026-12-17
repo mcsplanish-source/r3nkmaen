@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts_page.dart';
 import 'bookings_page.dart';
-import '../../ui/theme.dart';
+import '../../ui/ordered_tabs.dart';
 import 'overview_page.dart';
 import 'report_pages.dart';
 import 'sparziele_page.dart';
@@ -18,79 +18,52 @@ class FinanzenPage extends StatefulWidget {
   /// Reiter „Sparziele“ (ab 2.50).
   static const sparzieleTab = 6;
 
-  /// Wunsch von außen (z. B. Suche), einen Reiter zu öffnen; wird nach dem Wechsel zurückgesetzt.
+  /// Wunsch von außen (z. B. Suche), einen Reiter zu öffnen (Nummer in der Standardreihenfolge);
+  /// wird nach dem Wechsel zurückgesetzt. Ausgeblendete Reiter werden nicht geöffnet.
   static final tab = ValueNotifier<int?>(null);
+
+  static const _ids = ['uebersicht', 'buchungen', 'jahresbericht', 'verlauf', 'vergleich', 'budget', 'sparziele', 'konten', 'pruefung'];
 
   @override
   State<FinanzenPage> createState() => _FinanzenPageState();
 }
 
-class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderStateMixin {
-  late final TabController _tc = TabController(length: 9, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
+class _FinanzenPageState extends State<FinanzenPage> {
+  final ValueNotifier<String?> _wish = ValueNotifier(null);
 
   @override
   void initState() {
     super.initState();
-    _tc; // vor dem Zurücksetzen des Wunsches anlegen
-    FinanzenPage.tab.addListener(_wish);
-    _wish();
+    FinanzenPage.tab.addListener(_von);
+    _von();
   }
 
-  void _wish() {
+  void _von() {
     final t = FinanzenPage.tab.value;
     if (t == null) return;
     FinanzenPage.tab.value = null;
-    if (t >= 0 && t < _tc.length) _tc.animateTo(t);
+    if (t >= 0 && t < FinanzenPage._ids.length) _wish.value = FinanzenPage._ids[t];
   }
 
   @override
   void dispose() {
-    FinanzenPage.tab.removeListener(_wish);
-    _tc.dispose();
+    FinanzenPage.tab.removeListener(_von);
+    _wish.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-        children: [
-          Material(
-            color: AppColors.card,
-            child: TabBar(
-              controller: _tc,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(text: 'Übersicht'),
-                Tab(text: 'Buchungen'),
-                Tab(text: 'Jahresbericht'),
-                Tab(text: 'Verlauf'),
-                Tab(text: 'Vergleich'),
-                Tab(text: 'Budget'),
-                Tab(text: 'Sparziele'),
-                Tab(text: 'Konten'),
-                Tab(text: 'Prüfung'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tc,
-              physics: const NeverScrollableScrollPhysics(),
-              children: const [
-                FinOverviewPage(),
-                BookingsPage(),
-                YearReportPage(),
-                TrendPage(),
-                FinVergleichPage(),
-                BudgetPage(),
-                SparzielePage(),
-                AccountsPage(),
-                CheckPage(),
-              ],
-            ),
-          ),
-        ],
-    );
+    return OrderedTabs(area: 'finanzen', wish: _wish, specs: const [
+      TabSpec('uebersicht', 'Übersicht', FinOverviewPage()),
+      TabSpec('buchungen', 'Buchungen', BookingsPage()),
+      TabSpec('jahresbericht', 'Jahresbericht', YearReportPage()),
+      TabSpec('verlauf', 'Verlauf', TrendPage()),
+      TabSpec('vergleich', 'Vergleich', FinVergleichPage()),
+      TabSpec('budget', 'Budget', BudgetPage()),
+      TabSpec('sparziele', 'Sparziele', SparzielePage()),
+      TabSpec('konten', 'Konten', AccountsPage()),
+      TabSpec('pruefung', 'Prüfung', CheckPage()),
+    ]);
   }
 }
