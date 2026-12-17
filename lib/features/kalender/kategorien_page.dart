@@ -6,6 +6,7 @@ import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Terminkategorien: Name und Farbe, anlegen, ändern, löschen.
 class KategorienPage extends StatelessWidget {
@@ -82,7 +83,7 @@ Future<void> editKategorie(BuildContext context, [CalCategory? k]) async {
             TextButton(
               onPressed: () async {
                 if (!await confirm(c, 'Kategorie „${k.name}“ löschen? Die Termine bleiben erhalten.', ok: 'Löschen')) return;
-                await repo.deleteCalCategory(k.id);
+                if (c.mounted) await mitRueckgaengig(c, 'Kategorie gelöscht.', () => repo.deleteCalCategory(k.id));
                 if (c.mounted) Navigator.pop(c);
               },
               child: Text('Löschen', style: TextStyle(color: AppColors.redText)),

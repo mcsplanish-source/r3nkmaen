@@ -20,6 +20,9 @@ const kErinnerungRuhe = 'erinnerung_ruhe';
 const kErinnerungRuheVon = 'erinnerung_ruhe_von';
 const kErinnerungRuheBis = 'erinnerung_ruhe_bis';
 
+/// Sperrbildschirm-Schutz (Android): Erinnerungen auf dem gesperrten Handy ohne Inhalt.
+const kErinnerungPrivat = 'erinnerung_privat';
+
 /// Zeitpunkt (Millisekunden), seit dem die Erinnerungen am PC eingeschaltet sind; davor liegende werden nicht nachgeholt.
 const kErinnerungAb = 'erinnerung_ab';
 
@@ -38,6 +41,7 @@ class PhoneSync {
 
   Future<bool> get erinnerungenAn async => await repo.localValue(kErinnerungen) == '1';
   Future<bool> get widgetAn async => await repo.localValue(kWidgetInhalt) == '1';
+  Future<bool> get privatAn async => await repo.localValue(kErinnerungPrivat) == '1';
   Future<bool> get uebersichtAn async => await repo.localValue(kUebersicht) == '1';
   Future<int> get vorlauf async {
     final v = int.tryParse(await repo.localValue(kErinnerungVorlauf) ?? '');
@@ -145,6 +149,7 @@ class PhoneSync {
       );
     }
     final format = widgetFormat(schrift: await repo.localValue(kWidgetSchrift), farbe: await repo.localValue(kWidgetFarbe));
-    await bridge.sync(reminders: reminders, widget: widget ? tage : null, overview: uebers, format: format);
+    await bridge.sync(
+        reminders: reminders, widget: widget ? tage : null, overview: uebers, format: format, privat: await privatAn);
   }
 }

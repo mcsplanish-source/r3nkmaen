@@ -36,7 +36,9 @@ class MainActivity : FlutterFragmentActivity() {
                         val widget = call.argument<Map<String, List<String>>>("widget")
                         val overview = call.argument<Map<String, Any?>>("overview")
                         val format = call.argument<Map<String, String>>("format")
-                        PhoneStore.sync(applicationContext, reminders, widget, overview, format)
+                        val privat = call.argument<Boolean>("privat") ?: false
+                        val an = call.argument<Boolean>("an") ?: true
+                        PhoneStore.sync(applicationContext, reminders, widget, overview, format, privat, an)
                         result.success(null)
                     }
                     "takeTarget" -> {

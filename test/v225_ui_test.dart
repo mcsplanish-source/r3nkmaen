@@ -25,7 +25,7 @@ class _Bridge extends PhoneBridge {
   @override
   Future<bool> requestNotifications() async => erlaubt;
   @override
-  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format}) async {
+  Future<void> sync({List<Erinnerung>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format, bool privat = false}) async {
     syncs++;
     letzte = reminders;
   }
@@ -86,11 +86,16 @@ void main() {
         expect(await tester.runAsync(() => repo.localValue(kErinnerungen)), '1');
         expect(bridge.syncs, greaterThan(0));
         expect(bridge.letzte, isNotNull);
+        // Seit 2.50 ist die Karte länger (Sperrbildschirm-Schutz): erst in den sichtbaren Bereich scrollen.
+        await tester.ensureVisible(find.text('Inhalte im Handy-Widget'));
+        await tester.pump();
         await tester.tap(find.text('Inhalte im Handy-Widget'));
         final n = bridge.syncs;
         await bis(() => bridge.syncs > n);
         expect(await tester.runAsync(() => repo.localValue(kWidgetInhalt)), '1');
         final m = bridge.syncs;
+        await tester.ensureVisible(find.text('Erinnerungen als Benachrichtigung'));
+        await tester.pump();
         await tester.tap(find.text('Erinnerungen als Benachrichtigung'));
         await bis(() => bridge.syncs > m);
         expect(await tester.runAsync(() => repo.localValue(kErinnerungen)), '0');

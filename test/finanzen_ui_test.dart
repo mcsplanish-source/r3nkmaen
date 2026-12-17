@@ -77,15 +77,19 @@ void main() {
       await settle();
       expect(find.text('Buchung bearbeiten'), findsOneWidget);
       // Kopieren: neue Buchung mit denselben Werten, Datum heute; Speichern legt eine zweite Miete an.
-      await tester.ensureVisible(find.text('Kopieren'));
-      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Kopieren'), 300, scrollable: find.byType(Scrollable).last);
       await tester.tap(find.text('Kopieren'));
       await settle();
       expect(find.text('Buchung kopieren'), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is EditableText && w.controller.text.startsWith('800')), findsOneWidget);
+      // Seit 2.51 steht das Belege-Feld vor den Knöpfen: erst hinscrollen.
+      await tester.scrollUntilVisible(find.text('Speichern'), 300, scrollable: find.byType(Scrollable).last);
       await tester.ensureVisible(find.text('Speichern'));
       await tester.pump();
       await tester.tap(find.text('Speichern'));
+      for (var i = 0; i < 20 && find.text('Buchung kopieren').evaluate().isNotEmpty; i++) {
+        await settle();
+      }
       await settle();
       expect(find.text('Miete'), findsAtLeastNWidgets(2));
       await tester.tap(find.text('Miete').first);

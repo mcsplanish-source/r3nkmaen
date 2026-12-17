@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Textfeld mit Vorschlägen aus bisherigen Einträgen (freie Eingabe bleibt möglich).
 class SuggestField extends StatefulWidget {
@@ -71,6 +72,7 @@ Future<void> showForm(
   required Future<String?> Function() save,
   Future<void> Function()? delete,
   VoidCallback? onCopy,
+  String? rueckgaengig,
 }) {
   return showDialog<void>(
     context: context,
@@ -83,7 +85,7 @@ Future<void> showForm(
             TextButton(
               onPressed: () async {
                 if (!await confirmDelete(c, 'Diesen Eintrag')) return;
-                await delete();
+                if (c.mounted) await mitRueckgaengig(c, 'Eintrag gelöscht.', delete);
                 if (c.mounted) Navigator.pop(c);
               },
               child: const Text('Löschen'),
@@ -99,6 +101,7 @@ Future<void> showForm(
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),
           FilledButton(
             onPressed: () async {
+              final punkt = rueckgaengig == null ? null : await RueckgaengigPunkt.setzen(c);
               final err = await save();
               if (!c.mounted) return;
               if (err != null) {
@@ -107,6 +110,7 @@ Future<void> showForm(
                   ..showSnackBar(SnackBar(content: Text(err)));
               } else {
                 Navigator.pop(c);
+                await punkt?.anbieten(rueckgaengig!);
               }
             },
             child: const Text('Speichern'),

@@ -12,6 +12,7 @@ import '../../export/report_doc.dart';
 import '../../export/save.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
+import '../../ui/rueckgaengig.dart';
 
 const notizType = 'notiz';
 
@@ -529,7 +530,8 @@ class _NoteEditPageState extends State<NoteEditPage> {
                   final ok = await confirm(context, 'Der Eintrag wird auch auf den anderen Geräten gelöscht.', ok: 'Löschen');
                   if (ok) {
                     deleted = true;
-                    if (id != null) await s.repo.softDelete(s.repo.db.entries, id!);
+                    if (!context.mounted) return;
+                    if (id != null) await mitRueckgaengig(context, 'Eintrag gelöscht.', () => s.repo.softDelete(s.repo.db.entries, id!));
                     nav.pop();
                   }
                 }

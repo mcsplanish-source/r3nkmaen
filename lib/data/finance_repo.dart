@@ -162,14 +162,12 @@ extension FinanzenRepo on Repo {
     }
   }
 
-  /// Entfernt alle Belege einer Buchung (beim Löschen der Buchung).
+  /// Entfernt alle Belege einer Buchung.
   Future<void> removeReceipts(String bookingId) => setReceipts(bookingId, const []);
 
-  /// Löscht eine Buchung samt ihren Belegen (nur markiert).
-  Future<void> deleteBooking(String id) async {
-    await softDelete(db.bookings, id);
-    await removeReceipts(id);
-  }
+  /// Löscht eine Buchung (nur markiert). Ihre Belege bleiben dabei unberührt, damit „Rückgängig“ die
+  /// Buchung samt Belegen zurückholen kann; ohne Buchung sind sie nirgends zu sehen.
+  Future<void> deleteBooking(String id) => softDelete(db.bookings, id);
 
   // ------------------------------------------------------------------ Startsalden
 

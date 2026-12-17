@@ -12,6 +12,7 @@ import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
+import '../../ui/rueckgaengig.dart';
 
 Future<void> openRide(BuildContext context, {Ride? ride, String? horseId, String? date, Map<String, dynamic>? template, Ride? copyOf}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -550,6 +551,7 @@ class _RideEditPageState extends State<RideEditPage> {
       pulseMax: Value(iv('pulseMax')),
       lessonNo: Value(lessonKindOf(frame) == null ? null : int.tryParse(lessonC.text.trim())),
     );
+    final punkt = widget.copyOf != null ? await RueckgaengigPunkt.setzen(context) : null;
     final id = await repo.saveRide(id: ride?.id, data: data);
     for (final r in removed) {
       await repo.softDelete(repo.db.rideDetails, r);
@@ -576,13 +578,14 @@ class _RideEditPageState extends State<RideEditPage> {
       );
     }
     if (mounted) Navigator.pop(context);
+    await punkt?.anbieten('Kopie gespeichert.');
   }
 
   Future<void> _delete() async {
     final repo = Services.of(context).repo;
     if (!await confirm(context, 'Diese Einheit wirklich löschen?', ok: 'Löschen')) return;
     if (!mounted) return;
-    await repo.softDelete(repo.db.rides, ride!.id);
+    await mitRueckgaengig(context, 'Einheit gelöscht.', () => repo.softDelete(repo.db.rides, ride!.id));
     if (mounted) Navigator.pop(context);
   }
 

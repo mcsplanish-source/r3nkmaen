@@ -65,9 +65,9 @@ class PcErinnerung {
     return out;
   }
 
-  /// „In 10 Minuten erneut“.
-  void schlummern(List<Erinnerung> l, {DateTime? now}) {
-    final wann = (now ?? DateTime.now()).add(schlummerZeit);
+  /// „In 10 Minuten erneut“ bzw. „In 1 Stunde erneut“ ([dauer]).
+  void schlummern(List<Erinnerung> l, {DateTime? now, Duration dauer = schlummerZeit}) {
+    final wann = (now ?? DateTime.now()).add(dauer);
     for (final e in l) {
       _verschoben[kennung(e)] = (wann, e);
     }

@@ -13,6 +13,7 @@ import '../../logic/kalender/termin.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 const _weekdayShort = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -391,11 +392,11 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
                   final scope = await askSeriesScope(c, delete: true);
                   if (scope == null) return;
                   busy = true;
-                  await repo.applySeriesChange(deleteInSeries(master, occurrence!, scope));
+                  if (c.mounted) await mitRueckgaengig(c, 'Termin gelöscht.', () => repo.applySeriesChange(deleteInSeries(master, occurrence!, scope)));
                 } else {
                   if (!await confirm(c, 'Termin „${master.title}“ wirklich löschen?', ok: 'Löschen')) return;
                   busy = true;
-                  await repo.deleteTermin(master.id);
+                  if (c.mounted) await mitRueckgaengig(c, 'Termin gelöscht.', () => repo.deleteTermin(master.id));
                 }
                 close();
               },
@@ -424,7 +425,11 @@ Future<void> editTermin(BuildContext context, {Termin? termin, DateTime? date, D
               }
               if (master == null) {
                 busy = true;
-                await repo.saveTermin(t);
+                if (copy) {
+                  await mitRueckgaengig(c, 'Kopie gespeichert.', () => repo.saveTermin(t));
+                } else {
+                  await repo.saveTermin(t);
+                }
               } else if (master.isSeries) {
                 final scope = await askSeriesScope(c, delete: false);
                 if (scope == null) return;

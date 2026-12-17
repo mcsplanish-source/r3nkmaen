@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/erinnerung.dart';
 
-/// Zeigt fällige Erinnerungen am PC. Ergebnis `true`: in zehn Minuten erneut erinnern.
-Future<bool> zeigeErinnerungen(BuildContext context, List<Erinnerung> liste) async {
+/// Zeigt fällige Erinnerungen am PC. Ergebnis: nach dieser Zeit erneut erinnern (Schlummern),
+/// `null` bei „OK“.
+Future<Duration?> zeigeErinnerungen(BuildContext context, List<Erinnerung> liste) async {
   try {
     await SystemSound.play(SystemSoundType.alert);
   } catch (_) {}
-  if (!context.mounted) return false;
-  final r = await showDialog<bool>(
+  if (!context.mounted) return null;
+  return showDialog<Duration>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
@@ -35,10 +36,10 @@ Future<bool> zeigeErinnerungen(BuildContext context, List<Erinnerung> liste) asy
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('In 10 Minuten erneut')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(ctx, const Duration(minutes: 10)), child: const Text('In 10 Minuten erneut')),
+        TextButton(onPressed: () => Navigator.pop(ctx, const Duration(hours: 1)), child: const Text('In 1 Stunde erneut')),
+        FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
       ],
     ),
   );
-  return r ?? false;
 }
