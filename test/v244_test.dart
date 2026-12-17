@@ -1,4 +1,3 @@
-import 'package:eigene_app/data/db.dart';
 import 'package:eigene_app/logic/search.dart';
 import 'package:flutter_test/flutter_test.dart';
 
