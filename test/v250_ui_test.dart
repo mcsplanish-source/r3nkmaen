@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show Size;
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:eigene_app/data/backup.dart';
