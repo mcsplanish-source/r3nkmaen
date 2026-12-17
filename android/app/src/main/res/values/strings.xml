@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_overview_description">Übersicht: Heute, Finanzen, Hinweise und Schnellknöpfe</string>
     <string name="widget_description">Heutiger Tag: Datum, Dienst und Termine</string>
+    <string name="shortcut_buchung_kurz">Neue Buchung</string>
+    <string name="shortcut_buchung_lang">Neue Buchung erfassen</string>
 </resources>

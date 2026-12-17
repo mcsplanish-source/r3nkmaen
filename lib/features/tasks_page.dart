@@ -9,6 +9,7 @@ import '../logic/recurrence.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import '../ui/rueckgaengig.dart';
 
 /// Gemeinsame Aufgabenliste mit Filter nach Bereich und Status.
 class TasksPage extends StatefulWidget {
@@ -304,7 +305,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area, bool copy
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Aufgabe wirklich löschen?', ok: 'Löschen')) {
-                  await repo.deleteTask(task.id);
+                  if (c.mounted) await mitRueckgaengig(c, 'Aufgabe gelöscht.', () => repo.deleteTask(task.id));
                   if (c.mounted) Navigator.pop(c);
                 }
               },
@@ -314,6 +315,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area, bool copy
           FilledButton(
             onPressed: () async {
               if (title.text.trim().isEmpty) return;
+              final punkt = copy ? await RueckgaengigPunkt.setzen(c) : null;
               await repo.saveTask(
                 id: copy ? null : task?.id,
                 title: title.text,
@@ -330,6 +332,7 @@ Future<void> editTask(BuildContext context, {Task? task, String? area, bool copy
                 doneOnKeep: copy ? null : task?.doneOn,
               );
               if (c.mounted) Navigator.pop(c);
+              await punkt?.anbieten('Kopie gespeichert.');
             },
             child: const Text('Speichern'),
           ),

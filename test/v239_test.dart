@@ -22,6 +22,7 @@ class _Bridge extends PhoneBridge {
     Map<String, List<String>>? widget,
     Map<String, Object?>? overview,
     Map<String, String>? format,
+    bool privat = false,
   }) async {
     this.overview = overview;
   }

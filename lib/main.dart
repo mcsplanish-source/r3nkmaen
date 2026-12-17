@@ -288,7 +288,8 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
       final liste = await _pc.faellig();
       final ctx = navigatorKey.currentContext;
       if (liste.isNotEmpty && ctx != null && ctx.mounted) {
-        if (await zeigeErinnerungen(ctx, liste)) _pc.schlummern(liste);
+        final spaeter = await zeigeErinnerungen(ctx, liste);
+        if (spaeter != null) _pc.schlummern(liste, dauer: spaeter);
       }
     } catch (_) {
     } finally {

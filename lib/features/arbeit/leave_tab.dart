@@ -16,6 +16,7 @@ import 'today_tab.dart';
 import 'urlaubsplan_ui.dart';
 import 'work_scope.dart';
 import 'work_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Urlaub und Konten: Urlaubskonto IST/PLAN, AZV, Langzeit-, Mehrarbeitskonto, Zuführungen.
 class WorkLeaveTab extends StatefulWidget {
@@ -161,7 +162,7 @@ class _WorkLeaveTabState extends State<WorkLeaveTab> {
                     onPressed: () async {
                       final repo = Services.of(context).repo;
                       if (await confirm(context, 'Zuführung löschen?', ok: 'Löschen')) {
-                        await repo.softDelete(repo.db.entries, e.id);
+                        if (context.mounted) await mitRueckgaengig(context, 'Zuführung gelöscht.', () => repo.softDelete(repo.db.entries, e.id));
                       }
                     },
                   ),

@@ -14,10 +14,12 @@ import org.json.JSONObject
 object PhoneStore {
     private const val PREFS = "r3nk_phone"
     const val ACTION_REMIND = "de.eigeneapp.eigene_app.REMIND"
+    const val ACTION_SNOOZE = "de.eigeneapp.eigene_app.SNOOZE"
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun pending(c: Context, key: String, title: String, text: String): PendingIntent {
+    /** [slot] unterscheidet den Alarm (geschlummerte Erinnerungen: eigener Alarm, gleiche Kennung). */
+    private fun pending(c: Context, key: String, title: String, text: String, slot: String = key): PendingIntent {
         val i = Intent(c, ReminderReceiver::class.java).apply {
             action = ACTION_REMIND
             putExtra("key", key)
@@ -25,9 +27,42 @@ object PhoneStore {
             putExtra("text", text)
         }
         return PendingIntent.getBroadcast(
-            c, key.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            c, slot.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
+
+    /** Knopf „Später“ in der Benachrichtigung: schlummert [min] Minuten. */
+    fun snoozeIntent(c: Context, key: String, title: String, text: String, min: Int): PendingIntent {
+        val i = Intent(c, ReminderReceiver::class.java).apply {
+            action = ACTION_SNOOZE
+            putExtra("key", key)
+            putExtra("title", title)
+            putExtra("text", text)
+            putExtra("min", min)
+        }
+        return PendingIntent.getBroadcast(
+            c, "$key#snooze$min".hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /** Stellt die Erinnerung in [min] Minuten noch einmal (bleibt auch über einen Neustart erhalten). */
+    fun snooze(c: Context, key: String, title: String, text: String, min: Int) {
+        val at = System.currentTimeMillis() + min * 60_000L
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(c, key, title, text, "$key#s"))
+        val now = System.currentTimeMillis()
+        val old = JSONArray(prefs(c).getString("snoozed", "[]"))
+        val neu = JSONArray()
+        for (n in 0 until old.length()) {
+            val o = old.getJSONObject(n)
+            if (o.getLong("at") > now && o.getString("key") != key) neu.put(o)
+        }
+        neu.put(JSONObject().put("key", key).put("at", at).put("title", title).put("text", text))
+        prefs(c).edit().putString("snoozed", neu.toString()).apply()
+    }
+
+    /** Inhalt auf dem gesperrten Bildschirm verbergen? (Schalter in der App, Standard aus) */
+    fun privat(c: Context): Boolean = prefs(c).getBoolean("privat", false)
 
     private fun cancelAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -36,6 +71,18 @@ object PhoneStore {
             val o = old.getJSONObject(n)
             am.cancel(pending(c, o.getString("key"), o.getString("title"), o.getString("text")))
         }
+    }
+
+    /** Erinnerungen aus: auch geschlummerte nicht mehr zeigen. */
+    private fun cancelSnoozed(c: Context) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val old = JSONArray(prefs(c).getString("snoozed", "[]"))
+        for (n in 0 until old.length()) {
+            val o = old.getJSONObject(n)
+            val key = o.getString("key")
+            am.cancel(pending(c, key, o.getString("title"), o.getString("text"), "$key#s"))
+        }
+        prefs(c).edit().remove("snoozed").apply()
     }
 
     /** Setzt die Alarme neu; ein leerer Satz löscht alle. */
@@ -60,9 +107,12 @@ object PhoneStore {
         reminders: List<Map<String, Any?>>,
         widget: Map<String, List<String>>?,
         overview: Map<String, Any?>? = null,
-        format: Map<String, String>? = null
+        format: Map<String, String>? = null,
+        privat: Boolean = false,
+        an: Boolean = true
     ) {
         cancelAll(c)
+        if (!an) cancelSnoozed(c)
         val arr = JSONArray()
         for (r in reminders) {
             arr.put(
@@ -75,6 +125,7 @@ object PhoneStore {
         }
         val e = prefs(c).edit()
         e.putString("reminders", arr.toString())
+        e.putBoolean("privat", privat)
         if (widget == null) {
             e.remove("widget")
         } else {
@@ -123,6 +174,18 @@ object PhoneStore {
     /** Nach einem Neustart: die gemerkten Erinnerungen wieder einstellen. */
     fun restore(c: Context) {
         schedule(c, JSONArray(prefs(c).getString("reminders", "[]")))
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val snoozed = JSONArray(prefs(c).getString("snoozed", "[]"))
+        val now = System.currentTimeMillis()
+        for (n in 0 until snoozed.length()) {
+            val o = snoozed.getJSONObject(n)
+            val at = o.getLong("at")
+            if (at <= now) continue
+            val key = o.getString("key")
+            am.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP, at, pending(c, key, o.getString("title"), o.getString("text"), "$key#s")
+            )
+        }
         DayWidgetProvider.refreshAll(c)
         OverviewWidgetProvider.refreshAll(c)
     }

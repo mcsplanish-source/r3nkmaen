@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.49.0'
+VERSION = '2.50.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -326,6 +326,17 @@ INHALT = [
     ('b', 'Der Bereich <b>Design</b> und „Noch kein Fahrzeug“ haben ein Kopfbild, die Hilfe und das Seitenmenü am PC zeigen den Bären.'),
     ('b', '<b>Größe am PC:</b> Das Kopfbild ist am PC nicht mehr über die ganze Breite gezogen, sondern höchstens 480 Punkte breit und mittig. '
           'Seine Höhe folgt der Breite, so bleiben die Figuren ganz im Bild und es sieht nicht mehr nur ihren Rücken. Am Handy füllt es die Breite.'),
+    ('h2', f'{KAPITEL}.32 Rückgängig, Kategorien-Schnellwahl, Schlummern (ab 2.50.0)'),
+    ('b', '<b>Rückgängig:</b> Nach dem Löschen, nach Kategorie ändern oder Löschen mehrerer Buchungen und nach dem Speichern einer Kopie erscheint unten '
+          'für 10 Sekunden eine Leiste mit <b>Rückgängig</b>. Ein Tipp stellt den Stand davor wieder her, auch für mitgelöschte Einträge (etwa die Kosten eines Fahrzeugs). '
+          'Die Abfrage „Wirklich löschen?“ bleibt davor bestehen. Vor dem Abschlusstag geht Rückgängig nicht; ältere Änderungen holt das Änderungsprotokoll zurück.'),
+    ('b', '<b>Zuletzt und häufig:</b> Eine neue Buchung zeigt über dem Feld Kategorie bis zu sechs Knöpfe: die drei zuletzt benutzten Kombinationen aus Kategorie und '
+          'Unterkategorie, dann die häufigsten des letzten Jahres, passend zu Ausgabe oder Einnahme. Ein Tipp setzt beides auf einmal.'),
+    ('b', '<b>Kurzbefehl „Neue Buchung“</b> (Android): Langes Drücken auf das App-Symbol und „Neue Buchung“ öffnet die App direkt mit dem leeren Buchungsformular. '
+          'Den Kurzbefehl können Sie auch auf den Startbildschirm ziehen.'),
+    ('b', '<b>Schlummern:</b> Benachrichtigungen haben die Knöpfe „10 Min. später“ und „1 Std. später“, das Fenster am PC „In 10 Minuten erneut“ und „In 1 Stunde erneut“.'),
+    ('b', '<b>Sperrbildschirm-Schutz</b> (Android, zunächst aus): Einstellungen → Erinnerungen und Widget → „Inhalt auf dem Sperrbildschirm verbergen“. '
+          'Auf dem gesperrten Handy steht nur „R3nkMän – Erinnerung“; Titel und Text erscheinen nach dem Entsperren.'),
 ]
 
 def hinweis():
