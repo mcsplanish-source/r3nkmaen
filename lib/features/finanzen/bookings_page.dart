@@ -133,7 +133,7 @@ class _BookingsPageState extends State<BookingsPage> {
                   FilterDrop<String>(label: 'Kategorie', value: category, items: cats, show: (v) => v, width: 190,
                       onChanged: (v) => setState(() { category = v; shown = 100; })),
                   FilterDrop<String>(label: 'Art', value: kind, items: const [kindExpense, kindIncome, kindTransfer],
-                      show: (v) => v, width: 140, onChanged: (v) => setState(() { kind = v; shown = 100; })),
+                      show: (v) => v, width: 150, onChanged: (v) => setState(() { kind = v; shown = 100; })),
                   SchriftBreite(
                     width: 190,
                     child: TextField(

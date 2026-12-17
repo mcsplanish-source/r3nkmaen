@@ -43,9 +43,8 @@ class FilterDrop<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return PassendeBreite(
       minWidth: width,
-      // Kurze Einträge (Jahre, Monate, Arten) immer ganz zeigen; bei langen Namen wächst das Feld nur
-      // mit der Schriftgröße mit und kürzt wie bisher mit „…“.
-      maxWidth: items.every((i) => show(i).length <= 14) ? double.infinity : width,
+      // Wächst nur mit der Schriftgröße mit (Grundbreite × Schriftfaktor); lange Namen kürzen wie bisher mit „…“.
+      maxWidth: width,
       child: DropdownButtonFormField<T>(
         key: ValueKey('$label$value'),
         initialValue: items.contains(value) ? value : null,

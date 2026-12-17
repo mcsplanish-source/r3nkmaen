@@ -301,7 +301,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   FilterDrop<int>(label: 'Jahr', value: y, items: years, show: (v) => '$v', width: 110,
                       onChanged: (v) => setState(() => year = v)),
                   FilterDrop<int>(label: 'Monat', value: month, items: List.generate(12, (i) => i + 1),
-                      show: (v) => monthNames[v - 1], width: 140, onChanged: (v) => setState(() => month = v)),
+                      show: (v) => monthNames[v - 1], width: 145, onChanged: (v) => setState(() => month = v)),
                   FilterChip(label: const Text('Einmalige Posten'), selected: oneOff, onSelected: (v) => setState(() => oneOff = v)),
                 ]),
                 const SizedBox(height: 10),
