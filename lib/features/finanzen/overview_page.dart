@@ -37,7 +37,7 @@ class _FinOverviewPageState extends State<FinOverviewPage> {
         final all = snap.data ?? const <Booking>[];
         if (snap.connectionState == ConnectionState.waiting) return const SizedBox();
         if (all.isEmpty) {
-          return const EmptyNote('Noch keine Buchungen. Unter „Übernahme“ den Excel-Export von Money Manager '
+          return const EmptyNote('Noch keine Buchungen. Unter Einstellungen → Datenübernahme den Excel-Export von Money Manager '
               'einlesen oder unter „Buchungen“ eine neue anlegen.');
         }
         final today = DateTime.now();

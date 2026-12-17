@@ -93,8 +93,8 @@ void main() {
       expect(find.textContaining('Monatsübersicht'), findsOneWidget);
       await openTab('Dienste & Einstellungen');
       expect(find.text('Werte je Jahr'), findsOneWidget);
-      await openTab('Übernahme');
-      expect(find.text('Arbeit aus Excel einlesen'), findsOneWidget);
+      // Seit 2.53.0 steht die Übernahme unter Einstellungen → Datenübernahme.
+      expect(find.text('Übernahme', skipOffstage: false), findsNothing);
     });
   }
 }

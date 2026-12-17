@@ -10,6 +10,7 @@ import 'package:eigene_app/main.dart';
 import 'package:flutter/widgets.dart' show SizedBox, Scrollable;
 import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:material_ui/material_ui.dart' show TabBar;
+import 'package:eigene_app/features/sport/sportjahr_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -84,11 +85,12 @@ void main() {
       await tester.tap(find.byTooltip('Zurück'));
       await settle(tester);
 
-      for (final tab in ['Kalender', 'Turniere', 'Wissen', 'Auswertung', 'Übernahme']) {
+      for (final tab in ['Kalender', 'Turniere', 'Wissen', 'Auswertung', 'Jahr']) {
         await tester.tap(tabText(tab));
         await settle(tester);
       }
-      expect(find.text('Reittagebuch aus Excel übernehmen'), findsOneWidget);
+      expect(find.byType(SportJahrTab), findsOneWidget);
+      expect(find.text('Übernahme', skipOffstage: false), findsNothing);
       await tester.tap(tabText('Wissen'));
       await settle(tester);
       await tester.tap(find.text('Lektionen & Übungen'));

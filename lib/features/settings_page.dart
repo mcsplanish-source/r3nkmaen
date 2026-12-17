@@ -14,6 +14,7 @@ import '../ui/widgets.dart';
 import '../data/closing.dart';
 import '../data/write_guard.dart';
 import 'backup_actions.dart';
+import 'datenuebernahme_page.dart';
 import 'design_page.dart';
 import 'export_card.dart';
 import 'monatsabschluss_page.dart';
@@ -121,6 +122,20 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 12),
           const ExportCard(),
           const SizedBox(height: 12),
+          SectionCard(
+            title: 'Datenübernahme',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Die Übernahmen aus den früheren Excel-Dateien (Finanzen, Arbeit, Sport, Reiten, Haushalt) und aus Kal3nder, '
+                  'gesammelt an einem Ort. Nur nötig, wenn Sie die App neu aufsetzen und alte Dateien noch einmal einlesen möchten.'),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: const Text('Datenübernahme öffnen'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DatenuebernahmePage())),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 12),
           const _WriteProtectCard(),
           const SizedBox(height: 12),
           SectionCard(
@@ -180,7 +195,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<String> _deviceInfo(Services s) async {
     final files = await s.backup.list();
-    return 'Version 2.52.0\n'
+    return 'Version 2.53.0\n'
         '${s.portable ? 'Portable Version: Daten liegen im Ordner „daten“ neben dem Programm.\n' : ''}'
         'Gerätekennung: ${s.repo.deviceId.substring(0, 8)}\n'
         'Datenbank: ${s.backup.dbFile.path}\n'

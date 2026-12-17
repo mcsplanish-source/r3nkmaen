@@ -2,14 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts_page.dart';
 import 'bookings_page.dart';
-import 'mm_import_page.dart';
 import '../../ui/theme.dart';
 import 'overview_page.dart';
 import 'report_pages.dart';
 import 'sparziele_page.dart';
 import 'vergleich_page.dart';
 
-/// Bereich Finanzen mit Reitern.
+/// Bereich Finanzen mit Reitern. Die Übernahme (FinImportPage) steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class FinanzenPage extends StatefulWidget {
   const FinanzenPage({super.key});
 
@@ -27,7 +26,7 @@ class FinanzenPage extends StatefulWidget {
 }
 
 class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderStateMixin {
-  late final TabController _tc = TabController(length: 10, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
+  late final TabController _tc = TabController(length: 9, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
 
   @override
   void initState() {
@@ -71,7 +70,6 @@ class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderSt
                 Tab(text: 'Sparziele'),
                 Tab(text: 'Konten'),
                 Tab(text: 'Prüfung'),
-                Tab(text: 'Übernahme'),
               ],
             ),
           ),
@@ -89,7 +87,6 @@ class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderSt
                 SparzielePage(),
                 AccountsPage(),
                 CheckPage(),
-                FinImportPage(),
               ],
             ),
           ),

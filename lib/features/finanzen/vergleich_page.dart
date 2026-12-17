@@ -33,7 +33,7 @@ class _FinVergleichPageState extends State<FinVergleichPage> {
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) return const SizedBox();
         final all = snap.data ?? const <Booking>[];
-        if (all.isEmpty) return const EmptyNote('Noch keine Buchungen. Unter „Übernahme“ den Excel-Export einlesen.');
+        if (all.isEmpty) return const EmptyNote('Noch keine Buchungen. Unter Einstellungen → Datenübernahme den Excel-Export einlesen.');
         final today = DateTime.now();
         final counted = all.where((x) => x.source != sourceRideBookAfter2024).toList();
         final jahre = ({for (final x in counted) x.year}.toList()..sort());
