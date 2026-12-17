@@ -34,6 +34,8 @@ import 'reiten/horses_page.dart';
 import 'reiten/rides_page.dart';
 import 'tasks_page.dart';
 import '../platform/phone_bridge.dart';
+import 'rueckblick_page.dart';
+import 'finanzen/finanzen_page.dart';
 
 /// Startseite: Heute, Hinweise, Zuletzt, Schnellknöpfe. Passt auf eine Seite.
 class HomePage extends StatefulWidget {
@@ -211,6 +213,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       label: const Text('＋ Reiteinheit'),
                       onPressed: () => openRide(context),
                     ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.history),
+                      label: const Text('Rückblick'),
+                      onPressed: _rueckblick,
+                    ),
                     for (final b in [
                       (Icons.directions_run, 'Sport', 5),
                       (Icons.euro, 'Finanzen', 6),
@@ -226,6 +233,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               HomeCard.finanzen: _FinanceCard(onTap: () => goTo(6)),
+              HomeCard.rueckblick: RueckblickKarte(onOeffnen: _rueckblick),
             };
             return ValueListenableBuilder<HomeLayout>(
               valueListenable: HomeLayout.current,
@@ -271,6 +279,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
   }
+
+  /// Öffnet den Rückblick; „Zu den Sparzielen“ springt dort nach Finanzen → Sparziele.
+  void _rueckblick() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (c) => RueckblickPage(zuSparzielen: () {
+          Navigator.of(c).pop();
+          FinanzenPage.tab.value = FinanzenPage.sparzieleTab;
+          goTo(6);
+        }),
+      ));
 
   /// Breite Ansicht: zwei Karten nebeneinander, „Schnell“ steht allein in voller Breite.
   static List<List<HomeCard>> _rows(List<HomeCard> cards) {

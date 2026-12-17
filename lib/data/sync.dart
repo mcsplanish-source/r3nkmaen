@@ -38,6 +38,7 @@ class SyncService {
     'calendar_days': 'Tagesnotizen',
     'entries': 'Wissen und Checklisten',
     'bookings': 'Buchungen',
+    'booking_receipts': 'Beleg-Fotos',
     'vehicles': 'Fahrzeuge',
     'car_items': 'Fahrzeugkosten',
     'med_bills': 'Arztrechnungen',

@@ -24,6 +24,7 @@ import '../reiten/forms.dart';
 import '../arbeit/work_widgets.dart';
 import '../../ui/shell.dart';
 import 'report_view.dart';
+import '../rueckblick_page.dart';
 
 /// Bereich Auswertungen: Monatsdruck, Jahresübersicht, Vorjahresvergleich, Jahreswechsel.
 class AuswertungenPage extends StatelessWidget {
@@ -38,7 +39,7 @@ class AuswertungenPage extends StatelessWidget {
     final initial = startTab ?? 0;
     startTab = null;
     return DefaultTabController(
-      length: 6,
+      length: 7,
       initialIndex: initial,
       child: Column(
         children: [
@@ -48,6 +49,7 @@ class AuswertungenPage extends StatelessWidget {
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               tabs: [
+                Tab(text: 'Rückblick'),
                 Tab(text: 'Monatsdruck'),
                 Tab(text: 'Jahresübersicht'),
                 Tab(text: 'Vorjahresvergleich'),
@@ -60,7 +62,7 @@ class AuswertungenPage extends StatelessWidget {
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [MonthPrintTab(), YearOverviewTab(), CompareTab(), YearChangeTab(), JahresmappeTab(), HorseCostTab()],
+              children: [RueckblickAnsicht(), MonthPrintTab(), YearOverviewTab(), CompareTab(), YearChangeTab(), JahresmappeTab(), HorseCostTab()],
             ),
           ),
         ],

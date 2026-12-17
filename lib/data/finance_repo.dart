@@ -72,7 +72,7 @@ extension FinanzenRepo on Repo {
         closed++;
         continue;
       }
-      await softDelete(db.bookings, b.id);
+      await deleteBooking(b.id);
       done++;
     }
     return BulkResult(done, closed, 0);
@@ -103,6 +103,71 @@ extension FinanzenRepo on Repo {
     }
     return BulkResult(done, closed, skipped);
   }
+
+  // ------------------------------------------------------------------ Beleg-Fotos
+
+  /// Kennung der Bildzeile eines Belegs (fest, damit Geräte beim Abgleich dieselbe Zeile treffen).
+  static String receiptId(String bookingId, int slot) => 'beleg-$bookingId-$slot';
+
+  /// Höchstzahl der Belege je Buchung.
+  static const maxReceipts = 3;
+
+  /// Die Belege einer Buchung in ihrer Reihenfolge (JPEG-Bytes).
+  Future<List<Uint8List>> receipts(String bookingId) async {
+    final rows = await (db.select(db.bookingReceipts)
+          ..where((t) => t.bookingId.equals(bookingId) & t.deleted.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.slot)]))
+        .get();
+    return [for (final r in rows) if (r.image.isNotEmpty) base64Decode(r.image)];
+  }
+
+  /// Buchungen mit mindestens einem Beleg: Kennung → Zahl der Belege (für das Büroklammer-Zeichen).
+  Stream<Map<String, int>> watchReceiptCounts() => (db.select(db.bookingReceipts)..where((t) => t.deleted.equals(false)))
+      .watch()
+      .map((rows) {
+        final m = <String, int>{};
+        for (final r in rows) {
+          if (r.image.isNotEmpty) m[r.bookingId] = (m[r.bookingId] ?? 0) + 1;
+        }
+        return m;
+      });
+
+  /// Speichert die Belege einer Buchung (höchstens [maxReceipts], schon verkleinert). Plätze, die
+  /// gleich geblieben sind, werden nicht angefasst; frei gewordene werden als gelöscht markiert,
+  /// damit das Entfernen auch beim Abgleich ankommt.
+  Future<void> setReceipts(String bookingId, List<Uint8List> jpegs) async {
+    if (jpegs.length > maxReceipts) throw ArgumentError('Höchstens $maxReceipts Belege je Buchung.');
+    final old = {
+      for (final r in await (db.select(db.bookingReceipts)..where((t) => t.bookingId.equals(bookingId))).get()) r.slot: r
+    };
+    for (var slot = 1; slot <= maxReceipts; slot++) {
+      final id = receiptId(bookingId, slot);
+      final o = old[slot];
+      if (slot <= jpegs.length) {
+        final data = base64Encode(jpegs[slot - 1]);
+        if (o != null && !o.deleted && o.image == data) continue;
+        final s = await stamp();
+        if (o == null) {
+          await db.into(db.bookingReceipts).insert(BookingReceiptsCompanion.insert(
+              id: id, updatedAt: s, updatedBy: deviceId, createdAt: s, bookingId: bookingId, slot: slot, image: data));
+        } else {
+          await (db.update(db.bookingReceipts)..where((t) => t.id.equals(o.id))).write(BookingReceiptsCompanion(
+              image: Value(data), deleted: const Value(false), updatedAt: Value(s), updatedBy: Value(deviceId)));
+        }
+      } else if (o != null && !o.deleted) {
+        final s = await stamp();
+        await (db.update(db.bookingReceipts)..where((t) => t.id.equals(o.id))).write(BookingReceiptsCompanion(
+            image: const Value(''), deleted: const Value(true), updatedAt: Value(s), updatedBy: Value(deviceId)));
+      }
+    }
+  }
+
+  /// Entfernt alle Belege einer Buchung.
+  Future<void> removeReceipts(String bookingId) => setReceipts(bookingId, const []);
+
+  /// Löscht eine Buchung (nur markiert). Ihre Belege bleiben dabei unberührt, damit „Rückgängig“ die
+  /// Buchung samt Belegen zurückholen kann; ohne Buchung sind sie nirgends zu sehen.
+  Future<void> deleteBooking(String id) => softDelete(db.bookings, id);
 
   // ------------------------------------------------------------------ Startsalden
 
@@ -355,7 +420,7 @@ extension FinanzenRepo on Repo {
           ..where((t) => t.deleted.equals(false) & t.source.equals(sourceRecurring) & t.id.like('rec:$id:%') & t.date.isBiggerThanValue(today)))
         .get();
     for (final b in rows) {
-      if (!recEdited(b)) await softDelete(db.bookings, b.id);
+      if (!recEdited(b)) await deleteBooking(b.id);
     }
   }
 

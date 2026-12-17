@@ -11176,6 +11176,562 @@ class BookingsCompanion extends UpdateCompanion<Booking> {
   }
 }
 
+class $BookingReceiptsTable extends BookingReceipts
+    with TableInfo<$BookingReceiptsTable, BookingReceipt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookingReceiptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<String> updatedBy = GeneratedColumn<String>(
+    'updated_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bookingIdMeta = const VerificationMeta(
+    'bookingId',
+  );
+  @override
+  late final GeneratedColumn<String> bookingId = GeneratedColumn<String>(
+    'booking_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  @override
+  late final GeneratedColumn<String> image = GeneratedColumn<String>(
+    'image',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    updatedAt,
+    updatedBy,
+    deleted,
+    createdAt,
+    origin,
+    bookingId,
+    slot,
+    image,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'booking_receipts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BookingReceipt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('booking_id')) {
+      context.handle(
+        _bookingIdMeta,
+        bookingId.isAcceptableOrUnknown(data['booking_id']!, _bookingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookingIdMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('image')) {
+      context.handle(
+        _imageMeta,
+        image.isAcceptableOrUnknown(data['image']!, _imageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imageMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BookingReceipt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BookingReceipt(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      ),
+      bookingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}booking_id'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+      image: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image'],
+      )!,
+    );
+  }
+
+  @override
+  $BookingReceiptsTable createAlias(String alias) {
+    return $BookingReceiptsTable(attachedDatabase, alias);
+  }
+}
+
+class BookingReceipt extends DataClass implements Insertable<BookingReceipt> {
+  final String id;
+  final int updatedAt;
+  final String updatedBy;
+  final bool deleted;
+  final int createdAt;
+  final String? origin;
+  final String bookingId;
+  final int slot;
+  final String image;
+  const BookingReceipt({
+    required this.id,
+    required this.updatedAt,
+    required this.updatedBy,
+    required this.deleted,
+    required this.createdAt,
+    this.origin,
+    required this.bookingId,
+    required this.slot,
+    required this.image,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['updated_by'] = Variable<String>(updatedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || origin != null) {
+      map['origin'] = Variable<String>(origin);
+    }
+    map['booking_id'] = Variable<String>(bookingId);
+    map['slot'] = Variable<int>(slot);
+    map['image'] = Variable<String>(image);
+    return map;
+  }
+
+  BookingReceiptsCompanion toCompanion(bool nullToAbsent) {
+    return BookingReceiptsCompanion(
+      id: Value(id),
+      updatedAt: Value(updatedAt),
+      updatedBy: Value(updatedBy),
+      deleted: Value(deleted),
+      createdAt: Value(createdAt),
+      origin: origin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origin),
+      bookingId: Value(bookingId),
+      slot: Value(slot),
+      image: Value(image),
+    );
+  }
+
+  factory BookingReceipt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BookingReceipt(
+      id: serializer.fromJson<String>(json['id']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      updatedBy: serializer.fromJson<String>(json['updatedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      origin: serializer.fromJson<String?>(json['origin']),
+      bookingId: serializer.fromJson<String>(json['bookingId']),
+      slot: serializer.fromJson<int>(json['slot']),
+      image: serializer.fromJson<String>(json['image']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'updatedBy': serializer.toJson<String>(updatedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'origin': serializer.toJson<String?>(origin),
+      'bookingId': serializer.toJson<String>(bookingId),
+      'slot': serializer.toJson<int>(slot),
+      'image': serializer.toJson<String>(image),
+    };
+  }
+
+  BookingReceipt copyWith({
+    String? id,
+    int? updatedAt,
+    String? updatedBy,
+    bool? deleted,
+    int? createdAt,
+    Value<String?> origin = const Value.absent(),
+    String? bookingId,
+    int? slot,
+    String? image,
+  }) => BookingReceipt(
+    id: id ?? this.id,
+    updatedAt: updatedAt ?? this.updatedAt,
+    updatedBy: updatedBy ?? this.updatedBy,
+    deleted: deleted ?? this.deleted,
+    createdAt: createdAt ?? this.createdAt,
+    origin: origin.present ? origin.value : this.origin,
+    bookingId: bookingId ?? this.bookingId,
+    slot: slot ?? this.slot,
+    image: image ?? this.image,
+  );
+  BookingReceipt copyWithCompanion(BookingReceiptsCompanion data) {
+    return BookingReceipt(
+      id: data.id.present ? data.id.value : this.id,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      bookingId: data.bookingId.present ? data.bookingId.value : this.bookingId,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      image: data.image.present ? data.image.value : this.image,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookingReceipt(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('origin: $origin, ')
+          ..write('bookingId: $bookingId, ')
+          ..write('slot: $slot, ')
+          ..write('image: $image')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    updatedAt,
+    updatedBy,
+    deleted,
+    createdAt,
+    origin,
+    bookingId,
+    slot,
+    image,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BookingReceipt &&
+          other.id == this.id &&
+          other.updatedAt == this.updatedAt &&
+          other.updatedBy == this.updatedBy &&
+          other.deleted == this.deleted &&
+          other.createdAt == this.createdAt &&
+          other.origin == this.origin &&
+          other.bookingId == this.bookingId &&
+          other.slot == this.slot &&
+          other.image == this.image);
+}
+
+class BookingReceiptsCompanion extends UpdateCompanion<BookingReceipt> {
+  final Value<String> id;
+  final Value<int> updatedAt;
+  final Value<String> updatedBy;
+  final Value<bool> deleted;
+  final Value<int> createdAt;
+  final Value<String?> origin;
+  final Value<String> bookingId;
+  final Value<int> slot;
+  final Value<String> image;
+  final Value<int> rowid;
+  const BookingReceiptsCompanion({
+    this.id = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.bookingId = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.image = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookingReceiptsCompanion.insert({
+    required String id,
+    required int updatedAt,
+    required String updatedBy,
+    this.deleted = const Value.absent(),
+    required int createdAt,
+    this.origin = const Value.absent(),
+    required String bookingId,
+    required int slot,
+    required String image,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       updatedAt = Value(updatedAt),
+       updatedBy = Value(updatedBy),
+       createdAt = Value(createdAt),
+       bookingId = Value(bookingId),
+       slot = Value(slot),
+       image = Value(image);
+  static Insertable<BookingReceipt> custom({
+    Expression<String>? id,
+    Expression<int>? updatedAt,
+    Expression<String>? updatedBy,
+    Expression<bool>? deleted,
+    Expression<int>? createdAt,
+    Expression<String>? origin,
+    Expression<String>? bookingId,
+    Expression<int>? slot,
+    Expression<String>? image,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (createdAt != null) 'created_at': createdAt,
+      if (origin != null) 'origin': origin,
+      if (bookingId != null) 'booking_id': bookingId,
+      if (slot != null) 'slot': slot,
+      if (image != null) 'image': image,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookingReceiptsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? updatedAt,
+    Value<String>? updatedBy,
+    Value<bool>? deleted,
+    Value<int>? createdAt,
+    Value<String?>? origin,
+    Value<String>? bookingId,
+    Value<int>? slot,
+    Value<String>? image,
+    Value<int>? rowid,
+  }) {
+    return BookingReceiptsCompanion(
+      id: id ?? this.id,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedBy: updatedBy ?? this.updatedBy,
+      deleted: deleted ?? this.deleted,
+      createdAt: createdAt ?? this.createdAt,
+      origin: origin ?? this.origin,
+      bookingId: bookingId ?? this.bookingId,
+      slot: slot ?? this.slot,
+      image: image ?? this.image,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<String>(updatedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (bookingId.present) {
+      map['booking_id'] = Variable<String>(bookingId.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (image.present) {
+      map['image'] = Variable<String>(image.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookingReceiptsCompanion(')
+          ..write('id: $id, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('origin: $origin, ')
+          ..write('bookingId: $bookingId, ')
+          ..write('slot: $slot, ')
+          ..write('image: $image, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -20965,6 +21521,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CalendarDaysTable calendarDays = $CalendarDaysTable(this);
   late final $EntriesTable entries = $EntriesTable(this);
   late final $BookingsTable bookings = $BookingsTable(this);
+  late final $BookingReceiptsTable bookingReceipts = $BookingReceiptsTable(
+    this,
+  );
   late final $VehiclesTable vehicles = $VehiclesTable(this);
   late final $CarItemsTable carItems = $CarItemsTable(this);
   late final $MedBillsTable medBills = $MedBillsTable(this);
@@ -20996,6 +21555,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     calendarDays,
     entries,
     bookings,
+    bookingReceipts,
     vehicles,
     carItems,
     medBills,
@@ -26300,6 +26860,297 @@ typedef $$BookingsTableProcessedTableManager =
       Booking,
       PrefetchHooks Function()
     >;
+typedef $$BookingReceiptsTableCreateCompanionBuilder =
+    BookingReceiptsCompanion Function({
+      required String id,
+      required int updatedAt,
+      required String updatedBy,
+      Value<bool> deleted,
+      required int createdAt,
+      Value<String?> origin,
+      required String bookingId,
+      required int slot,
+      required String image,
+      Value<int> rowid,
+    });
+typedef $$BookingReceiptsTableUpdateCompanionBuilder =
+    BookingReceiptsCompanion Function({
+      Value<String> id,
+      Value<int> updatedAt,
+      Value<String> updatedBy,
+      Value<bool> deleted,
+      Value<int> createdAt,
+      Value<String?> origin,
+      Value<String> bookingId,
+      Value<int> slot,
+      Value<String> image,
+      Value<int> rowid,
+    });
+
+class $$BookingReceiptsTableFilterComposer
+    extends Composer<_$AppDatabase, $BookingReceiptsTable> {
+  $$BookingReceiptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BookingReceiptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BookingReceiptsTable> {
+  $$BookingReceiptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BookingReceiptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BookingReceiptsTable> {
+  $$BookingReceiptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get bookingId =>
+      $composableBuilder(column: $table.bookingId, builder: (column) => column);
+
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<String> get image =>
+      $composableBuilder(column: $table.image, builder: (column) => column);
+}
+
+class $$BookingReceiptsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BookingReceiptsTable,
+          BookingReceipt,
+          $$BookingReceiptsTableFilterComposer,
+          $$BookingReceiptsTableOrderingComposer,
+          $$BookingReceiptsTableAnnotationComposer,
+          $$BookingReceiptsTableCreateCompanionBuilder,
+          $$BookingReceiptsTableUpdateCompanionBuilder,
+          (
+            BookingReceipt,
+            BaseReferences<
+              _$AppDatabase,
+              $BookingReceiptsTable,
+              BookingReceipt
+            >,
+          ),
+          BookingReceipt,
+          PrefetchHooks Function()
+        > {
+  $$BookingReceiptsTableTableManager(
+    _$AppDatabase db,
+    $BookingReceiptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookingReceiptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookingReceiptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookingReceiptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<String> updatedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
+                Value<String> bookingId = const Value.absent(),
+                Value<int> slot = const Value.absent(),
+                Value<String> image = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookingReceiptsCompanion(
+                id: id,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deleted: deleted,
+                createdAt: createdAt,
+                origin: origin,
+                bookingId: bookingId,
+                slot: slot,
+                image: image,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int updatedAt,
+                required String updatedBy,
+                Value<bool> deleted = const Value.absent(),
+                required int createdAt,
+                Value<String?> origin = const Value.absent(),
+                required String bookingId,
+                required int slot,
+                required String image,
+                Value<int> rowid = const Value.absent(),
+              }) => BookingReceiptsCompanion.insert(
+                id: id,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deleted: deleted,
+                createdAt: createdAt,
+                origin: origin,
+                bookingId: bookingId,
+                slot: slot,
+                image: image,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BookingReceiptsTable, BookingReceipt>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BookingReceiptsTable,
+                    BookingReceipt
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BookingReceiptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BookingReceiptsTable,
+      BookingReceipt,
+      $$BookingReceiptsTableFilterComposer,
+      $$BookingReceiptsTableOrderingComposer,
+      $$BookingReceiptsTableAnnotationComposer,
+      $$BookingReceiptsTableCreateCompanionBuilder,
+      $$BookingReceiptsTableUpdateCompanionBuilder,
+      (
+        BookingReceipt,
+        BaseReferences<_$AppDatabase, $BookingReceiptsTable, BookingReceipt>,
+      ),
+      BookingReceipt,
+      PrefetchHooks Function()
+    >;
 typedef $$VehiclesTableCreateCompanionBuilder = VehiclesCompanion Function({
   required String id,
   required int updatedAt,
@@ -30954,6 +31805,8 @@ class $AppDatabaseManager {
       $$EntriesTableTableManager(_db, _db.entries);
   $$BookingsTableTableManager get bookings =>
       $$BookingsTableTableManager(_db, _db.bookings);
+  $$BookingReceiptsTableTableManager get bookingReceipts =>
+      $$BookingReceiptsTableTableManager(_db, _db.bookingReceipts);
   $$VehiclesTableTableManager get vehicles =>
       $$VehiclesTableTableManager(_db, _db.vehicles);
   $$CarItemsTableTableManager get carItems =>

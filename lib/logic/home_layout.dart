@@ -7,7 +7,8 @@ enum HomeCard {
   hinweise('Hinweise'),
   zuletzt('Zuletzt'),
   schnell('Schnell'),
-  finanzen('Finanzen');
+  finanzen('Finanzen'),
+  rueckblick('Rückblick');
 
   const HomeCard(this.label);
   final String label;

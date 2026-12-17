@@ -21,7 +21,7 @@ bool get kameraVerfuegbar => Platform.isAndroid || Platform.isIOS;
 @visibleForTesting
 Future<Uint8List?> Function(BildQuelle quelle)? bildAuswahlFuerTests;
 
-Future<Uint8List?> _rohbild(BildQuelle quelle) async {
+Future<Uint8List?> _rohbild(BildQuelle quelle, String titel) async {
   final test = bildAuswahlFuerTests;
   if (test != null) return test(quelle);
   if (Platform.isAndroid || Platform.isIOS) {
@@ -33,7 +33,7 @@ Future<Uint8List?> _rohbild(BildQuelle quelle) async {
     );
     return x?.readAsBytes();
   }
-  final f = await FilePicker.pickFile(dialogTitle: 'Bild für das Pferd auswählen', type: FileType.image);
+  final f = await FilePicker.pickFile(dialogTitle: titel, type: FileType.image);
   final path = f?.path;
   if (path == null) return null;
   return File(path).readAsBytes();
@@ -41,16 +41,21 @@ Future<Uint8List?> _rohbild(BildQuelle quelle) async {
 
 /// Lässt ein Bild wählen oder aufnehmen und liefert es verkleinert (JPEG ohne Metadaten).
 /// null = abgebrochen oder nicht lesbar (dann gibt es einen Hinweis).
-Future<Uint8List?> bildHolen(BuildContext context, BildQuelle quelle) async {
+///
+/// [verkleinern] muss eine Funktion auf oberster Ebene sein (läuft im Hintergrund);
+/// Standard ist das Pferdebild (512 px), für Belege [belegVerkleinern].
+Future<Uint8List?> bildHolen(BuildContext context, BildQuelle quelle,
+    {Uint8List? Function(Uint8List) verkleinern = pferdebildVerkleinernIsolate,
+    String titel = 'Bild für das Pferd auswählen'}) async {
   final Uint8List? roh;
   try {
-    roh = await _rohbild(quelle);
+    roh = await _rohbild(quelle, titel);
   } catch (e) {
     if (context.mounted) toast(context, 'Das Bild konnte nicht geöffnet werden.');
     return null;
   }
   if (roh == null) return null;
-  final klein = bildAuswahlFuerTests != null ? pferdebildVerkleinern(roh) : await compute(pferdebildVerkleinernIsolate, roh);
+  final klein = bildAuswahlFuerTests != null ? verkleinern(roh) : await compute(verkleinern, roh);
   if (klein == null && context.mounted) toast(context, 'Diese Datei ist kein lesbares Bild (JPEG, PNG, WebP ...).');
   return klein;
 }
