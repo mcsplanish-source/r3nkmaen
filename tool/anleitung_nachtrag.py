@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.54.0'
+VERSION = '2.55.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -402,6 +402,16 @@ INHALT = [
     ('p', '<b>Vorgaben und Abgleich.</b> Die Standardwerte der Arbeit (Dienstarten, Zyklus, Einstellungen, Feiertage) werden auf einem frischen Gerät jetzt so angelegt, dass <b>Ihre echten Daten immer gewinnen</b>, wenn Sie eine Abgleich-Datei einlesen. '
           'Früher konnten die Vorgaben eines frisch geöffneten Geräts die eingelesenen Werte überschreiben. Bereits eingerichtete Geräte sind nicht betroffen.'),
     ('p', '<b>Fahrzeuge.</b> Unter Haushalt → PKW lassen sich beliebig viele Fahrzeuge anlegen (Chip „Fahrzeug“); es gibt keine Obergrenze.'),
+    ('h2', f'{KAPITEL}.37 Excel-Export mit PKW, Arzt &amp; Versicherung und allen übrigen Daten (ab 2.55.0)'),
+    ('p', 'Die Excel-Datei aus <b>Einstellungen → Daten exportieren</b> enthält jetzt auch den Bereich <b>Haushalt</b> lückenlos und alle Daten, die bisher fehlten. Neue Blätter:'),
+    ('b', '<b>Fahrzeuge:</b> alle Felder eines Fahrzeugs (Erstzulassung, Kauf, Kaufpreise, km, TÜV / HU, Verkauf, Notizen) und die Kennzahlen aus Haushalt → PKW: Gesamtausgaben, Monate in Besitz, Kosten pro Monat und pro km, Kilometerstand, gefahrene km, Ø Verbrauch, gezahlte Raten, gesparte Zinsen, Wertverlust.'),
+    ('b', '<b>PKW-Kosten:</b> jede Kostenzeile mit Datum, Fahrzeugname, Art (Raten, Werkstatt, Sonstige Kosten, Versicherung / Steuer, Kraftstoff), Kategorie bzw. Kraftstoffart, Betrag, Liter und Kommentar.'),
+    ('b', '<b>PKW-Kilometer:</b> alle Kilometerstände. <b>PKW je Jahr:</b> Kosten je Art, Summe, km und € / km je Fahrzeug und Jahr.'),
+    ('b', '<b>Arztrechnungen:</b> jede Rechnung mit Betrag, Rechnungsdatum, Überwiesen am, Beihilfe und Versicherung (beantragt, Betrag, erhalten), dazu Erstattung gesamt, Eigenanteil, Status und Frist wie in der App (mit Ihrer Frist-Einstellung), Abgeschlossen und Notiz. <b>Arzt je Jahr:</b> die Jahresübersicht.'),
+    ('b', '<b>Reiten:</b> „Pferde“ und „Reiteinheiten“ haben jetzt alle Felder (zum Beispiel Chip, Pass, Hufschmied, Notfallkontakt, Bewertungen, Gefühl, Turnierdaten, Puls). Neu: <b>Reit-Übungen</b> (Trainingsdetails je Einheit), <b>Pferde-Gesundheit</b> mit nächstem Termin, <b>Pferdegewicht</b> und <b>Pferdekalender</b> mit Tagesnotizen.'),
+    ('b', '<b>Sparziele</b> mit dem Stand von heute, <b>Auswahllisten</b> und <b>Weitere Einträge</b>: Wissen, Checklisten, Vorlagen, Budgets, Fixkosten, Regeln, Einstellungen der Arbeit und Urlaubspläne, jeweils mit lesbarem Inhalt. „Aufgaben“ hat zusätzlich Pferd, Wiederholung, Frist-Tag und Startmonat.'),
+    ('p', 'Wählen Sie ein Jahr, enthalten die Blätter mit Datum nur dieses Jahr; Stammdaten wie Fahrzeuge, Pferde, Gesundheit und Sparziele stehen immer vollständig darin. '
+          'Bilder (Pferdebilder, Beleg-Fotos) sind nicht in der Excel-Datei; sie stecken in der Sicherung. Die Excel-Datei ist weiterhin nicht verschlüsselt.'),
 ]
 
 def hinweis():
