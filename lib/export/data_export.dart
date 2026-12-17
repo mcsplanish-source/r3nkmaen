@@ -12,6 +12,10 @@ import '../logic/finance.dart';
 import '../logic/leistung.dart';
 import '../logic/dates.dart';
 import '../logic/work.dart';
+import '../data/haushalt_repo.dart';
+import '../data/sparziel_repo.dart';
+import '../features/haushalt/med_page.dart' show medSettings;
+import 'data_export_mehr.dart';
 import 'xlsx_sheets.dart';
 
 DateTime? _dt(String? date, [String? time]) {
@@ -57,7 +61,9 @@ SheetData moneyManagerSheet(Iterable<Booking> all, {int? year}) {
 
 bool _inYear(String? date, int? year) => year == null || (date != null && date.startsWith('$year'));
 
-/// Alle Daten als Blätter: Buchungen im Money-Manager-Layout, dazu Konten, Reiten, Sport, Arbeit, Aufgaben.
+/// Alle Daten als Blätter: Buchungen im Money-Manager-Layout, dazu Konten, Sparziele, Reiten (mit Übungen,
+/// Gesundheit, Gewicht, Pferdekalender), Sport, Arbeit, Notizen, Aufgaben, Haushalt (PKW, Arzt & Versicherung),
+/// Termine, Auswahllisten und alle übrigen Einträge.
 Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
   final bookings = await repo.watchAllBookings().first;
   final settings = await repo.watchSettings().first;
@@ -80,6 +86,21 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
   final geplant = await _geplanteEinheiten(repo);
   final catName = {for (final c in calCats) c.id: c.name};
   final notes = [for (final e in await repo.watchEntries(notizType).first) (e, NoteData.parse(e.data))];
+  final db = repo.db;
+  final today = DateTime.now();
+  final vehicles = await repo.watchVehicles().first;
+  final vehicleName = {for (final v in vehicles) v.id: v.name};
+  final carItems = await (db.select(db.carItems)..where((t) => t.deleted.equals(false))).get();
+  final medBills = await repo.watchMedBills().first;
+  final med = medSettings(settings);
+  final health = await repo.watchAllHealth().first;
+  final weights = await (db.select(db.horseWeights)..where((t) => t.deleted.equals(false))).get();
+  final details = await repo.watchAllDetails().first;
+  final horseDays = await (db.select(db.horseDays)..where((t) => t.deleted.equals(false))).get();
+  final calNotes = await (db.select(db.calendarDays)..where((t) => t.deleted.equals(false))).get();
+  final sparziele = await repo.watchSparziele().first;
+  final allChoices = await (db.select(db.choices)..where((t) => t.deleted.equals(false))).get();
+  final allEntries = await (db.select(db.entries)..where((t) => t.deleted.equals(false))).get();
 
   final accounts = {...choices.keys, ...bal.keys}.toList()..sort();
   return [
@@ -97,13 +118,13 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
     SheetData('Wiederkehrende Buchungen', ['Name', 'Daten (JSON)'], [
       for (final e in recurring) [e.title, e.data]
     ]),
-    SheetData('Pferde', ['Name', 'Zuchtname', 'Status', 'Ort', 'Rasse', 'Geschlecht', 'Geburtsjahr', 'Besitzer', 'Ausbildungsstand', 'Eigenarten', 'Stall', 'Tierarzt'], [
-      for (final h in horses) [h.name, h.breedingName, h.status, h.place, h.breed, h.sex, h.birthYear, h.owner, h.level, h.quirks, h.stable, h.vet]
-    ]),
-    SheetData('Reiteinheiten', ['Datum', 'Pferd', 'Reiter', 'Art', 'Rahmen', 'Stunde Nr.', 'Trainer', 'Ort', 'Minuten', 'Kosten', 'Intensität', 'Schwerpunkt', 'Bemerkung'], [
-      for (final r in rides.where((r) => _inYear(r.date, year)))
-        [_dt(r.date), horseName[r.horseId], r.rider, r.kind, r.frame, r.lessonNo, r.trainer, r.place, r.minutes, r.cost, r.intensity, r.focus, r.remark]
-    ]),
+    sparzieleSheet(sparziele, bookings, start, today),
+    pferdeSheet(horses),
+    reiteinheitenSheet(rides, horseName, year: year),
+    reitUebungenSheet(details, rides, horseName, year: year),
+    pferdeGesundheitSheet(health, horseName),
+    pferdegewichtSheet(weights, horseName, year: year),
+    pferdekalenderSheet(horseDays, calNotes, horseName, year: year),
     SheetData('Läufe', ['Datum', 'Einheit', 'km', 'Sekunden', 'Puls Ø', 'Puls max', 'Wetter', 'Schuhe', 'Uhr', 'Notiz'], [
       for (final r in runs.where((r) => _inYear(r.date, year)))
         [_dt(r.date), r.kind, r.km, r.seconds, r.pulseAvg, r.pulseMax, r.weather, r.shoes, r.watch, r.note]
@@ -127,9 +148,15 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
           n.$2.archived ? 'ja' : null,
         ]
     ]),
-    SheetData('Aufgaben', ['Titel', 'Bereich', 'Priorität', 'Status', 'Fällig', 'Erledigt', 'Notiz'], [
-      for (final t in tasks) [t.title, t.area, t.priority, t.status, _dt(t.dueOn), _dt(t.doneOn), t.note]
+    SheetData('Aufgaben', ['Titel', 'Bereich', 'Pferd', 'Priorität', 'Status', 'Fällig', 'Erledigt', 'Wiederholung', 'Frist-Tag im Monat', 'Ab Monat', 'Notiz'], [
+      for (final t in tasks) [t.title, t.area, t.horse, t.priority, t.status, _dt(t.dueOn), _dt(t.doneOn), t.repeat, t.dueDay, t.startMonth, t.note]
     ]),
+    fahrzeugeSheet(vehicles, carItems, today),
+    pkwKostenSheet(carItems, vehicleName, year: year),
+    pkwKilometerSheet(carItems, vehicleName, year: year),
+    pkwJahreSheet(vehicles, carItems, today, year: year),
+    arztSheet(medBills, today, fristMonths: med.months, warn: med.warn, year: year),
+    arztJahreSheet(medBills, today, year: year),
     terminSheet(termine, catName, year: year),
     SheetData('Leistungswerte', ['Datum', 'Art', 'Wert', 'Quelle', 'Zonen (JSON)', 'Notiz'], [
       for (final m in metrics.reversed)
@@ -139,6 +166,8 @@ Future<List<SheetData>> buildDataSheets(Repo repo, {int? year}) async {
     SheetData('Terminkategorien', ['Name', 'Farbe', 'In Auswertung'], [
       for (final c in calCats) [c.name, '#${(c.color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}', c.inStats ? 'ja' : 'nein']
     ]),
+    auswahllistenSheet(allChoices),
+    weitereEintraegeSheet(allEntries),
   ];
 }
 

@@ -52,7 +52,8 @@ class _ExportCardState extends State<ExportCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text('Alle Daten als Excel-Datei: Das Blatt „Buchungen“ hat genau den Aufbau des '
-              'Money-Manager-Exports, dazu kommen Konten, Reiten, Sport, Arbeit und Aufgaben. '
+              'Money-Manager-Exports, dazu kommen Konten, Sparziele, Reiten (mit Gesundheit, Gewicht, Übungen), Sport, Arbeit, '
+              'Notizen, Aufgaben, PKW, Arzt & Versicherung, Termine, Auswahllisten und alle übrigen Einträge. '
               'Achtung: Die Datei ist nicht verschlüsselt. Bewahren Sie sie sicher auf.'),
           const SizedBox(height: 10),
           DropdownButtonFormField<int?>(
