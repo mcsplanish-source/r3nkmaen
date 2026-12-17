@@ -8,6 +8,7 @@ import 'package:eigene_app/data/repo.dart';
 import 'package:eigene_app/data/sport_repo.dart';
 import 'package:eigene_app/main.dart';
 import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:flutter/widgets.dart' show ListView, Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart' show BackButton, TabBar;
@@ -84,6 +85,25 @@ void main() {
         await settle();
       }
 
+      await openTab('Vergleich');
+      final liste = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+      expect(find.text('Auf einen Blick'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Laufkilometer'), 300, scrollable: liste);
+      expect(find.text('Laufkilometer'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Alle Jahre'), 300, scrollable: liste);
+      expect(find.text('Alle Jahre'), findsOneWidget);
+      await tester.drag(liste, const Offset(0, 3000));
+      await settle();
+      await tester.tap(find.text('Monate'));
+      await settle();
+      await tester.scrollUntilVisible(find.text('Einheiten nach Art'), 300, scrollable: liste);
+      expect(find.text('Einheiten nach Art'), findsOneWidget);
+      await tester.drag(liste, const Offset(0, 3000));
+      await settle();
+      await tester.tap(find.text('Jahre'));
+      await settle();
+      await tester.scrollUntilVisible(find.text('Einheiten je Monat'), 300, scrollable: liste);
+      expect(find.text('Einheiten je Monat'), findsOneWidget);
       await openTab('Laufen');
       expect(find.textContaining('Dauerlauf'), findsWidgets);
       await tester.tap(find.textContaining('Dauerlauf').first);
