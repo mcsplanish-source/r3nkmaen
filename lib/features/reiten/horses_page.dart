@@ -8,6 +8,7 @@ import '../../data/db.dart';
 import '../../data/reiten_repo.dart';
 import '../../logic/pferde_sortierung.dart';
 import '../../ui/services.dart';
+import '../../ui/figuren.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
@@ -168,7 +169,7 @@ class _HorsesPageState extends State<HorsesPage> {
               Expanded(
                 child: list.isEmpty
                     ? const EmptyNote('Noch keine Pferde. Mit „+ Pferd“ anlegen oder die Excel-Datei '
-                        'unter „Übernahme“ einlesen.')
+                        'unter „Übernahme“ einlesen.', figur: Figur.pferd)
                     : StreamBuilder<Map<String, Uint8List>>(
                         stream: bilderStream,
                         builder: (context, bsnap) {
@@ -292,9 +293,9 @@ class _HorsePageState extends State<HorsePage> {
             body: TabBarView(
               children: [
                 _HorseForm(key: ValueKey(horse?.id), horse: horse, onSaved: (nid) => setState(() => id = nid)),
-                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.') : HealthTab(horse: horse),
-                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.') : WeightTab(horse: horse),
-                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.') : HorseRidesTab(horse: horse),
+                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.', figur: Figur.pferd) : HealthTab(horse: horse),
+                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.', figur: Figur.pferd) : WeightTab(horse: horse),
+                horse == null ? const EmptyNote('Bitte zuerst die Stammdaten speichern.', figur: Figur.pferd) : HorseRidesTab(horse: horse),
               ],
             ),
           ),
@@ -522,7 +523,7 @@ class HealthTab extends StatelessWidget {
         stream: repo.watchHealth(horse.id),
         builder: (context, snap) {
           final rows = snap.data ?? const <HorseHealthData>[];
-          if (rows.isEmpty) return const EmptyNote('Noch keine Gesundheitstermine.');
+          if (rows.isEmpty) return const EmptyNote('Noch keine Gesundheitstermine.', figur: Figur.pferd);
           final now = DateTime.now();
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
@@ -622,7 +623,7 @@ class WeightTab extends StatelessWidget {
         stream: repo.watchWeights(horse.id),
         builder: (context, snap) {
           final rows = snap.data ?? const <HorseWeight>[];
-          if (rows.isEmpty) return const EmptyNote('Noch keine Gewichte.');
+          if (rows.isEmpty) return const EmptyNote('Noch keine Gewichte.', figur: Figur.pferd);
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
             children: [

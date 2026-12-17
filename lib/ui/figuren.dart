@@ -6,10 +6,10 @@ import 'theme.dart';
 /// Sie erscheinen nur im Wolken-Schema und nur, wenn sie in „Design“ nicht abgeschaltet sind.
 enum Figur {
   /// Mädchen und Wolkenmännchen auf der Wolkenschaukel (Startseite).
-  schaukel('assets/figuren/schaukel.webp', 720 / 364, Alignment(0, -0.1)),
+  schaukel('assets/figuren/schaukel.webp', 720 / 364, Alignment(0, 0.38)),
 
   /// Mädchen und Wolkenmännchen im goldenen Abendlicht (Wolke Gold).
-  abend('assets/figuren/abend.webp', 640 / 375, Alignment(0, -0.55)),
+  abend('assets/figuren/abend.webp', 640 / 375, Alignment(0, 0.0)),
 
   /// Bär mit Mond (leere Listen).
   baer('assets/figuren/baer.webp', 360 / 322, Alignment.center),
@@ -51,28 +51,46 @@ class FigurBild extends StatelessWidget {
   }
 }
 
-/// Breite Figur für die Startseite: füllt die Breite, Höhe begrenzt, Bildmitte bleibt sichtbar.
+/// Breite Figur als Kopfbild einer Seite. Die Breite ist begrenzt (am PC nicht über [maxBreite]),
+/// die Höhe folgt der Breite (Seitenverhältnis [verhaeltnis], höchstens [maxHoehe]); so bleiben die
+/// Figuren am Handy wie am PC ganz im Bild und werden nicht stark vergrößert.
 class FigurBanner extends StatelessWidget {
-  const FigurBanner(this.figur, {super.key, this.hoehe = 120, this.radius = 20});
+  const FigurBanner(this.figur, {super.key, this.verhaeltnis = 2.2, this.maxHoehe = 230, this.maxBreite = 480, this.radius = 20});
   final Figur figur;
-  final double hoehe;
+
+  /// Breite durch Höhe des Ausschnitts.
+  final double verhaeltnis;
+  final double maxHoehe;
+  final double maxBreite;
   final double radius;
+
+  /// Größe des Kopfbilds bei verfügbarer Breite [verfuegbar]: (Breite, Höhe).
+  static (double, double) groesse(double verfuegbar, {double verhaeltnis = 2.2, double maxHoehe = 230, double maxBreite = 480}) {
+    final b = verfuegbar < maxBreite ? verfuegbar : maxBreite;
+    final h = b / verhaeltnis;
+    return (b, h < maxHoehe ? h : maxHoehe);
+  }
 
   @override
   Widget build(BuildContext context) {
     if (!AppStil.figurenSichtbar) return const SizedBox.shrink();
-    return Semantics(
-      image: true,
-      label: 'Illustration',
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          height: hoehe,
-          width: double.infinity,
-          child: Image.asset(figur.asset, fit: BoxFit.cover, alignment: figur.ausrichtung, color: _abdunkeln(), colorBlendMode: BlendMode.modulate, excludeFromSemantics: true),
+    return LayoutBuilder(builder: (context, box) {
+      final (b, h) = groesse(box.hasBoundedWidth ? box.maxWidth : maxBreite, verhaeltnis: verhaeltnis, maxHoehe: maxHoehe, maxBreite: maxBreite);
+      return Center(
+        child: Semantics(
+          image: true,
+          label: 'Illustration',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: SizedBox(
+              width: b,
+              height: h,
+              child: Image.asset(figur.asset, fit: BoxFit.cover, alignment: figur.ausrichtung, color: _abdunkeln(), colorBlendMode: BlendMode.modulate, excludeFromSemantics: true),
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 

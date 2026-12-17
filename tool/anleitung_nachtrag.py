@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.48.0'
+VERSION = '2.49.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -319,6 +319,13 @@ INHALT = [
           'Bei Jahren zeigt das Diagramm die Monate beider Jahre für ein wählbares Maß, bei Monaten die Einheiten nach Art. '
           'Die Tabelle „Alle Jahre“ fasst jedes Jahr mit Daten in einer Zeile zusammen. Es zählen nur erledigte Einheiten.'),
     ('b', 'Fehlen Daten in einem der Zeiträume, steht „–“ und es gibt keine Veränderung; ein Prozentwert erscheint nur, wenn der Vergleichswert B nicht 0 ist.'),
+    ('h2', f'{KAPITEL}.31 Figuren überall, Kopfbild am PC (ab 2.49.0)'),
+    ('p', 'In den Wolken-Schemen erscheinen die Figuren jetzt an mehr Stellen. Sie lassen sich weiter unter <b>Design → Aussehen</b> abschalten; '
+          'in den anderen Farbschemen sieht man sie nie. Es sind nur Bilder, Daten ändern sich nicht.'),
+    ('b', 'Leere Listen zeigen eine Figur über dem Hinweistext: im Bereich Reiten das Pferd, sonst den Bären (zum Beispiel Notizen, Auswahllisten, Änderungsprotokoll, Kategorien).'),
+    ('b', 'Der Bereich <b>Design</b> und „Noch kein Fahrzeug“ haben ein Kopfbild, die Hilfe und das Seitenmenü am PC zeigen den Bären.'),
+    ('b', '<b>Größe am PC:</b> Das Kopfbild ist am PC nicht mehr über die ganze Breite gezogen, sondern höchstens 480 Punkte breit und mittig. '
+          'Seine Höhe folgt der Breite, so bleiben die Figuren ganz im Bild und es sieht nicht mehr nur ihren Rücken. Am Handy füllt es die Breite.'),
 ]
 
 def hinweis():

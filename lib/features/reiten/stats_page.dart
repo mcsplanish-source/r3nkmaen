@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/db.dart';
 import '../../data/reiten_repo.dart';
 import '../../ui/services.dart';
+import '../../ui/figuren.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
@@ -31,7 +32,7 @@ class _ReitenStatsPageState extends State<ReitenStatsPage> {
               stream: repo.watchHorseBookings(),
               builder: (context, bs) {
                 final rides = rs.data ?? const <Ride>[];
-                if (rides.isEmpty) return const EmptyNote('Noch keine Einheiten für eine Auswertung.');
+                if (rides.isEmpty) return const EmptyNote('Noch keine Einheiten für eine Auswertung.', figur: Figur.pferd);
                 final years = {for (final r in rides) int.tryParse(r.date.substring(0, 4)) ?? 0}.toList()
                   ..sort((a, b) => b.compareTo(a));
                 final y = year ?? years.first;

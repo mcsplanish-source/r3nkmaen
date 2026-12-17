@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
+import '../ui/figuren.dart';
 
 class HelpTopic {
   const HelpTopic(this.title, this.intro, this.points);
@@ -203,7 +204,7 @@ const helpTopics = <HelpTopic>[
   HelpTopic('Aussehen', 'Farbschemen.', [
     'Unter Design → Aussehen (ab 2.43.0; vorher in den Einstellungen): Standard (hell, creme), Hell-Kühl, Dunkel, Schwarz (spart bei OLED-Displays Akku), drei Wolken-Schemen (hell, dunkel, Gold) oder „System folgen“.',
     'Form (ab 2.43.0): Unter Design → Form wählen Sie „Klassisch“ (wie bisher) oder „Rund“ (größere Rundungen, weiche Titelzeilen, mehr Luft). Die Form gilt für alle Farbschemen und nur für das Gerät, an dem Sie sie einstellen.',
-    'Wolken-Schemen und Figuren (ab 2.43.0): In den Wolken-Schemen erscheinen auf Wunsch Mädchen, Wolkenmännchen, Bär und Pferd als Bilder auf der Startseite, in leeren Listen und auf dem Sperrbildschirm. Unter Design → Aussehen lassen sie sich mit „Figuren aus den Bildern zeigen“ abschalten. Die Figuren sind nur Bilder und verändern keine Daten.',
+    'Wolken-Schemen und Figuren (ab 2.43.0): In den Wolken-Schemen erscheinen auf Wunsch Mädchen, Wolkenmännchen, Bär und Pferd als Bilder auf der Startseite, in leeren Listen und auf dem Sperrbildschirm. Unter Design → Aussehen lassen sie sich mit „Figuren aus den Bildern zeigen“ abschalten. Ab 2.49.0 erscheinen sie zusätzlich in allen leeren Listen (Reiten mit dem Pferd, sonst mit dem Bären), oben im Bereich Design, in der Hilfe und im Seitenmenü am PC. Das Kopfbild ist am PC auf eine feste Breite begrenzt und am Handy so hoch wie breit angepasst, damit die Figuren nicht vergrößert und angeschnitten werden. Die Figuren sind nur Bilder und verändern keine Daten.',
     'Design und Anordnung (ab 2.43.0): Farbschema, Form, Startseite und Navigation stehen im Bereich „Design“ direkt hinter den Einstellungen (Handy: Menü „Mehr“). Die Einstellungen sind dadurch kürzer; die Widget-Optionen bleiben unter Einstellungen → Erinnerungen und Widget.',
     'Die Einstellung gilt nur für dieses Gerät.',
   ]),
@@ -257,6 +258,7 @@ class _HilfePageState extends State<HilfePage> {
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
+          if (!searching) const Padding(padding: EdgeInsets.only(bottom: 10), child: FigurBild(Figur.baer, hoehe: 90)),
           TextField(
             controller: ctl,
             style: inputTextStyle,

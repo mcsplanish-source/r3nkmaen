@@ -6,6 +6,7 @@ import '../../data/db.dart';
 import '../../data/entry_specs.dart';
 import '../../data/reiten_repo.dart';
 import '../../ui/services.dart';
+import '../../ui/figuren.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
@@ -99,7 +100,7 @@ class _EntryListPageState extends State<EntryListPage> {
                       ),
                       Expanded(
                         child: list.isEmpty
-                            ? EmptyNote('Noch keine Einträge. Mit „+ ${spec.singular}“ anlegen.')
+                            ? EmptyNote('Noch keine Einträge. Mit „+ ${spec.singular}“ anlegen.', figur: Figur.pferd)
                             : ListView.builder(
                                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
                                 itemCount: list.length,
@@ -306,7 +307,7 @@ class ChecklistsPage extends StatelessWidget {
         stream: repo.watchEntries(checklistType),
         builder: (context, snap) {
           final list = snap.data ?? const <Entry>[];
-          if (list.isEmpty) return const EmptyNote('Noch keine Checklisten.');
+          if (list.isEmpty) return const EmptyNote('Noch keine Checklisten.', figur: Figur.pferd);
           return ListView(
             padding: const EdgeInsets.all(12),
             children: [
@@ -518,7 +519,7 @@ class TournamentsPage extends StatelessWidget {
             final list = (snap.data ?? const <Ride>[])
                 .where((r) => r.frame == 'Turnier' || (r.exam ?? '').isNotEmpty || (r.tournamentPlace ?? '').isNotEmpty)
                 .toList();
-            if (list.isEmpty) return const EmptyNote('Noch keine Turniere. Einheiten mit Rahmen „Turnier“ erscheinen hier.');
+            if (list.isEmpty) return const EmptyNote('Noch keine Turniere. Einheiten mit Rahmen „Turnier“ erscheinen hier.', figur: Figur.pferd);
             final grades = list.where((r) => r.grade != null).toList();
             final placed = list.where((r) => r.placeNo != null && r.placeNo! <= 3).length;
             return ListView(

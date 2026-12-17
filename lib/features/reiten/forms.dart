@@ -187,15 +187,18 @@ String fmtEuro(num n) => '${n.toStringAsFixed(2).replaceAll('.', ',')} €';
 
 /// Kleines Hinweisfeld in der Mitte, wenn eine Liste leer ist.
 class EmptyNote extends StatelessWidget {
-  const EmptyNote(this.text, {super.key});
+  const EmptyNote(this.text, {super.key, this.figur = Figur.baer});
   final String text;
+
+  /// Welche Figur über dem Hinweis erscheint (Reiten: Pferd, sonst Bär).
+  final Figur figur;
   @override
   Widget build(BuildContext context) => Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (AppStil.figurenSichtbar) ...[
-              const FigurBild(Figur.baer, hoehe: 96),
+              FigurBild(figur, hoehe: 96),
               const SizedBox(height: 12),
             ],
             Text(text, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textDim)),
