@@ -135,7 +135,7 @@ class Palette {
   );
 
 
-  /// Weitere Wolken-Schemen (ab 2.50.0), ebenfalls nach den Bildern:
+  /// Weitere Wolken-Schemen (ab 2.51.0), ebenfalls nach den Bildern:
   /// Morgenrot (rosa Wolken mit dem Bären), Pferd (Lavendel und Fuchsbraun),
   /// Abendrot (dunkel, Dämmerung) und Mondgold (dunkel, goldene Monde).
   static const wolkeMorgenrot = Palette(
@@ -281,7 +281,7 @@ class AppStil {
   /// Rundung: erster Wert klassisch, zweiter rund.
   static double radius(double klassisch, double rundWert) => rund ? rundWert : klassisch;
 
-  /// Schriftgröße der ganzen App als Faktor zur Schrift des Geräts (ab 2.50.0), siehe [schriftStufen].
+  /// Schriftgröße der ganzen App als Faktor zur Schrift des Geräts (ab 2.51.0), siehe [schriftStufen].
   static double schrift = 1.0;
 
   /// Wählbare Stufen der Schriftgröße mit Namen.

@@ -10,6 +10,8 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
 import 'fin_widgets.dart';
+import '../../ui/rueckgaengig.dart';
+import '../../logic/kategorie_vorschlag.dart';
 
 Future<void> openBooking(BuildContext context, {Booking? booking}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingEditPage(booking: booking)));
@@ -48,10 +50,11 @@ class _BookingsPageState extends State<BookingsPage> {
     final repo = Services.of(context).repo;
     final n = sel.length;
     if (!await confirm(context, '$n ${n == 1 ? 'Buchung' : 'Buchungen'} wirklich löschen? Buchungen vor dem Abschlusstag bleiben erhalten.', ok: 'Löschen')) return;
-    final r = await repo.bulkDeleteBookings(sel.toList());
+    if (!mounted) return;
+    final r = await mitRueckgaengig(context, '', () => repo.bulkDeleteBookings(sel.toList()), meldungAus: (r) => _bulkText(r, 'gelöscht'));
     if (!mounted) return;
     _endSelect();
-    toast(context, _bulkText(r, 'gelöscht'));
+    if (r.done == 0) toast(context, _bulkText(r, 'gelöscht'));
   }
 
   Future<void> _bulkCategory() async {
@@ -82,10 +85,11 @@ class _BookingsPageState extends State<BookingsPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final r = await repo.bulkRecategorize(sel.toList(), category: cat!, sub: sub);
+    final r = await mitRueckgaengig(context, '', () => repo.bulkRecategorize(sel.toList(), category: cat!, sub: sub),
+        meldungAus: (r) => _bulkText(r, 'umkategorisiert'));
     if (!mounted) return;
     _endSelect();
-    toast(context, _bulkText(r, 'umkategorisiert'));
+    if (r.done == 0) toast(context, _bulkText(r, 'umkategorisiert'));
   }
 
   @override
@@ -283,6 +287,10 @@ class _BookingEditPageState extends State<BookingEditPage> {
   List<Horse> horses = [];
   bool loaded = false;
 
+  /// Bisherige Buchungen und sichtbare Kategorien für „Zuletzt und häufig“ (nur bei neuen Buchungen).
+  List<Booking> bisher = const [];
+  Set<String>? sichtbar;
+
   Booking? get b => widget.booking;
 
   @override
@@ -307,9 +315,19 @@ class _BookingEditPageState extends State<BookingEditPage> {
     super.didChangeDependencies();
     if (loaded) return;
     loaded = true;
-    Services.of(context).repo.horses().then((h) {
+    final repo = Services.of(context).repo;
+    repo.horses().then((h) {
       if (mounted) setState(() => horses = h);
     });
+    if (b == null) {
+      Future.wait([repo.watchAllBookings().first, repo.choiceLabels('finKategorie')]).then((r) {
+        if (!mounted) return;
+        setState(() {
+          bisher = r[0] as List<Booking>;
+          sichtbar = (r[1] as List<String>).toSet();
+        });
+      }).catchError((_) {});
+    }
   }
 
   @override
@@ -340,6 +358,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
     }
     final repo = Services.of(context).repo;
     final isTransfer = kind == kindTransfer;
+    final punkt = widget.copyOf != null ? await RueckgaengigPunkt.setzen(context) : null;
     await repo.saveBooking(
       id: b?.id,
       data: BookingsCompanion(
@@ -359,6 +378,7 @@ class _BookingEditPageState extends State<BookingEditPage> {
       ),
     );
     if (mounted) Navigator.pop(context);
+    await punkt?.anbieten('Kopie gespeichert.');
   }
 
   /// Öffnet eine neue Buchung mit den aktuellen Werten des Formulars (Datum heute).
@@ -381,9 +401,18 @@ class _BookingEditPageState extends State<BookingEditPage> {
             'Die Serie läuft weiter: Der nächste Termin entsteht wie gewohnt. '
             'Soll die Serie enden, löschen Sie die Vorlage unter Budget > Wiederkehrende Buchungen.';
     if (!await confirm(context, text, ok: 'Löschen')) return;
-    await repo.softDelete(repo.db.bookings, b!.id);
+    if (mounted) await mitRueckgaengig(context, 'Buchung gelöscht.', () => repo.softDelete(repo.db.bookings, b!.id));
     if (mounted) Navigator.pop(context);
   }
+
+  Widget _vorschlaege() => KategorieVorschlaege(
+        vorschlaege: kategorieVorschlaege(bisher, kind: kind, heute: DateTime.now(), sichtbar: sichtbar),
+        gewaehlt: (category ?? '').isEmpty ? null : KatVorschlag(category!, (sub ?? '').isEmpty ? null : sub),
+        onWahl: (v) => setState(() {
+          category = v.kategorie;
+          sub = v.unter;
+        }),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +463,8 @@ class _BookingEditPageState extends State<BookingEditPage> {
             gap(ChoiceField(label: 'Auf Konto', listKey: 'konto', value: toAccount,
                 onChanged: (v) => setState(() => toAccount = v)))
           else ...[
-            gap(ChoiceField(label: 'Kategorie', listKey: 'finKategorie', value: category,
+            if (b == null) _vorschlaege(),
+            gap(ChoiceField(key: ValueKey('kat$category'), label: 'Kategorie', listKey: 'finKategorie', value: category,
                 onChanged: (v) => setState(() { category = v; sub = null; }))),
             if ((category ?? '').isNotEmpty)
               gap(ChoiceField(key: ValueKey('sub$category'), label: 'Unterkategorie',
@@ -469,6 +499,52 @@ class _BookingEditPageState extends State<BookingEditPage> {
           const SizedBox(height: 40),
         ],
       ),
+    );
+  }
+}
+
+/// Zuletzt und häufig benutzte Kategorien als Knöpfe; Antippen setzt Kategorie und Unterkategorie.
+class KategorieVorschlaege extends StatelessWidget {
+  const KategorieVorschlaege({super.key, required this.vorschlaege, required this.gewaehlt, required this.onWahl});
+  final List<KatVorschlag> vorschlaege;
+  final KatVorschlag? gewaehlt;
+  final ValueChanged<KatVorschlag> onWahl;
+
+  @override
+  Widget build(BuildContext context) {
+    if (vorschlaege.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Zuletzt und häufig', style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+        const SizedBox(height: 4),
+        LayoutBuilder(builder: (context, box) {
+          // Am Handy eine Zeile zum Wischen, am PC alle nebeneinander; lange Namen enden mit „…“.
+          final schmal = box.maxWidth < 500;
+          final chips = [
+            for (final v in vorschlaege)
+              ChoiceChip(
+                key: ValueKey('vorschlag:${v.text}'),
+                visualDensity: VisualDensity.compact,
+                selected: v == gewaehlt,
+                showCheckmark: false,
+                tooltip: v.anzahl > 0 ? '${v.text} (${v.anzahl}× im letzten Jahr)' : v.text,
+                label: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: schmal ? box.maxWidth * 0.62 : 260.0),
+                  child: Text(v.text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                onSelected: (_) => onWahl(v),
+              ),
+          ];
+          if (!schmal) return Wrap(spacing: 6, runSpacing: 6, children: chips);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final c in chips) Padding(padding: const EdgeInsets.only(right: 6), child: c),
+            ]),
+          );
+        }),
+      ]),
     );
   }
 }

@@ -15,6 +15,7 @@ import 'fin_charts.dart';
 import 'fin_widgets.dart';
 import 'recurring_card.dart';
 import '../pruefung_page.dart' show HiddenFindings;
+import '../../ui/rueckgaengig.dart';
 
 Color get _green => AppColors.positive;
 Color get _red => AppColors.redText;
@@ -538,7 +539,7 @@ class _BudgetPageState extends State<BudgetPage> {
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
                           if (await confirm(ctx, 'Diese Zeile aus der Fixkostenliste entfernen? Die Buchungen bleiben.', ok: 'Entfernen')) {
-                            await repo.removeFix(d.id);
+                            if (ctx.mounted) await mitRueckgaengig(ctx, 'Zeile entfernt.', () => repo.removeFix(d.id));
                           }
                         },
                       ),

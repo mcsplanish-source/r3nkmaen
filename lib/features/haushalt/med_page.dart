@@ -10,6 +10,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
+import '../../ui/rueckgaengig.dart';
 
 const fristKey = 'arztFristMonate';
 const warnKey = 'arztWarnTage';
@@ -228,7 +229,7 @@ Future<void> editMedBill(BuildContext context, {MedBill? bill}) async {
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Rechnung wirklich löschen?', ok: 'Löschen')) {
-                  await repo.softDelete(repo.db.medBills, b.id);
+                  if (c.mounted) await mitRueckgaengig(c, 'Rechnung gelöscht.', () => repo.softDelete(repo.db.medBills, b.id));
                   if (c.mounted) Navigator.pop(c);
                 }
               },

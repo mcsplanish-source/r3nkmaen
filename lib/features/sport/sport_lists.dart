@@ -16,6 +16,7 @@ import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
 import 'exercise_page.dart';
 import 'sport_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 double? _num(String s) => s.trim().isEmpty ? null : double.tryParse(s.trim().replaceAll(',', '.'));
 int? _int(String s) => s.trim().isEmpty ? null : int.tryParse(s.trim());
@@ -91,6 +92,7 @@ Future<void> editRun(BuildContext context, SportRun? r, List<SportRun> all, {Str
       return null;
     },
     delete: r == null || copy ? null : () => repo.softDelete(repo.db.sportRuns, r.id),
+    rueckgaengig: copy ? 'Kopie gespeichert.' : null,
     onCopy: r == null || copy ? null : () => editRun(context, r, all, copy: true),
   );
   for (final c in [kind, km, dur, hr, hrMax, effort, weather, shoes, watch, note]) {
@@ -333,6 +335,7 @@ Future<void> editOther(BuildContext context, SportOtherData? r, List<SportOtherD
       return null;
     },
     delete: r == null || copy ? null : () => repo.softDelete(repo.db.sportOther, r.id),
+    rueckgaengig: copy ? 'Kopie gespeichert.' : null,
     onCopy: r == null || copy ? null : () => editOther(context, r, all, copy: true),
   );
   for (final c in [sport, km, dur, hr, hrMax, effort, weather, cost, note]) {
@@ -751,7 +754,7 @@ class KraftDayPage extends StatelessWidget {
               TextButton.icon(
                 onPressed: () async {
                   if (await confirm(context, 'Alle ${day.length} Sätze dieses Tages löschen?', ok: 'Löschen')) {
-                    await repo.deleteSetsOfDay(date);
+                    if (context.mounted) await mitRueckgaengig(context, 'Sätze gelöscht.', () => repo.deleteSetsOfDay(date));
                     if (context.mounted) Navigator.pop(context);
                   }
                 },

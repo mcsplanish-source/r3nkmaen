@@ -9,6 +9,7 @@ import '../../ui/horseshoe.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
 import 'rides_page.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Pferdekalender: Monatsansicht, wer hat sich um welches Pferd gekümmert.
 class HorseCalendarPage extends StatefulWidget {
@@ -302,7 +303,7 @@ class DayPage extends StatelessWidget {
               TextButton(
                   onPressed: () async {
                     if (!await confirmDelete(c, 'Diesen Eintrag')) return;
-                    await repo.saveHorseDay(date: date, horseId: e.horseId);
+                    if (c.mounted) await mitRueckgaengig(c, 'Eintrag gelöscht.', () => repo.saveHorseDay(date: date, horseId: e.horseId));
                     if (c.mounted) Navigator.pop(c);
                   },
                   child: Text('Löschen', style: TextStyle(color: AppColors.redText))),

@@ -11,6 +11,7 @@ import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../reiten/forms.dart';
 import 'fin_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Konten: Saldo = Startsaldo + alle Buchungen und Transfers bis heute.
 /// Konten lassen sich anlegen, umbenennen, löschen (ohne Buchungen), ausblenden
@@ -192,7 +193,7 @@ class _AccountsPageState extends State<AccountsPage> {
                   onPressed: () async {
                     final sure = await confirm(ctx, 'Das Konto „$account“ löschen? Das geht nur, wenn es keine Buchungen hat.', ok: 'Löschen');
                     if (!sure || !ctx.mounted) return;
-                    final done = await repo.deleteAccount(account);
+                    final done = await mitRueckgaengig(ctx, 'Konto gelöscht.', () => repo.deleteAccount(account));
                     if (!ctx.mounted) return;
                     if (done) {
                       Navigator.pop(ctx);

@@ -1,4 +1,4 @@
-// 2.50.0: Durchgang über die ganze App. Jeder Bereich und jeder Reiter wird bei PC- und Handybreite und mit
+// 2.51.0: Durchgang über die ganze App. Jeder Bereich und jeder Reiter wird bei PC- und Handybreite und mit
 // größerer Schrift geöffnet; kurze Texte (Zahlen, Monate, Chips, Tabellenzellen) dürfen nicht abgeschnitten
 // oder mitten im Wort umbrochen werden. Gemessen mit Arial-gleicher Schrift (Liberation Sans).
 import 'dart:io';

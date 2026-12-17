@@ -9,6 +9,7 @@ import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
 import 'work_scope.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Dienstarten, die als Urlaub geplant werden können (Konten und Dienstbefreiung).
 List<String> urlaubsArten(WorkData data) => [
@@ -105,7 +106,8 @@ class _PlanTile extends StatelessWidget {
                     : 'Plan „${p.name}“ löschen? Die ${p.days.length} geplanten Tage werden wieder frei.';
                 if (!await confirm(context, text, ok: 'Löschen')) return;
                 try {
-                  final r = await repo.urlaubsplanLoeschen(p);
+                  if (!context.mounted) return;
+                  final r = await mitRueckgaengig(context, p.genommen ? 'Plan entfernt.' : 'Plan gelöscht.', () => repo.urlaubsplanLoeschen(p));
                   if (context.mounted) {
                     toast(context, p.genommen ? 'Plan entfernt.' : '${r.geaendert} Tage wieder frei${r.uebersprungen > 0 ? ' (${r.uebersprungen} waren schon anders)' : ''}.');
                   }

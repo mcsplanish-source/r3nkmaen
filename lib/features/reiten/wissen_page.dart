@@ -11,6 +11,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'forms.dart';
 import 'rides_page.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Wissen: Lektionen, Seitengänge, Grundsätze, Bücher, Links, Turnierorte, Stallungen, Checklisten.
 class WissenPage extends StatelessWidget {
@@ -221,7 +222,7 @@ class _EntryEditPageState extends State<EntryEditPage> {
     final repo = Services.of(context).repo;
     if (!await confirm(context, 'Diesen Eintrag wirklich löschen?', ok: 'Löschen')) return;
     if (!mounted) return;
-    await repo.softDelete(repo.db.entries, widget.entry!.id);
+    await mitRueckgaengig(context, 'Eintrag gelöscht.', () => repo.softDelete(repo.db.entries, widget.entry!.id));
     if (mounted) Navigator.pop(context);
   }
 
@@ -485,7 +486,7 @@ class _ChecklistEditPageState extends State<ChecklistEditPage> {
                     final repo = Services.of(context).repo;
                     final nav = Navigator.of(context);
                     if (!await confirm(context, 'Checkliste wirklich löschen?', ok: 'Löschen')) return;
-                    await repo.softDelete(repo.db.entries, widget.entry!.id);
+                    if (context.mounted) await mitRueckgaengig(context, 'Checkliste gelöscht.', () => repo.softDelete(repo.db.entries, widget.entry!.id));
                     if (mounted) {
                       nav
                         ..pop()

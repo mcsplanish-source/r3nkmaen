@@ -14,6 +14,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
 import 'fin_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Money-Manager-Export einlesen und Pferd-Zuordnung pflegen.
 class FinImportPage extends StatefulWidget {
@@ -172,7 +173,9 @@ class HorseRulesCard extends StatelessWidget {
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
-                          if (await confirmDelete(context, 'Dieses Stichwort')) await repo.softDelete(repo.db.entries, e.id);
+                          if (await confirmDelete(context, 'Dieses Stichwort') && context.mounted) {
+                            await mitRueckgaengig(context, 'Stichwort gelöscht.', () => repo.softDelete(repo.db.entries, e.id));
+                          }
                         },
                       ),
                     ),

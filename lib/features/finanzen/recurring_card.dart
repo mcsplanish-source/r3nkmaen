@@ -12,6 +12,7 @@ import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
 import 'bookings_page.dart' show openBooking;
 import 'fin_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Vorlagen für Buchungen, die sich regelmäßig wiederholen (Miete, Versicherung, Abos).
 class RecurringCard extends StatelessWidget {
@@ -188,7 +189,7 @@ class RecurringCard extends StatelessWidget {
                 TextButton(
                   onPressed: () async {
                     if (await confirm(ctx, 'Die ganze Serie „${e.title}“ löschen? Künftige, noch nicht fällige Buchungen daraus werden entfernt und es entstehen keine neuen. Schon vorhandene Buchungen bleiben.', ok: 'Löschen')) {
-                      await repo.deleteRecurring(e.id);
+                      if (ctx.mounted) await mitRueckgaengig(ctx, 'Serie gelöscht.', () => repo.deleteRecurring(e.id));
                       if (ctx.mounted) Navigator.pop(ctx);
                     }
                   },

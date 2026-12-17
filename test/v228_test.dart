@@ -17,7 +17,7 @@ class _Bridge extends PhoneBridge {
   @override
   bool get available => true;
   @override
-  Future<void> sync({List<dynamic>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format}) async {
+  Future<void> sync({List<dynamic>? reminders, Map<String, List<String>>? widget, Map<String, Object?>? overview, Map<String, String>? format, bool privat = false}) async {
     calls++;
     this.widget = widget;
     this.overview = overview;
