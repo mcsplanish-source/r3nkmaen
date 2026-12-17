@@ -797,12 +797,13 @@ class _RideEditPageState extends State<RideEditPage> {
           actions: [
             if (index != null)
               TextButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    if (!await confirmDelete(c, 'Diese Übung')) return;
                     setState(() {
                       final x = details.removeAt(index);
                       if (x.id != null) removed.add(x.id!);
                     });
-                    Navigator.pop(c);
+                    if (c.mounted) Navigator.pop(c);
                   },
                   child: Text('Löschen', style: TextStyle(color: AppColors.redText))),
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Abbrechen')),

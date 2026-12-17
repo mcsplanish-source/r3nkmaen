@@ -171,7 +171,9 @@ class HorseRulesCard extends StatelessWidget {
                       title: Text('„${e.title}“ → ${names[(jsonDecode(e.data) as Map)['horseId']] ?? '?'}'),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () => repo.softDelete(repo.db.entries, e.id),
+                        onPressed: () async {
+                          if (await confirmDelete(context, 'Dieses Stichwort')) await repo.softDelete(repo.db.entries, e.id);
+                        },
                       ),
                     ),
                   Wrap(spacing: 8, children: [

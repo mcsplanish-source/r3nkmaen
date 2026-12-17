@@ -26,6 +26,67 @@ class _BookingsPageState extends State<BookingsPage> {
   String? account, category, kind;
   String search = '';
   int shown = 100;
+  bool selecting = false;
+  final sel = <String>{};
+
+  void _toggle(String id) => setState(() {
+        if (!sel.remove(id)) sel.add(id);
+      });
+
+  void _endSelect() => setState(() {
+        selecting = false;
+        sel.clear();
+      });
+
+  String _bulkText(BulkResult r, String verb) => [
+        '${r.done} ${r.done == 1 ? 'Buchung' : 'Buchungen'} $verb.',
+        if (r.closed > 0) '${r.closed} vor dem Abschlusstag nicht geändert.',
+        if (r.skipped > 0) '${r.skipped} Transfer${r.skipped == 1 ? '' : 's'} übersprungen.',
+      ].join(' ');
+
+  Future<void> _bulkDelete() async {
+    final repo = Services.of(context).repo;
+    final n = sel.length;
+    if (!await confirm(context, '$n ${n == 1 ? 'Buchung' : 'Buchungen'} wirklich löschen? Buchungen vor dem Abschlusstag bleiben erhalten.', ok: 'Löschen')) return;
+    final r = await repo.bulkDeleteBookings(sel.toList());
+    if (!mounted) return;
+    _endSelect();
+    toast(context, _bulkText(r, 'gelöscht'));
+  }
+
+  Future<void> _bulkCategory() async {
+    final repo = Services.of(context).repo;
+    String? cat, sub;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text('${sel.length} Buchungen umkategorisieren'),
+          content: SizedBox(
+            width: 380,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ChoiceField(label: 'Neue Kategorie', listKey: 'finKategorie', value: cat, onChanged: (v) => setS(() { cat = v; sub = null; })),
+              if ((cat ?? '').isNotEmpty) ...[
+                const SizedBox(height: 10),
+                ChoiceField(key: ValueKey('sub$cat'), label: 'Unterkategorie', listKey: 'finUnter:$cat', value: sub, onChanged: (v) => setS(() => sub = v)),
+              ],
+              const SizedBox(height: 8),
+              Text('Transfers haben keine Kategorie und bleiben unverändert.', style: TextStyle(color: AppColors.textDim, fontSize: 12)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Abbrechen')),
+            FilledButton(onPressed: (cat ?? '').isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('Umstellen')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final r = await repo.bulkRecategorize(sel.toList(), category: cat!, sub: sub);
+    if (!mounted) return;
+    _endSelect();
+    toast(context, _bulkText(r, 'umkategorisiert'));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,15 +143,40 @@ class _BookingsPageState extends State<BookingsPage> {
                   ),
                 ]),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                      '${list.length} Buchungen · Einnahmen ${fmtEur(sum(kindIncome))} · Ausgaben ${fmtEur(sum(kindExpense))}',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (selecting)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Wrap(spacing: 4, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    IconButton(tooltip: 'Auswahl beenden', icon: const Icon(Icons.close), onPressed: _endSelect),
+                    Text('${sel.length} gewählt', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    TextButton(
+                        onPressed: () => setState(() => sel.addAll(list.take(shown).map((b) => b.id))),
+                        child: const Text('Alle sichtbaren')),
+                    TextButton.icon(
+                        onPressed: sel.isEmpty ? null : _bulkCategory,
+                        icon: const Icon(Icons.category_outlined, size: 18),
+                        label: const Text('Kategorie ändern')),
+                    TextButton.icon(
+                        onPressed: sel.isEmpty ? null : _bulkDelete,
+                        icon: Icon(Icons.delete_outline, size: 18, color: sel.isEmpty ? null : AppColors.redText),
+                        label: Text('Löschen', style: TextStyle(color: sel.isEmpty ? null : AppColors.redText))),
+                  ]),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 8, 4),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                          '${list.length} Buchungen · Einnahmen ${fmtEur(sum(kindIncome))} · Ausgaben ${fmtEur(sum(kindExpense))}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    TextButton.icon(
+                        onPressed: list.isEmpty ? null : () => setState(() => selecting = true),
+                        icon: const Icon(Icons.checklist, size: 18),
+                        label: const Text('Auswählen')),
+                  ]),
                 ),
-              ),
               Expanded(
                 child: list.isEmpty
                     ? const EmptyNote('Keine Buchungen gefunden.')
@@ -103,7 +189,18 @@ class _BookingsPageState extends State<BookingsPage> {
                                 onPressed: () => setState(() => shown += 200),
                                 child: Text('Weitere anzeigen (${list.length - shown} übrig)'));
                           }
-                          return BookingTile(booking: list[i], today: today);
+                          return BookingTile(
+                            booking: list[i],
+                            today: today,
+                            selecting: selecting,
+                            selected: sel.contains(list[i].id),
+                            onToggle: () => selecting
+                                ? _toggle(list[i].id)
+                                : setState(() {
+                                    selecting = true;
+                                    sel.add(list[i].id);
+                                  }),
+                          );
                         },
                       ),
               ),
@@ -116,9 +213,13 @@ class _BookingsPageState extends State<BookingsPage> {
 }
 
 class BookingTile extends StatelessWidget {
-  const BookingTile({super.key, required this.booking, required this.today});
+  const BookingTile({super.key, required this.booking, required this.today, this.selecting = false, this.selected = false, this.onToggle});
   final Booking booking;
   final DateTime today;
+
+  /// Auswahlmodus der Liste: Tippen wählt, statt die Buchung zu öffnen; langes Drücken startet ihn.
+  final bool selecting, selected;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -129,8 +230,10 @@ class BookingTile extends StatelessWidget {
         ? b.note!
         : (b.kind == kindTransfer ? 'Transfer' : catOf(b));
     return Card(
+      color: selected ? AppColors.green : null,
       child: ListTile(
         dense: true,
+        leading: selecting ? Icon(selected ? Icons.check_box : Icons.check_box_outline_blank) : null,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text([
           d == null ? '${b.year}' : dateFmt.format(d),
@@ -150,7 +253,8 @@ class BookingTile extends StatelessWidget {
             if (b.oneOff) Text('einmalig', style: TextStyle(fontSize: 11, color: AppColors.textDim)),
           ],
         ),
-        onTap: () => openBooking(context, booking: b),
+        onTap: selecting && onToggle != null ? onToggle : () => openBooking(context, booking: b),
+        onLongPress: onToggle,
       ),
     );
   }
@@ -270,7 +374,13 @@ class _BookingEditPageState extends State<BookingEditPage> {
 
   Future<void> _delete() async {
     final repo = Services.of(context).repo;
-    if (!await confirm(context, 'Diese Buchung wirklich löschen?', ok: 'Löschen')) return;
+    final rule = FinanzenRepo.recRuleDate(b!);
+    final text = rule == null
+        ? 'Diese Buchung wirklich löschen?'
+        : 'Nur diese eine Regelbuchung (Termin ${dateFmt.format(DateTime.parse(rule))}) wird gelöscht. '
+            'Die Serie läuft weiter: Der nächste Termin entsteht wie gewohnt. '
+            'Soll die Serie enden, löschen Sie die Vorlage unter Budget > Wiederkehrende Buchungen.';
+    if (!await confirm(context, text, ok: 'Löschen')) return;
     await repo.softDelete(repo.db.bookings, b!.id);
     if (mounted) Navigator.pop(context);
   }

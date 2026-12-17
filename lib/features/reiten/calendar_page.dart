@@ -301,6 +301,7 @@ class DayPage extends StatelessWidget {
             if (e != null)
               TextButton(
                   onPressed: () async {
+                    if (!await confirmDelete(c, 'Diesen Eintrag')) return;
                     await repo.saveHorseDay(date: date, horseId: e.horseId);
                     if (c.mounted) Navigator.pop(c);
                   },

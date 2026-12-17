@@ -526,18 +526,8 @@ class _NoteEditPageState extends State<NoteEditPage> {
                 } else if (v == 'hide') {
                   setState(() => rows.removeWhere((r) => r.done));
                 } else if (v == 'del') {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: const Text('Eintrag löschen?'),
-                      content: const Text('Der Eintrag wird auch auf den anderen Geräten gelöscht.'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
-                        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Löschen')),
-                      ],
-                    ),
-                  );
-                  if (ok == true) {
+                  final ok = await confirm(context, 'Der Eintrag wird auch auf den anderen Geräten gelöscht.', ok: 'Löschen');
+                  if (ok) {
                     deleted = true;
                     if (id != null) await s.repo.softDelete(s.repo.db.entries, id!);
                     nav.pop();
