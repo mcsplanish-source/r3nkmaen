@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.50.0'
+VERSION = '2.51.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -337,6 +337,17 @@ INHALT = [
     ('b', '<b>Schlummern:</b> Benachrichtigungen haben die Knöpfe „10 Min. später“ und „1 Std. später“, das Fenster am PC „In 10 Minuten erneut“ und „In 1 Stunde erneut“.'),
     ('b', '<b>Sperrbildschirm-Schutz</b> (Android, zunächst aus): Einstellungen → Erinnerungen und Widget → „Inhalt auf dem Sperrbildschirm verbergen“. '
           'Auf dem gesperrten Handy steht nur „R3nkMän – Erinnerung“; Titel und Text erscheinen nach dem Entsperren.'),
+    ('h2', f'{KAPITEL}.33 Mehr Wolken-Schemen, Schriftgröße, nichts mehr abgeschnitten (ab 2.49.1 und 2.51.0)'),
+    ('p', '<b>Fehler behoben (2.49.1):</b> In den Auswahlfeldern für Jahr und Monat, zum Beispiel bei Finanzen und Sport → Vergleich (A und B), wurde die Jahreszahl am PC '
+          'nicht ganz angezeigt. Die Felder hatten eine feste Breite. Sie wachsen jetzt mit ihrem Inhalt und mit der Schriftgröße, bleiben aber nie breiter als die Zeile.'),
+    ('b', '<b>Vier neue Wolken-Schemen</b> unter Design → Aussehen: <b>Morgenrot</b> (hell, Rosa), <b>Lavendel und Fuchsbraun</b> (hell, nach dem Pferdebild), '
+          '<b>Abendrot</b> (dunkel) und <b>Mondgold</b> (dunkel, goldene Monde). Mit den bisherigen drei sind es sieben Wolken-Schemen. '
+          'Die Figuren erscheinen wie bisher nur in Wolken-Schemen und lassen sich abschalten; auf der Startseite zeigt Lavendel das Pferd, Mondgold das Abendlicht.'),
+    ('b', '<b>Schriftgröße</b> unter Design → Schriftgröße: Klein, Normal, Groß, Sehr groß. Sie gilt für die ganze App auf diesem Gerät und wirkt zusätzlich zur Einstellung von Windows oder Android. '
+          'Das Seitenmenü am PC wird bei größerer Schrift breiter.'),
+    ('b', '<b>Durchgang über die ganze App:</b> Alle Bereiche und Reiter wurden bei PC- und Handybreite und mit größerer Schrift geprüft. '
+          'Abgeschnittene Monate, Jahre, Beschriftungen („km von“, „Suchen (Notiz)“), Tabellenköpfe in Sport → Leistungen und die Datumsfelder „Früher“ und „Später“ wurden behoben. '
+          'Ein automatischer Test wiederholt diese Prüfung bei jeder Änderung.'),
 ]
 
 def hinweis():

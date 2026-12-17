@@ -134,7 +134,59 @@ class Palette {
     dienstUrlaub: Color(0xFFCDE8C4), dienstSonst: Color(0xFFE6E0F0),
   );
 
-  static const wolken = [wolkeHell, wolkeDunkel, wolkeGold];
+
+  /// Weitere Wolken-Schemen (ab 2.51.0), ebenfalls nach den Bildern:
+  /// Morgenrot (rosa Wolken mit dem Bären), Pferd (Lavendel und Fuchsbraun),
+  /// Abendrot (dunkel, Dämmerung) und Mondgold (dunkel, goldene Monde).
+  static const wolkeMorgenrot = Palette(
+    id: 'w-morgenrot', name: 'Wolke (hell, Morgenrot und Rosa)', dark: false, wolke: true,
+    cream: Color(0xFFF8EEF0), creamDark: Color(0xFFEEDDE3), card: Color(0xFFFFFBFA), border: Color(0xFFE4CDD5),
+    petrol: Color(0xFFA4587A), petrolDark: Color(0xFF6B3A55), railDim: Color(0xFFE9CCDA),
+    input: Color(0xFFFFF1E6), inputText: Color(0xFF2F3E9A),
+    green: Color(0xFFE2EFDA), greenText: Color(0xFF375623), yellow: Color(0xFFFFEB9C), yellowText: Color(0xFF9C5700),
+    orange: Color(0xFFF8CBAD), orangeText: Color(0xFF843C0C), red: Color(0xFFFFC7CE), redText: Color(0xFF9C0006),
+    text: Color(0xFF3A2B35), textDim: Color(0xFF7A6070), positive: Color(0xFF2E7D32),
+    dienstFrueh: Color(0xFFF6E6A6), dienstSpaet: Color(0xFFF5D8D0), dienstNacht: Color(0xFFC6D4F0),
+    dienstUrlaub: Color(0xFFCDE8C4), dienstSonst: Color(0xFFE6D6EA),
+  );
+
+  static const wolkePferd = Palette(
+    id: 'w-pferd', name: 'Wolke (hell, Lavendel und Fuchsbraun)', dark: false, wolke: true,
+    cream: Color(0xFFF4F0F7), creamDark: Color(0xFFE7E0EE), card: Color(0xFFFFFCF8), border: Color(0xFFDCD2E4),
+    petrol: Color(0xFF9C5A2B), petrolDark: Color(0xFF54466E), railDim: Color(0xFFD7CDE8),
+    input: Color(0xFFFFF3D9), inputText: Color(0xFF2F3E9A),
+    green: Color(0xFFE2EFDA), greenText: Color(0xFF375623), yellow: Color(0xFFFFEB9C), yellowText: Color(0xFF9C5700),
+    orange: Color(0xFFF8CBAD), orangeText: Color(0xFF843C0C), red: Color(0xFFFFC7CE), redText: Color(0xFF9C0006),
+    text: Color(0xFF33293A), textDim: Color(0xFF6E6478), positive: Color(0xFF2E7D32),
+    dienstFrueh: Color(0xFFF6E6A6), dienstSpaet: Color(0xFFF5D8D0), dienstNacht: Color(0xFFC6D4F0),
+    dienstUrlaub: Color(0xFFCDE8C4), dienstSonst: Color(0xFFD9D4EC),
+  );
+
+  static const wolkeAbend = Palette(
+    id: 'w-abend', name: 'Wolke (dunkel, Abendrot)', dark: true, wolke: true,
+    cream: Color(0xFF2A2234), creamDark: Color(0xFF352B40), card: Color(0xFF3A2F46), border: Color(0xFF54475F),
+    petrol: Color(0xFFB5698C), petrolDark: Color(0xFF17121F), railDim: Color(0xFFC9B3C6),
+    input: Color(0xFF47394F), inputText: Color(0xFFFFD9C2),
+    green: Color(0xFF223A2A), greenText: Color(0xFFA9D8B0), yellow: Color(0xFF47401F), yellowText: Color(0xFFF1D77A),
+    orange: Color(0xFF4A3426), orangeText: Color(0xFFF3B58C), red: Color(0xFF4A2429), redText: Color(0xFFFF9DA7),
+    text: Color(0xFFF3E9EF), textDim: Color(0xFFC4B2C0), positive: Color(0xFF7CCB86),
+    dienstFrueh: Color(0xFF4C4524), dienstSpaet: Color(0xFF55392A), dienstNacht: Color(0xFF283B5E),
+    dienstUrlaub: Color(0xFF28483A), dienstSonst: Color(0xFF4A3552),
+  );
+
+  static const wolkeMond = Palette(
+    id: 'w-mond', name: 'Wolke (dunkel, Mondgold)', dark: true, wolke: true,
+    cream: Color(0xFF241E16), creamDark: Color(0xFF2E261B), card: Color(0xFF332A1E), border: Color(0xFF5A4C36),
+    petrol: Color(0xFFB07A2E), petrolDark: Color(0xFF15110B), railDim: Color(0xFFCDB78F),
+    input: Color(0xFF3F3424), inputText: Color(0xFFF6E6A6),
+    green: Color(0xFF223A2A), greenText: Color(0xFFA9D8B0), yellow: Color(0xFF47401F), yellowText: Color(0xFFF1D77A),
+    orange: Color(0xFF4A3426), orangeText: Color(0xFFF3B58C), red: Color(0xFF4A2429), redText: Color(0xFFFF9DA7),
+    text: Color(0xFFF4EAD6), textDim: Color(0xFFC8B898), positive: Color(0xFF7CCB86),
+    dienstFrueh: Color(0xFF4C4524), dienstSpaet: Color(0xFF55392A), dienstNacht: Color(0xFF283B5E),
+    dienstUrlaub: Color(0xFF28483A), dienstSonst: Color(0xFF3A3452),
+  );
+
+  static const wolken = [wolkeHell, wolkeMorgenrot, wolkePferd, wolkeGold, wolkeDunkel, wolkeAbend, wolkeMond];
 
 
   /// Farbschemen aus Kal3nder (Kennung „k-…“): aus einer Grundfarbe berechnet, siehe [fromSeed].
@@ -228,6 +280,35 @@ class AppStil {
 
   /// Rundung: erster Wert klassisch, zweiter rund.
   static double radius(double klassisch, double rundWert) => rund ? rundWert : klassisch;
+
+  /// Schriftgröße der ganzen App als Faktor zur Schrift des Geräts (ab 2.51.0), siehe [schriftStufen].
+  static double schrift = 1.0;
+
+  /// Wählbare Stufen der Schriftgröße mit Namen.
+  static const schriftStufen = <(double, String)>[(0.9, 'Klein'), (1.0, 'Normal'), (1.15, 'Groß'), (1.3, 'Sehr groß')];
+
+  /// Nächstgelegene erlaubte Stufe (auch für alte oder fremde gespeicherte Werte).
+  static double schriftStufe(double? v) {
+    if (v == null || v.isNaN) return 1.0;
+    var best = 1.0;
+    for (final (f, _) in schriftStufen) {
+      if ((f - v).abs() < (best - v).abs()) best = f;
+    }
+    return best;
+  }
+
+  /// Gerätschrift mal gewählte Schriftgröße, begrenzt, damit nichts unbedienbar wird.
+  static TextScaler skalierer(TextScaler geraet) {
+    final f = (geraet.scale(14) / 14 * schrift).clamp(0.8, 2.2);
+    return TextScaler.linear(f);
+  }
+
+  /// Wendet die gewählte Schriftgröße auf alles darunter an (für MaterialApp.builder).
+  static Widget mitSchrift(BuildContext context, Widget child) {
+    if (schrift == 1.0) return child;
+    final mq = MediaQuery.of(context);
+    return MediaQuery(data: mq.copyWith(textScaler: skalierer(mq.textScaler)), child: child);
+  }
 
   /// Figuren erscheinen nur im Wolken-Schema und nur, wenn sie nicht abgeschaltet sind.
   static bool get figurenSichtbar => figuren && AppColors.current.wolke;
@@ -373,11 +454,13 @@ TextStyle get inputTextStyle => TextStyle(color: AppColors.inputText);
 
 /// Wählt das Farbschema: eines der festen Schemen oder „System folgen“.
 class ThemeController extends ChangeNotifier {
-  ThemeController({String? mode, Brightness systemBrightness = Brightness.light, bool figuren = true, bool rund = false})
+  ThemeController(
+      {String? mode, Brightness systemBrightness = Brightness.light, bool figuren = true, bool rund = false, double schrift = 1.0})
       : _mode = mode ?? 'standard',
         _system = systemBrightness,
         _figuren = figuren,
-        _rund = rund {
+        _rund = rund,
+        _schrift = AppStil.schriftStufe(schrift) {
     _apply();
   }
 
@@ -385,6 +468,18 @@ class ThemeController extends ChangeNotifier {
   Brightness _system;
   bool _figuren;
   bool _rund;
+  double _schrift;
+
+  /// Schriftgröße als Faktor (0,9 Klein bis 1,3 Sehr groß), nur dieses Gerät.
+  double get schrift => _schrift;
+
+  void setSchrift(double f) {
+    final v = AppStil.schriftStufe(f);
+    if (v == _schrift) return;
+    _schrift = v;
+    _apply();
+    notifyListeners();
+  }
 
   /// Form „Rund“ statt „Klassisch“.
   bool get rund => _rund;
@@ -422,6 +517,7 @@ class ThemeController extends ChangeNotifier {
     AppColors.use(palette);
     AppStil.figuren = _figuren;
     AppStil.rund = _rund;
+    AppStil.schrift = _schrift;
   }
 
   void setMode(String m) {

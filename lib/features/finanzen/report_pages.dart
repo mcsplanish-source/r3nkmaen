@@ -131,7 +131,12 @@ class _YearReportPageState extends State<YearReportPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(children: [
-                    Expanded(flex: 2, child: Text(monthNames[m])),
+                    // Schmal (Handy, große Schrift): Monat abgekürzt, damit „September“ nicht umbricht.
+                    Expanded(
+                        flex: 2,
+                        child: Text(MediaQuery.sizeOf(context).width < 360 * MediaQuery.textScalerOf(context).scale(1)
+                            ? monthNames[m].substring(0, 3)
+                            : monthNames[m])),
                     Expanded(flex: 2, child: Text(fmtEur(inc[m]), textAlign: TextAlign.right)),
                     Expanded(flex: 2, child: Text(fmtEur(exp[m]), textAlign: TextAlign.right)),
                     Expanded(
@@ -178,8 +183,8 @@ class _TrendPageState extends State<TrendPage> {
       final years = mm.years.reversed.toList(); // neuestes Jahr links
       return ListView(padding: const EdgeInsets.all(12), children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          SizedBox(
-            width: 150,
+          PassendeBreite(
+            minWidth: 150,
             child: DropdownButtonFormField<String>(
               initialValue: measure,
               isExpanded: true,
@@ -297,7 +302,7 @@ class _BudgetPageState extends State<BudgetPage> {
                   FilterDrop<int>(label: 'Jahr', value: y, items: years, show: (v) => '$v', width: 110,
                       onChanged: (v) => setState(() => year = v)),
                   FilterDrop<int>(label: 'Monat', value: month, items: List.generate(12, (i) => i + 1),
-                      show: (v) => monthNames[v - 1], width: 140, onChanged: (v) => setState(() => month = v)),
+                      show: (v) => monthNames[v - 1], width: 145, onChanged: (v) => setState(() => month = v)),
                   FilterChip(label: const Text('Einmalige Posten'), selected: oneOff, onSelected: (v) => setState(() => oneOff = v)),
                 ]),
                 const SizedBox(height: 10),

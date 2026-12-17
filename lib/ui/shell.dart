@@ -254,8 +254,10 @@ class _SideMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Breite wächst mit der Schriftgröße, damit „Auswertungen“ und „Einstellungen“ ganz lesbar bleiben.
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     return Container(
-      width: 190,
+      width: 190 + (scale - 1) * 130,
       color: AppColors.petrolDark,
       child: SafeArea(
         right: false,

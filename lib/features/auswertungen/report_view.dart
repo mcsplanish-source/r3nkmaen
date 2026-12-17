@@ -123,8 +123,8 @@ class MonthYearBar extends StatelessWidget {
     final ys = years ?? [for (var i = 2020; i <= 2035; i++) i];
     return Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (month != null)
-        SizedBox(
-          width: 130,
+        PassendeBreite(
+          minWidth: 130,
           child: DropdownButtonFormField<int>(
             key: ValueKey('rm$month'),
             isExpanded: true,
@@ -134,8 +134,8 @@ class MonthYearBar extends StatelessWidget {
             onChanged: (v) => onChanged(year, v ?? month),
           ),
         ),
-      SizedBox(
-        width: 92,
+      PassendeBreite(
+        minWidth: 92,
         child: DropdownButtonFormField<int>(
           key: ValueKey('ry$year'),
           isExpanded: true,

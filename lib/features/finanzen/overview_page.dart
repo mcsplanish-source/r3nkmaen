@@ -67,7 +67,7 @@ class _FinOverviewPageState extends State<FinOverviewPage> {
               FilterDrop<int>(label: 'Jahr', value: f.year, items: years, show: (v) => '$v', width: 110,
                   onChanged: (v) => setState(() => f = f.copyWith(year: () => v))),
               FilterDrop<int>(label: 'Monat', value: f.month, items: List.generate(12, (i) => i + 1),
-                  show: (v) => monthNames[v - 1], width: 130,
+                  show: (v) => monthNames[v - 1], width: 145,
                   onChanged: (v) => setState(() => f = f.copyWith(month: () => v))),
               FilterDrop<String>(label: 'Konto', value: f.account, items: accounts, show: (v) => v, width: 170,
                   onChanged: (v) => setState(() => f = f.copyWith(account: () => v))),
