@@ -313,6 +313,7 @@ class _EigeneAppState extends State<EigeneApp> with WidgetsBindingObserver {
         widget.repo.setLocalValue('form', theme.rund ? 'rund' : 'klassisch'),
       ]);
     } catch (_) {}
+    if (!mounted) return;
     setState(() => version++);
     try {
       final prefs = await SharedPreferences.getInstance();
