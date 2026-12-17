@@ -403,7 +403,7 @@ class RueckblickKarte extends StatelessWidget {
               farbe: r.buchungen == 0 ? null : (r.ueberschuss >= 0 ? AppColors.positive : AppColors.redText)),
           wert('Sport', '${r.sportEinheiten} ×'),
           wert('Ritte', '${r.ritte}'),
-          wert('Arbeit', r.arbeitDa ? '${hhmm(r.istMin)} Std.' : '–'),
+          wert('Arbeitsstunden', r.arbeitDa ? '${hhmm(r.istMin)} Std.' : '–'),
         ];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Diese Woche bisher (${RbZeitraum.woche(today).label})', style: const TextStyle(fontWeight: FontWeight.w600)),
