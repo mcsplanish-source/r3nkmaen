@@ -177,8 +177,8 @@ class _TrendPageState extends State<TrendPage> {
       final years = mm.years.reversed.toList(); // neuestes Jahr links
       return ListView(padding: const EdgeInsets.all(12), children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          SizedBox(
-            width: 150,
+          PassendeBreite(
+            minWidth: 150,
             child: DropdownButtonFormField<String>(
               initialValue: measure,
               isExpanded: true,

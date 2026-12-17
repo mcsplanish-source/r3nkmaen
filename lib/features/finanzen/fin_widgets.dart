@@ -4,6 +4,7 @@ import '../../data/db.dart';
 import '../../data/repo.dart';
 import '../../logic/finance.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets.dart';
 
 String fmtEur(num v, {bool sign = false}) {
   final neg = v < 0;
@@ -40,8 +41,9 @@ class FilterDrop<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
+    return PassendeBreite(
+      minWidth: width,
+      maxWidth: width, // wächst nur mit der Schriftgröße mit; lange Namen kürzen wie bisher mit „…“
       child: DropdownButtonFormField<T>(
         key: ValueKey('$label$value'),
         initialValue: items.contains(value) ? value : null,

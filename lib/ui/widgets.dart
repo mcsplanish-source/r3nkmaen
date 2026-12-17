@@ -133,3 +133,24 @@ void toast(BuildContext context, String text) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 }
+
+/// Gibt einem Auswahlfeld (Dropdown) mindestens [minWidth], lässt es aber so breit werden,
+/// wie sein längster Eintrag braucht. So werden Jahreszahlen, Monate und Namen nicht
+/// abgeschnitten, auch nicht bei größerer Schrift (Windows-Textgröße, Einstellung Schriftgröße).
+/// Mehr Platz als vorhanden nimmt es nie: dann kürzt der Eintrag mit „…“.
+class PassendeBreite extends StatelessWidget {
+  const PassendeBreite({super.key, required this.minWidth, this.maxWidth = double.infinity, required this.child});
+  final double minWidth;
+  final double maxWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = maxWidth.isFinite ? MediaQuery.textScalerOf(context).scale(1) : 1.0;
+    // ConstrainedBox bleibt in den Grenzen des Elternteils: auf schmalen Bildschirmen nie breiter als die Zeile.
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth * scale),
+      child: IntrinsicWidth(child: child),
+    );
+  }
+}

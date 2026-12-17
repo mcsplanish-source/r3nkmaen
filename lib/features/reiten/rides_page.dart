@@ -212,8 +212,8 @@ class _RidesPageState extends State<RidesPage> {
   }
 
   Widget _drop<T>(String label, T? value, List<T> items, ValueChanged<T?> on, String Function(T) show) {
-    return SizedBox(
-      width: 170,
+    return PassendeBreite(
+      minWidth: 170,
       child: DropdownButtonFormField<T>(
         initialValue: value,
         isExpanded: true,

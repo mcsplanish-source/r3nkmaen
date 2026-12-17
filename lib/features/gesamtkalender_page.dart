@@ -202,8 +202,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
       switch (ansicht) {
         case KalenderAnsicht.monat:
           return Wrap(spacing: 6, children: [
-            SizedBox(
-              width: 130,
+            PassendeBreite(
+              minWidth: 130,
               child: DropdownButtonFormField<int>(
                 key: ValueKey('gm$month'),
                 isExpanded: true,
@@ -213,8 +213,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
                 onChanged: (v) => setState(() => focus = DateTime(year, v ?? month, 1)),
               ),
             ),
-            SizedBox(
-              width: 92,
+            PassendeBreite(
+              minWidth: 92,
               child: DropdownButtonFormField<int>(
                 key: ValueKey('gy$year'),
                 isExpanded: true,
@@ -230,8 +230,8 @@ class _GesamtkalenderPageState extends State<GesamtkalenderPage> {
         case KalenderAnsicht.tag:
           return Text(longDateFmt.format(focus), style: const TextStyle(fontWeight: FontWeight.bold));
         case KalenderAnsicht.jahr:
-          return SizedBox(
-            width: 92,
+          return PassendeBreite(
+            minWidth: 92,
             child: DropdownButtonFormField<int>(
               key: ValueKey('gj$year'),
               isExpanded: true,
