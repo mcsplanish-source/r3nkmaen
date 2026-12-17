@@ -10,6 +10,7 @@ import '../../ui/widgets.dart';
 import 'leistungen_page.dart';
 import 'sport_lists.dart';
 import 'sport_overview.dart';
+import 'vergleich_page.dart';
 
 /// Bereich Sport: Übersicht, Laufen, Kraft, Anderer Sport, Übernahme.
 class SportPage extends StatelessWidget {
@@ -18,7 +19,7 @@ class SportPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Column(
         children: [
           Material(
@@ -28,6 +29,7 @@ class SportPage extends StatelessWidget {
               tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(text: 'Übersicht'),
+                Tab(text: 'Vergleich'),
                 Tab(text: 'Leistungen'),
                 Tab(text: 'Laufen'),
                 Tab(text: 'Kraft'),
@@ -39,7 +41,7 @@ class SportPage extends StatelessWidget {
           const Expanded(
             child: TabBarView(
               physics: NeverScrollableScrollPhysics(),
-              children: [SportOverviewTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab(), SportImportPage()],
+              children: [SportOverviewTab(), SportVergleichTab(), LeistungenTab(), RunsTab(), KraftTab(), OtherSportTab(), SportImportPage()],
             ),
           ),
         ],

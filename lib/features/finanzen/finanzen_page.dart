@@ -6,6 +6,7 @@ import 'mm_import_page.dart';
 import '../../ui/theme.dart';
 import 'overview_page.dart';
 import 'report_pages.dart';
+import 'vergleich_page.dart';
 
 /// Bereich Finanzen mit Reitern.
 class FinanzenPage extends StatelessWidget {
@@ -14,7 +15,7 @@ class FinanzenPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 8,
+      length: 9,
       child: Column(
         children: [
           Material(
@@ -27,6 +28,7 @@ class FinanzenPage extends StatelessWidget {
                 Tab(text: 'Buchungen'),
                 Tab(text: 'Jahresbericht'),
                 Tab(text: 'Verlauf'),
+                Tab(text: 'Vergleich'),
                 Tab(text: 'Budget'),
                 Tab(text: 'Konten'),
                 Tab(text: 'Prüfung'),
@@ -42,6 +44,7 @@ class FinanzenPage extends StatelessWidget {
                 BookingsPage(),
                 YearReportPage(),
                 TrendPage(),
+                FinVergleichPage(),
                 BudgetPage(),
                 AccountsPage(),
                 CheckPage(),
