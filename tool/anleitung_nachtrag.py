@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.46.0'
+VERSION = '2.48.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -294,7 +294,18 @@ INHALT = [
     ('b', '<b>Wolken-Schemen:</b> Wolke (hell), Wolke (dunkel) und Wolke (Gold) mit den Farben der Bilder: Himmelblau, Lavendel, Wolkenrosa, Creme, Mondgelb und Gold.'),
     ('b', '<b>Figuren:</b> Nur in den Wolken-Schemen erscheinen Mädchen, Wolkenmännchen, Bär und Pferd als Bilder auf der Startseite, in leeren Listen und auf dem '
           'Sperrbildschirm. Unter Design → Aussehen lassen sie sich abschalten. Es sind nur Bilder, Daten ändern sich nicht.'),
-    ('h2', f'{KAPITEL}.29 Vergleiche in Finanzen und Sport (ab 2.46.0)'),
+    ('h2', f'{KAPITEL}.29 Sicherheitsabfrage, Mehrfachauswahl, Regelbuchungen, Suche (ab 2.47.0)'),
+    ('b', '<b>Wirklich löschen?</b> Vor jedem Löschen fragt die App nach: Buchung, Termin, Reiteinheit, Lauf, Sport, Pferd, Gesundheitseintrag, Gewicht, '
+          'Pferdekalender, Stichwort und alle weiteren. Abfragen zum Löschen sehen überall gleich aus (Titel „Wirklich löschen?“, roter Knopf). Mit „Abbrechen“ bleibt alles, wie es ist.'),
+    ('b', '<b>Mehrere Buchungen auf einmal:</b> Finanzen → Buchungen → „Auswählen“ (am Handy auch langes Drücken auf eine Buchung). Tippen Sie die Buchungen an, '
+          'dann „Kategorie ändern“ oder „Löschen“. „Alle sichtbaren“ wählt die angezeigte Liste. Buchungen vor dem Abschlusstag werden nicht angefasst; '
+          'die App sagt, wie viele das waren. Transfers haben keine Kategorie und bleiben beim Umkategorisieren unverändert.'),
+    ('b', '<b>Regelbuchungen:</b> Löschen Sie eine einzelne Regelbuchung, fällt nur dieser Termin weg; die Serie läuft weiter, der nächste Termin entsteht wie gewohnt. '
+          'Der Dialog sagt das jetzt. Soll ein künftiger Termin ausfallen, öffnen Sie unter Finanzen → Budget → Wiederkehrende Buchungen die Vorlage und wählen „Termin auslassen“. '
+          'Ausgelassene Termine stehen als Chips in der Vorlage; mit dem Kreuz am Chip kommt der Termin wieder. Die Serie beenden Sie mit „Löschen“ in der Vorlage.'),
+    ('b', '<b>Suche:</b> Die Suche findet zusätzlich Körperwerte (Gewicht, Ruhepuls, Schwellen und weitere; Filter „Sport“) sowie Regelbuchungen, Fixkosten und Budgets '
+          '(Filter „Finanzen“). Ein Tipp auf einen Körperwert öffnet ihn zum Bearbeiten, ein Tipp auf Regelbuchung, Fixkosten oder Budget öffnet Finanzen → Budget.'),
+    ('h2', f'{KAPITEL}.30 Vergleiche in Finanzen und Sport (ab 2.48.0)'),
     ('p', 'In <b>Finanzen</b> und in <b>Sport</b> gibt es einen neuen Reiter <b>Vergleich</b>. Er stellt zwei Jahre oder zwei Monate nebeneinander. '
           'Es werden keine Daten verändert; die Rechenregeln sind dieselben wie in Übersicht und Jahresbericht.'),
     ('b', 'Oben wählen Sie „Jahre“ oder „Monate“ und mit <b>A</b> und <b>B</b> die beiden Zeiträume. Zuerst steht das laufende Jahr gegen das Vorjahr, '
@@ -309,7 +320,6 @@ INHALT = [
           'Die Tabelle „Alle Jahre“ fasst jedes Jahr mit Daten in einer Zeile zusammen. Es zählen nur erledigte Einheiten.'),
     ('b', 'Fehlen Daten in einem der Zeiträume, steht „–“ und es gibt keine Veränderung; ein Prozentwert erscheint nur, wenn der Vergleichswert B nicht 0 ist.'),
 ]
-
 
 def hinweis():
     t = Table([[Paragraph('<b>Hinweis</b><br/>Erinnerungen kommen als „ungefähre“ Alarme von Android und können sich bei Energiesparen um einige Minuten verschieben. '

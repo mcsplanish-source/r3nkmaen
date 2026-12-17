@@ -10,7 +10,7 @@ import '../../ui/widgets.dart';
 import '../reiten/forms.dart' show EmptyNote;
 import 'fin_widgets.dart';
 
-/// Finanzen → Vergleich (ab 2.46.0): zwei Jahre oder zwei Monate gegeneinander.
+/// Finanzen → Vergleich (ab 2.48.0): zwei Jahre oder zwei Monate gegeneinander.
 class FinVergleichPage extends StatefulWidget {
   const FinVergleichPage({super.key});
   @override

@@ -5,6 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
 import '../data/entry_specs.dart';
+import '../data/finance_repo.dart' show recurringType, fixType, budgetType;
+import '../logic/leistung.dart' show arten, kZonen;
+import '../logic/recurring.dart' show RecEvery, recEveryLabels;
+import 'finanzen/finanzen_page.dart' show FinanzenPage;
+import 'sport/leistungen_page.dart' show editMetric, editZonen;
 import '../logic/search.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
@@ -38,6 +43,7 @@ class _SearchPageState extends State<SearchPage> {
   late List<SportSet> sets;
   late List<Ride> rides;
   late List<Entry> noteEntries, wissen;
+  List<SportMetric> metricRows = const [];
   final docs = <SearchDoc>[];
 
   static String _dmy(String? iso) {
@@ -85,6 +91,11 @@ class _SearchPageState extends State<SearchPage> {
           ..where((t) => t.type.equals(checklistType))
           ..where((t) => t.deleted.equals(false)))
         .get();
+    final metrics = await db.select(db.sportMetrics).get();
+    final finEntries = await (db.select(db.entries)
+          ..where((t) => t.type.isIn([recurringType, fixType, budgetType]))
+          ..where((t) => t.deleted.equals(false)))
+        .get();
     final termine = await (db.select(db.appointments)..where((t) => t.deleted.equals(false))).get();
     final raw = await repo.localValue('suchverlauf');
     recent = raw == null ? [] : (jsonDecode(raw) as List).cast<String>();
@@ -94,6 +105,32 @@ class _SearchPageState extends State<SearchPage> {
     for (final r in runs.where((r) => !r.deleted)) {
       docs.add(SearchDoc('Läufe', '${r.kind ?? 'Lauf'}${r.km == null ? '' : ' · ${r.km} km'}', _dmy(r.date), 'sport_runs', r.id,
           j([r.kind, r.note, r.weather, r.shoes, r.watch]), date: r.date));
+    }
+    metricRows = metrics.where((m) => !m.deleted).toList();
+    for (final m in metricRows) {
+      final art = arten[m.kind]?.label ?? m.kind;
+      final v = m.value == null ? '' : ' · ${m.value!.toStringAsFixed(m.value! % 1 == 0 ? 0 : 1)} ${arten[m.kind]?.einheit ?? ''}'.trimRight();
+      docs.add(SearchDoc('Körperwerte', art, '${_dmy(m.date)}$v', 'sport_metrics', m.id, j([art, m.kind, m.source, m.note]), date: m.date));
+    }
+    for (final e in finEntries) {
+      Map d = const {};
+      try {
+        d = jsonDecode(e.data) as Map;
+      } catch (_) {}
+      String eur(Object? x) => x is num ? '${x.toStringAsFixed(2)} €' : '';
+      if (e.type == recurringType) {
+        final every = RecEvery.values.where((x) => x.name == d['every']).firstOrNull ?? RecEvery.monthly;
+        docs.add(SearchDoc('Regelbuchungen', e.title, '${recEveryLabels[every]} · ${eur(d['amount'])}', 'fin_regel', e.id,
+            j([e.title, d['note'], d['category'], d['sub'], d['account'], d['toAccount']]),
+            amount: d['amount'] is num ? (d['amount'] as num).toDouble() : null));
+      } else if (e.type == fixType) {
+        final sub = (d['sub'] ?? '').toString();
+        docs.add(SearchDoc('Fixkosten', sub.isEmpty ? e.title : '${e.title} · $sub', d['active'] == false ? 'ausgeblendet' : 'Fixkostenliste',
+            'fin_regel', e.id, j([e.title, sub])));
+      } else {
+        docs.add(SearchDoc('Budgets', e.title, 'Monatsbudget ${eur(d['monthly'])}', 'fin_regel', e.id, j([e.title]),
+            amount: d['monthly'] is num ? (d['monthly'] as num).toDouble() : null));
+      }
     }
     for (final r in others.where((r) => !r.deleted)) {
       docs.add(SearchDoc('Anderer Sport', r.sport, _dmy(r.date), 'sport_other', r.id, j([r.sport, r.note, r.weather, r.watch]),
@@ -226,6 +263,25 @@ class _SearchPageState extends State<SearchPage> {
           builder: (_) => Scaffold(appBar: AppBar(title: const Text('Hilfe')), body: HilfePage(initialQuery: h.title))));
       return;
     }
+    if (h.table == 'sport_metrics') {
+      final m = metricRows.where((x) => x.id == h.id).firstOrNull;
+      if (m == null) return;
+      if (m.kind == kZonen) {
+        await editZonen(context, quelle: m.source, bestehend: m);
+      } else if (arten.containsKey(m.kind)) {
+        await editMetric(context, bestehend: m);
+      } else {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        Shell.navigate?.call(5);
+      }
+      return;
+    }
+    if (h.table == 'fin_regel') {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      FinanzenPage.tab.value = FinanzenPage.budgetTab;
+      Shell.navigate?.call(6);
+      return;
+    }
     if (h.table == 'haushalt') {
       Navigator.of(context).popUntil((r) => r.isFirst);
       Shell.navigate?.call(8);
@@ -272,7 +328,7 @@ class _SearchPageState extends State<SearchPage> {
           ? const Center(child: CircularProgressIndicator())
           : empty
               ? ListView(padding: const EdgeInsets.all(12), children: [
-                  const EmptyNote('Suche in Buchungen, Notizen, Pferden (auch Gesundheit und Pferdekalender), Reiteinheiten (auch Übungen), Checklisten, Sport, Arbeitstagen, Haushalt, Wissen, Aufgaben und der Hilfe. '
+                  const EmptyNote('Suche in Buchungen, Notizen, Pferden (auch Gesundheit und Pferdekalender), Reiteinheiten (auch Übungen), Checklisten, Sport (auch Körperwerte), Regelbuchungen, Fixkosten, Budgets, Arbeitstagen, Haushalt, Wissen, Aufgaben und der Hilfe. '
                       'Auch Datum („12.03.2026“, „März 2026“) und Beträge („45,90“) werden gefunden.'),
                   if (recent.isNotEmpty) ...[
                     const SizedBox(height: 8),

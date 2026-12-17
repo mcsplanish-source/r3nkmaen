@@ -3,7 +3,7 @@ import 'finance.dart';
 import 'finance_report.dart';
 import 'sport.dart';
 
-/// Vergleiche (ab 2.46.0): zwei Jahre oder zwei Monate nebeneinander, für Finanzen und Sport.
+/// Vergleiche (ab 2.48.0): zwei Jahre oder zwei Monate nebeneinander, für Finanzen und Sport.
 /// Reine Rechnung ohne Oberfläche, damit sie sich testen lässt.
 
 /// Ein Jahr oder ein einzelner Monat eines Jahres.

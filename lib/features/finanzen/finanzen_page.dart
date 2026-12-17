@@ -9,18 +9,52 @@ import 'report_pages.dart';
 import 'vergleich_page.dart';
 
 /// Bereich Finanzen mit Reitern.
-class FinanzenPage extends StatelessWidget {
+class FinanzenPage extends StatefulWidget {
   const FinanzenPage({super.key});
+
+  /// Reiter „Budget“ (Budgets, Regelbuchungen, Fixkosten).
+  static const budgetTab = 5;
+
+  /// Wunsch von außen (z. B. Suche), einen Reiter zu öffnen; wird nach dem Wechsel zurückgesetzt.
+  static final tab = ValueNotifier<int?>(null);
+
+  @override
+  State<FinanzenPage> createState() => _FinanzenPageState();
+}
+
+class _FinanzenPageState extends State<FinanzenPage> with SingleTickerProviderStateMixin {
+  late final TabController _tc = TabController(length: 9, vsync: this, initialIndex: FinanzenPage.tab.value ?? 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _tc; // vor dem Zurücksetzen des Wunsches anlegen
+    FinanzenPage.tab.addListener(_wish);
+    _wish();
+  }
+
+  void _wish() {
+    final t = FinanzenPage.tab.value;
+    if (t == null) return;
+    FinanzenPage.tab.value = null;
+    if (t >= 0 && t < _tc.length) _tc.animateTo(t);
+  }
+
+  @override
+  void dispose() {
+    FinanzenPage.tab.removeListener(_wish);
+    _tc.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 9,
-      child: Column(
+    return Column(
         children: [
           Material(
             color: AppColors.card,
-            child: const TabBar(
+            child: TabBar(
+              controller: _tc,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               tabs: [
@@ -36,10 +70,11 @@ class FinanzenPage extends StatelessWidget {
               ],
             ),
           ),
-          const Expanded(
+          Expanded(
             child: TabBarView(
-              physics: NeverScrollableScrollPhysics(),
-              children: [
+              controller: _tc,
+              physics: const NeverScrollableScrollPhysics(),
+              children: const [
                 FinOverviewPage(),
                 BookingsPage(),
                 YearReportPage(),
@@ -53,7 +88,6 @@ class FinanzenPage extends StatelessWidget {
             ),
           ),
         ],
-      ),
     );
   }
 }

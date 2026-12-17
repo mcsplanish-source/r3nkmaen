@@ -8,7 +8,7 @@ import '../logic/vergleich.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Gemeinsame Bausteine der Vergleiche in Finanzen und Sport (ab 2.46.0).
+/// Gemeinsame Bausteine der Vergleiche in Finanzen und Sport (ab 2.48.0).
 
 /// Farben der beiden Reihen: A = Hauptfarbe des Schemas, B = Gegenfarbe daraus, auf Kontrast zur Karte geprüft,
 /// damit beide in hellen wie dunklen Schemen lesbar bleiben und sich klar unterscheiden.

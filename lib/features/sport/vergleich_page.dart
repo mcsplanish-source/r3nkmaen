@@ -7,7 +7,7 @@ import '../arbeit/work_widgets.dart';
 import '../reiten/forms.dart' show fmtNum;
 import 'sport_overview.dart';
 
-/// Sport → Vergleich (ab 2.46.0): zwei Jahre oder zwei Monate gegeneinander (Läufe, Kraft, Reiten, anderer Sport).
+/// Sport → Vergleich (ab 2.48.0): zwei Jahre oder zwei Monate gegeneinander (Läufe, Kraft, Reiten, anderer Sport).
 class SportVergleichTab extends StatefulWidget {
   const SportVergleichTab({super.key});
   @override

@@ -578,6 +578,7 @@ class HealthTab extends StatelessWidget {
             if (h != null)
               TextButton(
                   onPressed: () async {
+                    if (!await confirmDelete(c, 'Diesen Eintrag')) return;
                     await repo.softDelete(repo.db.horseHealth, h.id);
                     if (c.mounted) Navigator.pop(c);
                   },
@@ -666,6 +667,7 @@ class WeightTab extends StatelessWidget {
             if (w != null)
               TextButton(
                   onPressed: () async {
+                    if (!await confirmDelete(c, 'Diese Gewichtsangabe')) return;
                     await repo.softDelete(repo.db.horseWeights, w.id);
                     if (c.mounted) Navigator.pop(c);
                   },

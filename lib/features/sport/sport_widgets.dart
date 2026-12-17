@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/theme.dart';
+import '../../ui/widgets.dart';
 
 /// Textfeld mit Vorschlägen aus bisherigen Einträgen (freie Eingabe bleibt möglich).
 class SuggestField extends StatefulWidget {
@@ -81,6 +82,7 @@ Future<void> showForm(
           if (delete != null)
             TextButton(
               onPressed: () async {
+                if (!await confirmDelete(c, 'Diesen Eintrag')) return;
                 await delete();
                 if (c.mounted) Navigator.pop(c);
               },
