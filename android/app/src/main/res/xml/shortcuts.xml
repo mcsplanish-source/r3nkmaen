@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kurzbefehle beim langen Drücken auf das App-Symbol. Öffnet die App mit dem leeren
+     Buchungsformular (gleicher Weg wie der Schnellknopf im Übersichts-Widget). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="neue_buchung"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_buchung"
+        android:shortcutShortLabel="@string/shortcut_buchung_kurz"
+        android:shortcutLongLabel="@string/shortcut_buchung_lang">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.eigeneapp.eigene_app"
+            android:targetClass="de.eigeneapp.eigene_app.MainActivity">
+            <extra android:name="ziel" android:value="buchung" />
+        </intent>
+    </shortcut>
+</shortcuts>

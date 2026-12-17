@@ -14,6 +14,7 @@ import '../reiten/forms.dart';
 import 'rhythm_page.dart';
 import 'work_scope.dart';
 import 'work_widgets.dart';
+import '../../ui/rueckgaengig.dart';
 
 String _opt(int? m) => m == null ? '' : hhmm(m);
 
@@ -301,7 +302,9 @@ class _WorkSettingsTabState extends State<WorkSettingsTab> {
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
                   final repo = Services.of(context).repo;
-                  if (await confirm(context, '„${e.title}“ löschen?', ok: 'Löschen')) await repo.softDelete(repo.db.entries, e.id);
+                  if (await confirm(context, '„${e.title}“ löschen?', ok: 'Löschen')) {
+                    if (context.mounted) await mitRueckgaengig(context, 'Gelöscht.', () => repo.softDelete(repo.db.entries, e.id));
+                  }
                 },
               ),
             );
@@ -614,7 +617,7 @@ class _WorkSettingsTabState extends State<WorkSettingsTab> {
               TextButton(
                 onPressed: () async {
                   if (await confirm(c, '„${d.name}“ löschen? Bereits eingetragene Tage behalten ihren Namen.', ok: 'Löschen')) {
-                    await repo.softDelete(repo.db.entries, 'wk-dienst-${d.name}');
+                    if (c.mounted) await mitRueckgaengig(c, 'Dienst gelöscht.', () => repo.softDelete(repo.db.entries, 'wk-dienst-${d.name}'));
                     if (c.mounted) Navigator.pop(c);
                   }
                 },

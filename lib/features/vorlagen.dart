@@ -5,6 +5,7 @@ import '../data/vorlagen_repo.dart';
 import '../ui/services.dart';
 import '../ui/widgets.dart';
 import 'arbeit/work_widgets.dart' show askFields;
+import '../ui/rueckgaengig.dart';
 
 /// Fragt nach dem Namen einer neuen Vorlage.
 Future<String?> askTemplateName(BuildContext context, String suggestion) async {
@@ -39,7 +40,7 @@ Future<Entry?> pickTemplate(BuildContext context, String type) async {
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
                       if (await confirm(ctx, 'Vorlage „${e.title}“ löschen? Bereits angelegte Einträge bleiben.', ok: 'Löschen')) {
-                        await repo.deleteTemplate(e.id);
+                        if (ctx.mounted) await mitRueckgaengig(ctx, 'Vorlage gelöscht.', () => repo.deleteTemplate(e.id));
                       }
                     },
                   ),

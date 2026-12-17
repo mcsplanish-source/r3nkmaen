@@ -26,6 +26,7 @@ class _PhoneCardState extends State<PhoneCard> {
   bool abendAn = false;
   int abendUm = erinnerungAbendStandard;
   bool ruheAn = false;
+  bool privatAn = false;
   int ruheVon = ruhezeitVonStandard;
   int ruheBis = ruhezeitBisStandard;
   bool uebersichtAn = false;
@@ -69,6 +70,7 @@ class _PhoneCardState extends State<PhoneCard> {
       repo.localValue(kUebersichtReihenfolge),
       repo.localValue(kWidgetSchrift),
       repo.localValue(kWidgetFarbe),
+      sync.privatAn,
     ]);
     if (mounted) {
       setState(() {
@@ -91,6 +93,7 @@ class _PhoneCardState extends State<PhoneCard> {
         final f = widgetFormat(schrift: r[n + 1] as String?, farbe: r[n + 2] as String?);
         schrift = f['schrift']!;
         farbe = f['farbe']!;
+        privatAn = r[n + 3] as bool;
       });
     }
   }
@@ -137,6 +140,12 @@ class _PhoneCardState extends State<PhoneCard> {
     if (m == null || !mounted) return;
     await Services.of(context).repo.setLocalValue(von ? kErinnerungRuheVon : kErinnerungRuheBis, '$m');
     if (mounted) setState(() => von ? ruheVon = m : ruheBis = m);
+    await _planNeu();
+  }
+
+  Future<void> _setPrivat(bool an) async {
+    await Services.of(context).repo.setLocalValue(kErinnerungPrivat, an ? '1' : '0');
+    if (mounted) setState(() => privatAn = an);
     await _planNeu();
   }
 
@@ -290,6 +299,21 @@ class _PhoneCardState extends State<PhoneCard> {
               const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('bis')),
               OutlinedButton(key: const ValueKey('ruheBis'), onPressed: () => _setRuheZeit(von: false), child: Text('${_hhmm(ruheBis)} Uhr')),
             ]),
+          if (handy)
+            SwitchListTile(
+              key: const ValueKey('sperrschutz'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Inhalt auf dem Sperrbildschirm verbergen'),
+              subtitle: const Text('Auf dem gesperrten Handy steht nur „R3nkMän – Erinnerung“. Titel und Text erscheinen erst nach dem Entsperren.'),
+              value: privatAn,
+              onChanged: _setPrivat,
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(handy
+                ? 'Schlummern: In der Benachrichtigung „10 Min. später“ oder „1 Std. später“ antippen, dann meldet sie sich noch einmal.'
+                : 'Schlummern: Im Erinnerungsfenster „In 10 Minuten erneut“ oder „In 1 Stunde erneut“ wählen.'),
+          ),
         ],
         if (hinweis != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(hinweis!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         if (handy) ...[

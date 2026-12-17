@@ -11,6 +11,7 @@ import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../reiten/forms.dart';
 import 'work_scope.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Neuen Schichtrhythmus ab einem Stichtag anlegen oder ändern.
 class RhythmPage extends StatefulWidget {
@@ -125,7 +126,7 @@ class _RhythmPageState extends State<RhythmPage> {
     if (!await confirm(context, 'Diesen Rhythmus löschen? Davor galt der vorherige Rhythmus, danach gilt er wieder.', ok: 'Löschen')) return;
     if (!mounted) return;
     final repo = Services.of(context).repo;
-    await repo.softDelete(repo.db.entries, e.id);
+    await mitRueckgaengig(context, 'Rhythmus gelöscht.', () => repo.softDelete(repo.db.entries, e.id));
     if (mounted) Navigator.pop(context);
   }
 

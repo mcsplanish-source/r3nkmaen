@@ -14,6 +14,7 @@ import '../../ui/widgets.dart';
 import 'forms.dart';
 import 'pferdebild.dart';
 import 'rides_page.dart';
+import '../../ui/rueckgaengig.dart';
 
 /// Nächster Termin und Ampelstufe eines Gesundheitseintrags.
 ({DateTime? due, int level, String text}) healthStatus(HorseHealthData h, DateTime now) {
@@ -411,7 +412,7 @@ class _HorseFormState extends State<_HorseForm> {
         ok: 'Löschen')) {
       return;
     }
-    await repo.softDelete(repo.db.horses, h.id);
+    if (mounted) await mitRueckgaengig(context, 'Pferd gelöscht.', () => repo.softDelete(repo.db.horses, h.id));
     if (mounted) Navigator.pop(context);
   }
 
@@ -580,7 +581,7 @@ class HealthTab extends StatelessWidget {
               TextButton(
                   onPressed: () async {
                     if (!await confirmDelete(c, 'Diesen Eintrag')) return;
-                    await repo.softDelete(repo.db.horseHealth, h.id);
+                    if (c.mounted) await mitRueckgaengig(c, 'Eintrag gelöscht.', () => repo.softDelete(repo.db.horseHealth, h.id));
                     if (c.mounted) Navigator.pop(c);
                   },
                   child: Text('Löschen', style: TextStyle(color: AppColors.redText))),
@@ -669,7 +670,7 @@ class WeightTab extends StatelessWidget {
               TextButton(
                   onPressed: () async {
                     if (!await confirmDelete(c, 'Diese Gewichtsangabe')) return;
-                    await repo.softDelete(repo.db.horseWeights, w.id);
+                    if (c.mounted) await mitRueckgaengig(c, 'Gewicht gelöscht.', () => repo.softDelete(repo.db.horseWeights, w.id));
                     if (c.mounted) Navigator.pop(c);
                   },
                   child: Text('Löschen', style: TextStyle(color: AppColors.redText))),

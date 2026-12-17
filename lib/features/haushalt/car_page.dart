@@ -11,6 +11,7 @@ import '../../ui/widgets.dart';
 import '../finanzen/fin_widgets.dart';
 import '../reiten/forms.dart';
 import '../../ui/figuren.dart';
+import '../../ui/rueckgaengig.dart';
 
 const _suggest = <String, List<String>>{
   'rate': ['Anzahlung', 'Rate', 'Sondertilgung', 'Schlussrate'],
@@ -263,7 +264,7 @@ Future<void> editVehicle(BuildContext context, {Vehicle? vehicle}) async {
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Fahrzeug mit allen Einträgen löschen?', ok: 'Löschen')) {
-                  await repo.deleteVehicle(v.id);
+                  if (c.mounted) await mitRueckgaengig(c, 'Fahrzeug gelöscht.', () => repo.deleteVehicle(v.id));
                   if (c.mounted) Navigator.pop(c);
                 }
               },
@@ -363,7 +364,7 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
             TextButton(
               onPressed: () async {
                 if (await confirm(c, 'Eintrag wirklich löschen?', ok: 'Löschen')) {
-                  await repo.softDelete(repo.db.carItems, item.id);
+                  if (c.mounted) await mitRueckgaengig(c, 'Eintrag gelöscht.', () => repo.softDelete(repo.db.carItems, item.id));
                   if (c.mounted) Navigator.pop(c);
                 }
               },
@@ -378,6 +379,7 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
                 toast(c, isKm ? 'Bitte den Kilometerstand eingeben.' : 'Bitte die Kosten eingeben.');
                 return;
               }
+              final punkt = copy ? await RueckgaengigPunkt.setzen(c) : null;
               await repo.saveCarItem(
                 id: copy ? null : item?.id,
                 data: CarItemsCompanion(
@@ -392,6 +394,7 @@ Future<void> editCarItem(BuildContext context, Vehicle v, {CarItem? item, requir
                 ),
               );
               if (c.mounted) Navigator.pop(c);
+              await punkt?.anbieten('Kopie gespeichert.');
             },
             child: const Text('Speichern'),
           ),
