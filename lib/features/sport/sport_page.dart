@@ -8,13 +8,14 @@ import '../../ui/ordered_tabs.dart';
 import '../../ui/services.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import 'bestleistungen_page.dart';
 import 'leistungen_page.dart';
 import 'sport_lists.dart';
 import 'sport_overview.dart';
 import 'sportjahr_page.dart';
 import 'vergleich_page.dart';
 
-/// Bereich Sport: Übersicht, Laufen, Kraft, Anderer Sport, Leistungen, Jahr, Vergleich (Reihenfolge einstellbar).
+/// Bereich Sport: Übersicht, Laufen, Kraft, Anderer Sport, Leistungen, Bestleistungen, Jahr, Vergleich (Reihenfolge einstellbar).
 /// Die Excel-Übernahme steht seit 2.53.0 unter Einstellungen → Datenübernahme.
 class SportPage extends StatelessWidget {
   const SportPage({super.key});
@@ -27,6 +28,7 @@ class SportPage extends StatelessWidget {
       TabSpec('kraft', 'Kraft', KraftTab()),
       TabSpec('anderer', 'Anderer Sport', OtherSportTab()),
       TabSpec('leistungen', 'Leistungen', LeistungenTab()),
+      TabSpec('bestleistungen', 'Bestleistungen', BestleistungenTab()),
       TabSpec('jahr', 'Jahr', SportJahrTab()),
       TabSpec('vergleich', 'Vergleich', SportVergleichTab()),
     ]);

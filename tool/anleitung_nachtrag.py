@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.56.0'
+VERSION = '2.57.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -420,6 +420,24 @@ INHALT = [
     ('b', '<b>Anderer Sport:</b> Datum, Sportart A–Z, Dauer, Strecke, Tempo (km/h), Ø HF, HF max., Anstrengung und Kosten.'),
     ('p', 'Einträge ohne den Wert, nach dem sortiert wird (zum Beispiel ohne Puls), stehen am Ende; bei Gleichstand steht der neuere zuerst. Wo der Sortierwert sonst nicht zu sehen ist, steht er in der Zeile (etwa „schwerster Satz 110 kg“). '
           'Die Wahl bleibt je Bereich gespeichert und wird mit abgeglichen; „Filter zurücksetzen“ lässt sie stehen.'),
+    ('h2', f'{KAPITEL}.39 Jahresrückblick, Rückblick als PDF und Bestleistungen im Sport (ab 2.57.0)'),
+    ('p', '<b>Jahresrückblick.</b> Der Rückblick (Startseite → „Ganzer Rückblick“, Knopf „Rückblick“ unter „Schnell“ oder Auswertungen → erster Reiter) kennt jetzt neben <b>Woche</b> und <b>Monat</b> auch das <b>Jahr</b>. '
+          'Er sieht genauso aus: ein Satz zum Jahr und die vier Kacheln Überschuss, Sport, Ritte und Arbeitszeit, jeweils mit dem Wert des <b>Vorjahrs</b>. Die Sport-Kachel nennt beim Jahr zusätzlich die Zahl der Sporttage. '
+          'Darunter steht die Tabelle <b>Monate</b>: je Monat Überschuss, Sporteinheiten, Ritte und Arbeitszeit, unten die Jahressumme. Mit den Pfeilen blättern Sie von Jahr zu Jahr, „Dieses Jahr“ springt zurück. Beim laufenden Jahr wird bis heute gezählt.'),
+    ('p', '<b>Neue Bestleistungen.</b> Haben Sie im gewählten Zeitraum eine Bestleistung im Sport verbessert (siehe unten), steht sie im Rückblick unter „Neue Bestleistungen“, mit dem bisherigen Bestwert. Werte, die es vorher noch gar nicht gab (zum Beispiel die erste Einheit einer neuen Übung), zählen dort nicht.'),
+    ('p', '<b>Rückblick als PDF.</b> Der Knopf <b>Als PDF</b> oben im Rückblick speichert genau den gewählten Zeitraum (Woche, Monat oder Jahr) als PDF im Stil der übrigen Auswertungen, mit Logo, Datum und Seitenzahlen. Inhalt:'),
+    ('b', 'der Satz zum Zeitraum und eine Tabelle <b>Überblick</b> mit den vier Bereichen, ihren Einzelheiten und dem Vergleich (grün bzw. rot hinterlegt wie in der App);'),
+    ('b', 'beim Jahr die Tabelle <b>Monate</b> mit Einnahmen, Ausgaben, Überschuss, Sporteinheiten, Laufkilometern, Ritten und Arbeitszeit;'),
+    ('b', '<b>Ritte je Pferd</b> (wenn es mehr als drei Pferde waren), <b>neue Bestleistungen</b> und Ihre offenen <b>Sparziele</b>.'),
+    ('p', 'Die PDF entsteht nur auf dem Gerät, nichts wird verschickt. Sie wählen, wo sie gespeichert wird; der Dateiname nennt den Zeitraum (zum Beispiel Rueckblick-2026.pdf).'),
+    ('p', '<b>Bestleistungen im Sport.</b> In <b>Sport</b> gibt es den neuen Reiter <b>Bestleistungen</b> (Standardreihenfolge jetzt: Übersicht, Laufen, Kraft, Anderer Sport, Leistungen, Bestleistungen, Jahr, Vergleich). '
+          'Er sammelt Ihre persönlichen Rekorde, jeweils mit Datum und Platz 2 und 3. Ein Tipp auf einen Rekord öffnet den Lauf, den Krafttag oder die Einheit.'),
+    ('b', '<b>Laufen, Bestzeiten je Strecke:</b> 3 km, 5 km, 10 km, 15 km, Halbmarathon und Marathon. Ein Lauf zählt ab der Streckenlänge bis 3 % darüber, die Zeit wird anteilig auf die Strecke gerechnet (wie die Trainings-Bestzeit in Leistungen). Die in <b>Leistungen</b> eingetragenen Wettkampf- und Trainingszeiten zählen mit.'),
+    ('b', '<b>Laufen, Rekorde:</b> längster Lauf, längste Laufzeit, schnellstes Tempo (Läufe ab 3 km) und die meisten Kilometer in einer Woche, einem Monat und einem Jahr.'),
+    ('b', '<b>Kraft je Übung</b> (zum Aufklappen): schwerstes Gewicht, meiste Wiederholungen in einem Satz, geschätztes Maximum für eine Wiederholung nach Epley (Gewicht × (1 + Wiederholungen ÷ 30), aus Sätzen mit 1 bis 12 Wiederholungen) und die größte Last an einem Tag (Summe Gewicht × Wiederholungen).'),
+    ('b', '<b>Anderer Sport je Sportart:</b> längste Strecke, längste Dauer und schnellster Schnitt in km/h.'),
+    ('p', 'Oben wählen Sie <b>Alle Jahre</b> oder ein einzelnes Jahr (dann die Bestwerte dieses Jahres). Es zählen nur erledigte Einheiten, geplante und ausgefallene nie; bei Gleichstand gilt der frühere Tag. '
+          'Die Bestzeiten-Tabelle mit Prognose in <b>Leistungen</b> bleibt wie bisher. Rückblick, PDF und Bestleistungen verändern keine Daten; ein Datenbank-Update ist nicht nötig.'),
 ]
 
 def hinweis():
