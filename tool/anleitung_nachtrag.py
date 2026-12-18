@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.55.0'
+VERSION = '2.56.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -412,6 +412,14 @@ INHALT = [
     ('b', '<b>Sparziele</b> mit dem Stand von heute, <b>Auswahllisten</b> und <b>Weitere Einträge</b>: Wissen, Checklisten, Vorlagen, Budgets, Fixkosten, Regeln, Einstellungen der Arbeit und Urlaubspläne, jeweils mit lesbarem Inhalt. „Aufgaben“ hat zusätzlich Pferd, Wiederholung, Frist-Tag und Startmonat.'),
     ('p', 'Wählen Sie ein Jahr, enthalten die Blätter mit Datum nur dieses Jahr; Stammdaten wie Fahrzeuge, Pferde, Gesundheit und Sparziele stehen immer vollständig darin. '
           'Bilder (Pferdebilder, Beleg-Fotos) sind nicht in der Excel-Datei; sie stecken in der Sicherung. Die Excel-Datei ist weiterhin nicht verschlüsselt.'),
+    ('h2', f'{KAPITEL}.38 Sportlisten sortieren (ab 2.56.0)'),
+    ('p', 'Wie die Pferdeliste lassen sich jetzt auch <b>Laufen</b>, <b>Kraft</b> und <b>Anderer Sport</b> sortieren. Der Knopf mit dem Sortier-Symbol steht über der Liste vor der Anzahl. '
+          'Sortiert wird immer das, was der Filter gerade zeigt: Filter und Sortierung lassen sich frei kombinieren, zum Beispiel nur Dauerläufe von 9 bis 11 km im Jahr 2026, schnellste Pace zuerst.'),
+    ('b', '<b>Laufen:</b> Datum, Zeit (schnellste oder langsamste Gesamtzeit), Pace, Ø HF, HF max., Strecke und Anstrengung, jeweils in beide Richtungen.'),
+    ('b', '<b>Kraft:</b> die Trainingstage nach Datum, Gewicht (schwerster Satz), Wiederholungen (meiste in einem Satz), Volumen, Anzahl Sätze, Dauer, Ø HF oder Anstrengung. Ist eine Übung eingetippt, zählen Gewicht, Wiederholungen, Volumen und Sätze nur für diese Übung.'),
+    ('b', '<b>Anderer Sport:</b> Datum, Sportart A–Z, Dauer, Strecke, Tempo (km/h), Ø HF, HF max., Anstrengung und Kosten.'),
+    ('p', 'Einträge ohne den Wert, nach dem sortiert wird (zum Beispiel ohne Puls), stehen am Ende; bei Gleichstand steht der neuere zuerst. Wo der Sortierwert sonst nicht zu sehen ist, steht er in der Zeile (etwa „schwerster Satz 110 kg“). '
+          'Die Wahl bleibt je Bereich gespeichert und wird mit abgeglichen; „Filter zurücksetzen“ lässt sie stehen.'),
 ]
 
 def hinweis():
