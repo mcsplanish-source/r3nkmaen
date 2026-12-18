@@ -8,15 +8,19 @@ import '../data/reiten_repo.dart';
 import '../data/sparziel_repo.dart';
 import '../data/sport_repo.dart';
 import '../data/work_repo.dart';
+import '../export/report_doc.dart' show ReportDoc;
+import '../export/rueckblick_doc.dart';
+import '../export/save.dart';
+import '../logic/bestleistung.dart';
 import '../logic/rueckblick.dart';
 import '../logic/sparziel.dart';
-import '../logic/sport.dart' show paceText;
 import '../logic/work.dart';
 import '../ui/figuren.dart';
 import '../ui/horseshoe.dart';
 import '../ui/services.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'entry_open.dart';
 import 'finanzen/fin_widgets.dart';
 import 'finanzen/sparziele_page.dart' show SparzielKarte;
 
@@ -46,6 +50,7 @@ class RbDaten {
   List<WorkDay> get workDays => (werte[7] as List<WorkDay>?) ?? const [];
   List<Sparziel> get sparziele => (werte[8] as List<Sparziel>?) ?? const [];
   Map<String, String> get settings => (werte[9] as Map<String, String>?) ?? const {};
+  List<SportMetric> get metriken => (werte[10] as List<SportMetric>?) ?? const [];
   bool get bereit => !werte.contains(null);
 }
 
@@ -77,6 +82,7 @@ class _StroemeState extends State<_Stroeme> {
       repo.watchWorkDays(),
       repo.watchSparziele(),
       repo.watchSettings(),
+      repo.watchMetrics(),
     ];
     _werte = List<Object?>.filled(streams.length, null);
     for (var i = 0; i < streams.length; i++) {
@@ -119,7 +125,37 @@ Rueckblick rueckblickAus(RbDaten d, RbZeitraum z, DateTime today) {
   );
 }
 
-/// Inhalt des Rückblicks: Zeitraum wählen, vier Kacheln, Ritte, Sparziele.
+/// Neue Bestleistungen im Zeitraum [z] (nur bis heute gezählt).
+List<NeueBestleistung> neueBestleistungenAus(RbDaten d, RbZeitraum z, DateTime today) {
+  final heute = isoDate(today);
+  if (z.vonIso.compareTo(heute) > 0) return const [];
+  return neueBestleistungen(
+    runs: d.runs,
+    sets: d.sets,
+    others: d.others,
+    metriken: d.metriken,
+    von: z.vonIso,
+    bis: heute.compareTo(z.bisIso) < 0 ? heute : z.bisIso,
+  );
+}
+
+/// Baut die PDF-Beschreibung des Rückblicks [z] (dieselben Zahlen wie auf der Seite).
+ReportDoc rueckblickPdfDoc(RbDaten d, RbZeitraum z, DateTime today, {Map<String, double> startSalden = const {}}) {
+  final r = rueckblickAus(d, z, today);
+  return rueckblickDoc(
+    r: r,
+    vorher: rueckblickAus(d, z.vorher, today),
+    euro: fmtEur,
+    erstellt: today,
+    monate: z.jahr ? [for (var m = 1; m <= 12; m++) rueckblickAus(d, RbZeitraum.monat(DateTime(z.von.year, m, 1)), today)] : const [],
+    neueBestleistungen: neueBestleistungenAus(d, z, today),
+    sparziele: [for (final s in d.sparziele) if (!s.erledigt) (s, sparStand(s, d.bookings, startSalden, today))],
+    zukunft: z.vonIso.compareTo(isoDate(today)) > 0,
+  );
+}
+
+/// Inhalt des Rückblicks: Zeitraum wählen (Woche, Monat, Jahr), vier Kacheln, beim Jahr die Monate,
+/// neue Bestleistungen, Sparziele; als PDF speicherbar.
 class RueckblickAnsicht extends StatefulWidget {
   const RueckblickAnsicht({super.key, this.zuSparzielen});
   final VoidCallback? zuSparzielen;
@@ -129,8 +165,26 @@ class RueckblickAnsicht extends StatefulWidget {
 
 class _RueckblickAnsichtState extends State<RueckblickAnsicht> {
   late RbZeitraum z = RbZeitraum.woche(DateTime.now());
+  bool _pdfLaeuft = false;
 
-  void _art(bool monat) => setState(() => z = monat ? RbZeitraum.monat(z.von) : RbZeitraum.woche(z.monat && !z.enthaelt(DateTime.now()) ? z.von : DateTime.now()));
+  /// Art wechseln: Läuft der gewählte Zeitraum gerade, gilt heute, sonst sein erster Tag.
+  void _art(RbArt a) {
+    final n = DateTime.now();
+    setState(() => z = RbZeitraum.von(a, z.enthaelt(n) ? n : z.von));
+  }
+
+  Future<void> _pdf(RbDaten d) async {
+    setState(() => _pdfLaeuft = true);
+    try {
+      final start = d.settings.isEmpty ? const <String, double>{} : Services.of(context).repo.startBalancesOf(d.settings);
+      final path = await exportDoc(rueckblickPdfDoc(d, z, DateTime.now(), startSalden: start), ExportFormat.pdf);
+      if (mounted && path != null) toast(context, 'Gespeichert: $path');
+    } catch (e) {
+      if (mounted) toast(context, 'Die PDF konnte nicht gespeichert werden: $e');
+    } finally {
+      if (mounted) setState(() => _pdfLaeuft = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +196,7 @@ class _RueckblickAnsichtState extends State<RueckblickAnsicht> {
       final zukunft = z.vonIso.compareTo(isoDate(today)) > 0;
       final start = d.settings.isEmpty ? const <String, double>{} : Services.of(context).repo.startBalancesOf(d.settings);
       final ziele = [for (final s in d.sparziele) if (!s.erledigt) s];
-      final vorWort = z.monat ? 'Vormonat' : 'Vorwoche';
+      final neu = neueBestleistungenAus(d, z, today);
       return Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -156,77 +210,64 @@ class _RueckblickAnsichtState extends State<RueckblickAnsicht> {
               onArt: _art,
               onVor: () => setState(() => z = z.vorher),
               onNach: () => setState(() => z = z.danach),
-              onHeute: () => setState(() => z = z.monat ? RbZeitraum.monat(today) : RbZeitraum.woche(today)),
+              onHeute: () => setState(() => z = RbZeitraum.von(z.art, today)),
+              onPdf: _pdfLaeuft ? null : () => _pdf(d),
             ),
             const SizedBox(height: 10),
             Text(zukunft ? 'Dieser Zeitraum liegt noch in der Zukunft.' : rueckblickSatz(r, (x) => fmtEur(x, sign: true), aktuell: aktuell),
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
             RbKacheln(kacheln: [
-              RbKachel(
-                key: const ValueKey('rb-finanzen'),
-                titel: 'Überschuss',
-                icon: const Icon(Icons.euro),
-                wert: r.buchungen == 0 ? '–' : fmtEur(r.ueberschuss, sign: true),
-                farbe: r.buchungen == 0 ? null : (r.ueberschuss >= 0 ? AppColors.positive : AppColors.redText),
-                zeilen: [
-                  'Einnahmen ${fmtEur(r.einnahmen)}',
-                  'Ausgaben ${fmtEur(r.ausgaben)}',
-                  if (r.groessteAusgabeKat != null) 'Größter Posten: ${r.groessteAusgabeKat} (${fmtEur(r.groessteAusgabe)})',
-                ],
-                vergleich: v.buchungen == 0 ? null : '$vorWort: ${fmtEur(v.ueberschuss, sign: true)}',
-              ),
-              RbKachel(
-                key: const ValueKey('rb-sport'),
-                titel: 'Sport',
-                icon: const Icon(Icons.directions_run),
-                wert: '${r.sportEinheiten} ${r.sportEinheiten == 1 ? 'Einheit' : 'Einheiten'}',
-                zeilen: [
-                  if (r.laeufe > 0) '${r.laeufe} ${r.laeufe == 1 ? 'Lauf' : 'Läufe'} · ${_km(r.laufKm)}',
-                  if (r.laufKm > 0 && r.laufSek > 0) 'Ø ${paceText(r.laufSek / r.laufKm)}',
-                  if (r.krafttage > 0) '${r.krafttage} ${r.krafttage == 1 ? 'Krafttag' : 'Krafttage'}',
-                  if (r.andere > 0) '${r.andere} × anderer Sport',
-                  if (r.sportSek > 0) '${_std(r.sportSek ~/ 60)} Training',
-                  if (r.sportEinheiten == 0) 'Keine Einheit eingetragen',
-                ],
-                vergleich: '$vorWort: ${v.sportEinheiten} ${v.sportEinheiten == 1 ? 'Einheit' : 'Einheiten'}',
-              ),
-              RbKachel(
-                key: const ValueKey('rb-reiten'),
-                titel: 'Ritte',
-                icon: const HorseshoeIcon(),
-                wert: '${r.ritte}',
-                zeilen: [
-                  if (r.reitMin > 0) '${_std(r.reitMin)} im Sattel',
-                  for (final e in (r.pferde.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(3))
-                    '${e.key}: ${e.value} ×',
-                  if (r.pferde.length > 3) 'und ${r.pferde.length - 3} weitere',
-                  if (r.ritte == 0) 'Kein Ritt eingetragen',
-                ],
-                vergleich: '$vorWort: ${v.ritte}',
-              ),
-              RbKachel(
-                key: const ValueKey('rb-arbeit'),
-                titel: 'Arbeitszeit',
-                icon: const Icon(Icons.work_outline),
-                wert: r.arbeitDa ? hhmm(r.istMin) : '–',
-                zeilen: r.arbeitDa
-                    ? [
-                        'Soll ${hhmm(r.sollMin)}',
-                        'Saldo ${hhmm(r.saldoMin, sign: true)}',
-                        '${r.arbeitstage} ${r.arbeitstage == 1 ? 'Arbeitstag' : 'Arbeitstage'}',
-                      ]
-                    : const ['Arbeit ist noch nicht eingerichtet'],
-                farbe: r.arbeitDa ? (r.saldoMin >= 0 ? AppColors.positive : AppColors.redText) : null,
-                vergleich: v.arbeitDa ? '$vorWort: ${hhmm(v.istMin)}' : null,
-              ),
+              for (final k in rbKachelDaten(r, v, fmtEur))
+                RbKachel(
+                  key: ValueKey(k.key),
+                  titel: k.titel,
+                  icon: switch (k.key) {
+                    'rb-finanzen' => const Icon(Icons.euro),
+                    'rb-sport' => const Icon(Icons.directions_run),
+                    'rb-reiten' => const HorseshoeIcon(),
+                    _ => const Icon(Icons.work_outline),
+                  },
+                  wert: k.wert,
+                  farbe: k.gutSchlecht == null ? null : (k.gutSchlecht! ? AppColors.positive : AppColors.redText),
+                  zeilen: k.zeilen,
+                  vergleich: k.vergleich,
+                ),
             ]),
-            if (aktuell && !z.monat)
+            if (aktuell)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Gezählt bis heute; geplante Buchungen und Einheiten zählen noch nicht.',
                     style: TextStyle(color: AppColors.textDim, fontSize: 12)),
               ),
+            if (z.jahr && !zukunft) ...[
+              const SizedBox(height: 12),
+              SectionCard(
+                key: const ValueKey('rb-monate'),
+                title: 'Monate',
+                child: _MonatsTabelle(monate: [
+                  for (var m = 1; m <= 12; m++) rueckblickAus(d, RbZeitraum.monat(DateTime(z.von.year, m, 1)), today),
+                ], jahr: r),
+              ),
+            ],
+            if (neu.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SectionCard(
+                key: const ValueKey('rb-bestleistungen'),
+                title: 'Neue Bestleistungen',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final n in neu)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.emoji_events_outlined, color: AppColors.petrol),
+                      title: Text('${rekordBereich(n.rekord)} · ${n.rekord.titel}'),
+                      subtitle: Text('${n.rekord.beste.wert} am ${rekordDatum(n.rekord.beste.datum)} · vorher ${n.vorher.wert}'),
+                      onTap: n.rekord.beste.table == null ? null : () => openEntry(context, n.rekord.beste.table!, n.rekord.beste.rowId!),
+                    ),
+                ]),
+              ),
+            ],
             if (ziele.isNotEmpty) ...[
               const SizedBox(height: 12),
               SectionCard(
@@ -255,18 +296,64 @@ class _RueckblickAnsichtState extends State<RueckblickAnsicht> {
       );
     });
   }
-
-  static String _km(double km) => '${km.toStringAsFixed(km >= 100 ? 0 : 1).replaceAll('.', ',')} km';
-  static String _std(int min) => '${hhmm(min)} Std.';
 }
 
-/// Zeitraum wählen: Woche/Monat, vor und zurück, heute. Bricht am Handy um.
+/// Jahresrückblick: eine Zeile je Monat und die Summe. Zellen verkleinern sich statt abzuschneiden.
+class _MonatsTabelle extends StatelessWidget {
+  const _MonatsTabelle({required this.monate, required this.jahr});
+  final List<Rueckblick> monate;
+  final Rueckblick jahr;
+
+  @override
+  Widget build(BuildContext context) {
+    final heute = isoDate(DateTime.now());
+    Widget zelle(String t, {bool kopf = false, bool rechts = true, Color? farbe}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: rechts ? Alignment.centerRight : Alignment.centerLeft,
+            child: Text(t, style: TextStyle(fontWeight: kopf ? FontWeight.bold : null, color: farbe, fontSize: 13)),
+          ),
+        );
+    TableRow zeile(String name, Rueckblick m, {bool fett = false}) => TableRow(
+          decoration: fett ? BoxDecoration(border: Border(top: BorderSide(color: AppColors.border))) : null,
+          children: [
+            zelle(name, rechts: false, kopf: fett),
+            zelle(m.buchungen == 0 ? '–' : fmtEur(m.ueberschuss, sign: true),
+                kopf: fett, farbe: m.buchungen == 0 ? null : (m.ueberschuss >= 0 ? AppColors.positive : AppColors.redText)),
+            zelle('${m.sportEinheiten}', kopf: fett),
+            zelle('${m.ritte}', kopf: fett),
+            zelle(m.arbeitDa ? hhmm(m.istMin) : '–', kopf: fett),
+          ],
+        );
+    return Table(
+      columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(2.2), 2: FlexColumnWidth(1), 3: FlexColumnWidth(1), 4: FlexColumnWidth(1.4)},
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(children: [
+          zelle('Monat', kopf: true, rechts: false),
+          zelle('Überschuss', kopf: true),
+          zelle('Sport', kopf: true),
+          zelle('Ritte', kopf: true),
+          zelle('Arbeitszeit', kopf: true),
+        ]),
+        for (final m in monate)
+          if (m.zeitraum.vonIso.compareTo(heute) <= 0) zeile(rbMonateKurz[m.zeitraum.von.month - 1], m),
+        zeile('Jahr', jahr, fett: true),
+      ],
+    );
+  }
+}
+
+/// Zeitraum wählen: Woche/Monat/Jahr, vor und zurück, heute, als PDF. Bricht am Handy um.
 class _Kopf extends StatelessWidget {
-  const _Kopf({required this.z, required this.aktuell, required this.onArt, required this.onVor, required this.onNach, required this.onHeute});
+  const _Kopf(
+      {required this.z, required this.aktuell, required this.onArt, required this.onVor, required this.onNach, required this.onHeute, this.onPdf});
   final RbZeitraum z;
   final bool aktuell;
-  final ValueChanged<bool> onArt;
+  final ValueChanged<RbArt> onArt;
   final VoidCallback onVor, onNach, onHeute;
+  final VoidCallback? onPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -275,26 +362,34 @@ class _Kopf extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SegmentedButton<bool>(
+        SegmentedButton<RbArt>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: false, label: Text('Woche')),
-            ButtonSegment(value: true, label: Text('Monat')),
+            ButtonSegment(value: RbArt.woche, label: Text('Woche')),
+            ButtonSegment(value: RbArt.monat, label: Text('Monat')),
+            ButtonSegment(value: RbArt.jahr, label: Text('Jahr')),
           ],
-          selected: {z.monat},
+          selected: {z.art},
           onSelectionChanged: (s) => onArt(s.first),
         ),
         // Am Handy darf die Beschriftung umbrechen, die Pfeile bleiben links und rechts daneben.
         LayoutBuilder(builder: (context, box) => ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(tooltip: z.monat ? 'Monat davor' : 'Woche davor', icon: const Icon(Icons.chevron_left), onPressed: onVor),
+                IconButton(tooltip: '${z.artWort} davor', icon: const Icon(Icons.chevron_left), onPressed: onVor),
                 Flexible(
                   child: Text(z.label, key: const ValueKey('rb-zeitraum'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 ),
-                IconButton(tooltip: z.monat ? 'Monat danach' : 'Woche danach', icon: const Icon(Icons.chevron_right), onPressed: onNach),
+                IconButton(tooltip: '${z.artWort} danach', icon: const Icon(Icons.chevron_right), onPressed: onNach),
               ]),
             )),
-        if (!aktuell) TextButton(onPressed: onHeute, child: Text(z.monat ? 'Dieser Monat' : 'Diese Woche')),
+        if (!aktuell) TextButton(onPressed: onHeute, child: Text(z.diesWort)),
+        OutlinedButton.icon(
+          key: const ValueKey('rb-pdf'),
+          onPressed: onPdf,
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Als PDF'),
+        ),
       ],
     );
   }

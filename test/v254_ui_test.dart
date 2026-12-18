@@ -55,7 +55,7 @@ void main() {
   }
 
   const bereiche = {
-    5: ['Sport', 'Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Jahr', 'Vergleich'],
+    5: ['Sport', 'Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Bestleistungen', 'Jahr', 'Vergleich'],
     6: ['Finanzen', 'Übersicht', 'Buchungen', 'Jahresbericht', 'Verlauf', 'Vergleich', 'Budget', 'Sparziele', 'Konten', 'Prüfung'],
     7: ['Arbeit', 'Heute', 'Kalender', 'Urlaub & Konten', 'Auswertung', 'Dienste & Einstellungen'],
     8: ['Haushalt', 'PKW', 'Arzt & Versicherung', 'Aufgaben'],
@@ -83,18 +83,18 @@ void main() {
       Shell.navigate!(5);
       await settle(tester);
       await zuAnordnen(tester);
-      // „Jahr“ nach vorn: zweimal hoch (war Platz 6)
-      for (var i = 0; i < 5; i++) {
+      // „Jahr“ nach vorn (war Platz 7)
+      for (var i = 0; i < 6; i++) {
         await tester.ensureVisible(find.byKey(const ValueKey('reiter-hoch-jahr')));
         await tester.tap(find.byKey(const ValueKey('reiter-hoch-jahr')));
         await settle(tester);
       }
-      expect(reiterNamen(tester), ['Jahr', 'Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Vergleich', 'Reiter anordnen']);
+      expect(reiterNamen(tester), ['Jahr', 'Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Bestleistungen', 'Vergleich', 'Reiter anordnen']);
       // „Kraft“ ausblenden
       await tester.ensureVisible(find.byKey(const ValueKey('reiter-zeigen-kraft')));
       await tester.tap(find.byKey(const ValueKey('reiter-zeigen-kraft')));
       await settle(tester);
-      expect(reiterNamen(tester), ['Jahr', 'Übersicht', 'Laufen', 'Anderer Sport', 'Leistungen', 'Vergleich', 'Reiter anordnen']);
+      expect(reiterNamen(tester), ['Jahr', 'Übersicht', 'Laufen', 'Anderer Sport', 'Leistungen', 'Bestleistungen', 'Vergleich', 'Reiter anordnen']);
       expect(find.text('Zurücksetzen'), findsOneWidget, reason: 'Anordnen-Bereich bleibt offen');
       final gespeichert = await tester.runAsync(() => repo.localValue('reiter:sport'));
       expect(gespeichert, isNotEmpty);
@@ -112,7 +112,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('reiter-zuruecksetzen')));
       await tester.tap(find.byKey(const ValueKey('reiter-zuruecksetzen')));
       await settle(tester);
-      expect(reiterNamen(tester), ['Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Jahr', 'Vergleich', 'Reiter anordnen']);
+      expect(reiterNamen(tester), ['Übersicht', 'Laufen', 'Kraft', 'Anderer Sport', 'Leistungen', 'Bestleistungen', 'Jahr', 'Vergleich', 'Reiter anordnen']);
       expect(await tester.runAsync(() => repo.localValue('reiter:sport')), isEmpty);
     });
 
