@@ -33,6 +33,7 @@ class ListsPage extends StatelessWidget {
             Card(
               child: ListTile(
                 title: Text(def.title),
+                subtitle: abgeleiteteListen.contains(def.key) ? const Text('Aus Ihren Einträgen, zum Umbenennen und Zusammenführen') : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => ChoiceListPage(def: def)),
@@ -60,6 +61,9 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
   String get _key => widget.def.key;
   bool get _isCategory => _key == 'finKategorie';
   String? get _subOf => finUnterCategory(_key);
+
+  /// Liste ohne eigene Einträge: ergibt sich nur aus den bisherigen Einträgen (Übungen, Sportarten).
+  bool get _derived => abgeleiteteListen.contains(_key);
 
   void _reload() {
     if (!mounted) return;
@@ -94,10 +98,11 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
   /// Benennt [from] in allen Einträgen um (Listeneintrag [c] oder nur alter Begriff).
   Future<void> _rename(Choice? c, String from, Map<String, int> uses, List<Choice> items) async {
     final repo = Services.of(context).repo;
+    final backup = Services.of(context).backup;
     final text = await _askText(context, 'Umbenennen', from,
         hint: (uses[from] ?? 0) > 0 ? 'Der neue Name gilt auch in ${uses[from]} bisherigen Einträgen.' : null);
     if (text == null || text == from || !mounted) return;
-    if (items.any((x) => x.id != c?.id && x.label == text) &&
+    if ((items.any((x) => x.id != c?.id && x.label == text) || (uses.containsKey(text) && text != from)) &&
         !await confirm(context, '„$text“ gibt es schon. „$from“ damit zusammenführen? '
             'Alle Einträge mit „$from“ heißen dann „$text“.', ok: 'Zusammenführen')) {
       return;
@@ -105,6 +110,8 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
     final closed = await _askClosed(await repo.lockedUses(_key, from));
     if (closed == null) return;
     try {
+      // Sammel-Umbenennen im Sport: vorher sichern, wie vor dem Einlesen von Dateien.
+      if (_derived) await backup.create('vor-umbenennen');
       if (c != null) {
         await repo.updateChoice(c.id, label: text, includeClosed: closed);
       } else {
@@ -212,7 +219,9 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
     final repo = Services.of(context).repo;
     return Scaffold(
       appBar: AppBar(title: Text(widget.def.title)),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: _derived
+          ? null
+          : FloatingActionButton.extended(
         backgroundColor: AppColors.petrol,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -232,7 +241,9 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
             final inList = {for (final c in items) c.label};
             final orphans = (uses.keys.where((v) => !inList.contains(v)).toList()..sort());
             if (items.isEmpty && orphans.isEmpty) {
-              return const EmptyNote('Noch keine Einträge. Unten rechts hinzufügen.');
+              return EmptyNote(_derived
+                  ? 'Noch keine Einträge. Die Liste füllt sich aus Ihrem Krafttraining bzw. Anderem Sport.'
+                  : 'Noch keine Einträge. Unten rechts hinzufügen.');
             }
             return ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
@@ -247,10 +258,10 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
-                          child: Text('Nur in bisherigen Einträgen (nicht in der Auswahl)',
-                              style: TextStyle(fontWeight: FontWeight.w600)),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+                          child: Text(_derived ? 'Namen in Ihren Einträgen' : 'Nur in bisherigen Einträgen (nicht in der Auswahl)',
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
                         ),
                         for (final v in orphans)
                           Card(
@@ -263,6 +274,7 @@ class _ChoiceListPageState extends State<ChoiceListPage> {
                                   icon: const Icon(Icons.edit),
                                   onPressed: () => _rename(null, v, uses, items),
                                 ),
+                                if (!_derived)
                                 IconButton(
                                   tooltip: 'Wieder in die Auswahl aufnehmen',
                                   icon: const Icon(Icons.playlist_add),
