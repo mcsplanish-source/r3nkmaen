@@ -1,5 +1,10 @@
 /// Auswahllisten, die beim ersten Start angelegt werden (aus dem Reittagebuch,
 /// der Haushaltsmappe und den Stammdaten übernommen). Alle sind erweiterbar.
+/// Listen, die sich nur aus den Einträgen ergeben (Krafttraining-Übungen, Sportarten).
+const sportUebungListe = 'sportUebung';
+const sportartListe = 'sportart';
+const abgeleiteteListen = {sportUebungListe, sportartListe};
+
 class ListDef {
   const ListDef(this.key, this.title, this.values);
   final String key;
@@ -75,6 +80,9 @@ const defaultLists = <ListDef>[
   ListDef('wiederHin', 'Wieder hin?', ['ja', 'vielleicht', 'nein']),
   ListDef('konto', 'Konten (Finanzen)', []),
   ListDef('finKategorie', 'Kategorien (Finanzen)', []),
+  // Ab 2.58: aus den Einträgen gefüllt (kein eigener Listeneintrag), dient dem Sammel-Umbenennen.
+  ListDef(sportUebungListe, 'Übungen (Krafttraining)', []),
+  ListDef(sportartListe, 'Sportarten (Anderer Sport)', []),
 ];
 
 /// Stunden-Skala 1 bis 5 für Bewertungen.

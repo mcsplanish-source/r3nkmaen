@@ -194,6 +194,8 @@ class Repo {
     'aufgabenStatus': [('tasks', 'status')],
     'konto': [('bookings', 'account'), ('bookings', 'to_account')],
     'finKategorie': [('bookings', 'category')],
+    'sportUebung': [('sport_sets', 'exercise')],
+    'sportart': [('sport_other', 'sport')],
   };
 
   /// Textfeld in allen Zeilen ändern (mit Zeitstempel für den Abgleich).

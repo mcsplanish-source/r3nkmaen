@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
-VERSION = '2.57.0'
+VERSION = '2.58.0'
 KAPITEL = 32
 TEAL = colors.HexColor('#1a6a72')
 HINT_BG = colors.HexColor('#e3f1f3')
@@ -438,6 +438,14 @@ INHALT = [
     ('b', '<b>Anderer Sport je Sportart:</b> längste Strecke, längste Dauer und schnellster Schnitt in km/h.'),
     ('p', 'Oben wählen Sie <b>Alle Jahre</b> oder ein einzelnes Jahr (dann die Bestwerte dieses Jahres). Es zählen nur erledigte Einheiten, geplante und ausgefallene nie; bei Gleichstand gilt der frühere Tag. '
           'Die Bestzeiten-Tabelle mit Prognose in <b>Leistungen</b> bleibt wie bisher. Rückblick, PDF und Bestleistungen verändern keine Daten; ein Datenbank-Update ist nicht nötig.'),
+    ('h2', f'{KAPITEL}.40 Übungen und Sportarten umbenennen (ab 2.58.0)'),
+    ('p', 'Die Namen der Übungen im Krafttraining und der Sportarten in „Anderer Sport“ sind freie Texte je Eintrag. Wer einen Namen ändert (etwa „Kniebeuge“ zu „Kniebeugen“), hat deshalb bisher nur diesen einen Satz geändert, und Bestleistungen, Verlauf und Filter führten beide Schreibweisen getrennt. '
+          'Unter <b>Einstellungen → Auswahllisten und Personen bearbeiten</b> gibt es dafür zwei neue Listen:'),
+    ('b', '<b>Übungen (Krafttraining)</b> und <b>Sportarten (Anderer Sport)</b>. Sie füllen sich aus Ihren Einträgen; unter jedem Namen steht, in wie vielen Einträgen er vorkommt. Eigene Listeneinträge gibt es hier nicht.'),
+    ('b', 'Der <b>Stift</b> neben einem Namen schreibt alle Sätze bzw. Einheiten mit diesem Namen auf den neuen Namen um. Die App nennt vorher die Zahl der betroffenen Einträge und legt eine Sicherung an.'),
+    ('b', 'Gibt es den neuen Namen schon, fragt die App, ob beide <b>zusammengeführt</b> werden sollen; danach heißen alle Einträge so.'),
+    ('b', 'Liegen betroffene Einträge vor dem Abschlusstag, fragt die App vorher, ob sie trotzdem mitgeändert werden sollen. Datum, Gewicht, Wiederholungen und alle anderen Werte bleiben unverändert.'),
+    ('p', 'Bestleistungen, Verlauf einer Übung, Filter und Suche zeigen danach nur noch den neuen Namen. Die Übungen im Reittagebuch (Reiten) sind eine eigene Sache und bleiben unberührt. Es ist kein Datenbank-Update nötig.'),
 ]
 
 def hinweis():
